@@ -6,6 +6,22 @@ A small, playable 3D stealth prototype built entirely from Unity's stock primiti
 
 Open this folder in **Unity 2022.3 LTS**. Open any scene (a new empty scene is fine) and press **Play**. The runtime bootstrap creates the mission board and builds the world procedurally.
 
+## Headless compile check
+
+The Unity Editor can import and compile this project without its UI. Install the Editor version listed in `ProjectSettings/ProjectVersion.txt`, close any open copy of this project, then run:
+
+```sh
+./scripts/check-unity-headless.sh
+```
+
+If Unity is not on `PATH`, point the script at its executable:
+
+```sh
+UNITY_EDITOR=/path/to/Unity ./scripts/check-unity-headless.sh
+```
+
+This checks project import and C# compilation only; it does not run a Play Mode mission or verify visuals. The full Editor is still required, and Unity may require a valid license on the machine. Logs are written under the system temporary directory.
+
 ## Play
 
 - `WASD`: move; mouse: look; `Shift`: crouch

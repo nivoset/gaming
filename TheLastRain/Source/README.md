@@ -1,0 +1,1 @@
+Copy the sibling Unity directory into this directory. With Python 3 and Node installed run npm ci then python pack.py to rebuild preview/index.html. Use Blender 4.3.2 with the original scene and export.py from this directory to re-export Pip. Run python world.py for the rooftop geometry. The prebuilt game needs none of those tools.

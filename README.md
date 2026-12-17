@@ -47,3 +47,7 @@ Current trial limits: no persistence between runs, no NPC role/disguise system, 
 - `Assets/Scripts/PressureSensor.cs` and `Assets/Scripts/MistField.cs`: pressure sensor and mist volume
 
 Scenario roots: `world-interaction`, `npc-perception`, `items`, `mission-flow`, `no-notice-rank`, `museum-gallery`, `conservatory`, and `sandbox-missions` from the pasted draft. The implementation is intentionally a playable prototype, not a claim that all 188 draft cases or undecided supporting features are complete.
+
+## The Last Rain
+
+[Pip’s greenhouse delivery](TheLastRain/README.md) lives in a separate Unity project under `TheLastRain/Unity`. Open `TheLastRain/Play.html` locally for the offline preview.

@@ -10,7 +10,8 @@ signal extracted
 enum Job { GALLERY, CONSERVATORY }
 enum Interaction {
 	PRIMARY, EXIT, VALVE, OPTIONAL, RECEPTION, FOYER_DOOR,
-	INVITATION, SHIFT_TAG, DELIVERY_DOOR, EXHIBIT_KEY, CASE_RELEASE
+	INVITATION, SHIFT_TAG, DELIVERY_DOOR, EXHIBIT_KEY, CASE_RELEASE,
+	SHOW_ORDERS, CASE_BALLAST, TRAY_RELAY, KEY_SIGN_OUT
 }
 
 const TITLES := ["The Museum Gallery", "The Conservatory"]
@@ -18,7 +19,7 @@ const TARGETS := ["Glass Moth", "Moon Orchid"]
 const ROUTES := [["Service route", "Skylight route"], ["Arrival drive", "Garden road"]]
 const BRIEFINGS := [
 	"Recover the Glass Moth and extract through the south gate. A pressure sensor surrounds the display.",
-	"Recover the Moon Orchid and leave from the south gate. Listen to guests, check in, or watch for staff opening a door. The collection is staff only, and the orchid case is sealed."
+	"Recover the Moon Orchid and leave from the south gate. Scout how guests and staff get inside. The case has a locked latch and a separate pressure tray. Look for show orders and watch the collection guard’s rounds."
 ]
 const ROUTE_NOTES := [
 	["Enter from the west service side.", "Enter at the north landing using one silk line."],
@@ -29,6 +30,9 @@ const MIST_REACH := Rect2(-1.5, -4.5, 7.0, 9.0)
 const SOLID_WORLD := 1
 const ADMISSION_HOLD := 4.5
 const CASE_RELEASE_WINDOW := 18.0
+const TRAY_HOLD_WINDOW := 12.0
+const KEY_AUDIT_POINT := Vector3(-2.0, 0.0, -5.0)
+const KEY_AUDIT_WINDOW := 8.0
 
 var job: Job
 var route: int
@@ -47,7 +51,12 @@ var foyer_open := false
 var has_shift_tag := false
 var delivery_open := false
 var has_exhibit_key := false
+var has_key_authorization := false
+var knows_release_code := false
+var has_case_ballast := false
+var case_key_unlatched := false
 var case_release_until := 0.0
+var tray_hold_until := 0.0
 var notice := ""
 var events: Array[String] = []
 var prompt := ""
@@ -63,14 +72,17 @@ var _mist: MeshInstance3D
 var _walkway: MeshInstance3D
 var _target_display: Node3D
 var _case_cover: Node3D
+var _tray_indicator: MeshInstance3D
 var _foyer_door: StaticBody3D
 var _delivery_door: StaticBody3D
 var _usher: Guard
 var _groundskeeper: Guard
+var _collection_guard: Guard
 var _society_member: Guard
 var _listening_time := 0.0
 var _admission_until := 0.0
 var _delivery_until := 0.0
+var _key_audit_until := 0.0
 
 var _floor := _material(Color("#293740"))
 var _wall := _material(Color("#536067"))
@@ -151,6 +163,10 @@ func tools_text() -> String:
 			carried.append("Shift tag")
 		if has_exhibit_key:
 			carried.append("Exhibit key")
+		if knows_release_code:
+			carried.append("Release code")
+		if has_case_ballast:
+			carried.append("Tray ballast")
 		return "   /   ".join(carried)
 	return "%s   /   %s" % [coin_text, line_text]
 
@@ -168,6 +184,18 @@ func case_release_remaining() -> int:
 	return ceili(maxf(0.0, case_release_until - elapsed))
 
 
+func tray_hold_remaining() -> int:
+	return ceili(maxf(0.0, tray_hold_until - elapsed))
+
+
+func _case_open() -> bool:
+	return case_key_unlatched or elapsed < case_release_until
+
+
+func _key_cabinet_open() -> bool:
+	return has_key_authorization or elapsed < _key_audit_until
+
+
 func _update_venue_access(delta: float) -> void:
 	if _usher.position.distance_squared_to(_foyer_door.position - Vector3.UP * 1.55) < 1.9 * 1.9:
 		_admission_until = elapsed + ADMISSION_HOLD
@@ -175,7 +203,11 @@ func _update_venue_access(delta: float) -> void:
 		_delivery_until = elapsed + ADMISSION_HOLD
 	_set_door_open(_foyer_door, foyer_open or elapsed < _admission_until)
 	_set_door_open(_delivery_door, delivery_open or elapsed < _delivery_until)
-	_case_cover.visible = not primary_secured and case_release_remaining() == 0
+	if _collection_guard.position.distance_squared_to(KEY_AUDIT_POINT) < 1.15 * 1.15:
+		_key_audit_until = elapsed + KEY_AUDIT_WINDOW
+	_case_cover.visible = not primary_secured and not _case_open()
+	_tray_indicator.visible = not primary_secured
+	_tray_indicator.material_override = _secured if elapsed < tray_hold_until else _danger
 
 	if not knows_society and not visitor_pass:
 		if _society_member.position.distance_squared_to(player.position) < 3.2 * 3.2:
@@ -248,8 +280,13 @@ func _context_prompt(target: StaticBody3D) -> String:
 		Interaction.PRIMARY:
 			if primary_secured:
 				return TARGETS[job] + " secured"
-			if job == Job.CONSERVATORY and not has_exhibit_key and case_release_remaining() == 0:
-				return "E   Inspect the sealed case"
+			if job == Job.CONSERVATORY:
+				if not _case_open():
+					return "E   Unlock the case with the exhibit key" if has_exhibit_key else "E   Inspect the sealed case"
+				if has_case_ballast:
+					return "E   Swap the ballast for the Moon Orchid"
+				if tray_hold_remaining() == 0:
+					return "E   Inspect the armed pressure tray"
 			return "E   Secure " + TARGETS[job]
 		Interaction.EXIT:
 			return "E   Commit extraction" if primary_secured else "E   Check extraction gate"
@@ -268,9 +305,18 @@ func _context_prompt(target: StaticBody3D) -> String:
 		Interaction.DELIVERY_DOOR:
 			return "E   Unlatch the potting door" if has_shift_tag or player.position.x > target.position.x else "E   Check the locked potting door"
 		Interaction.EXHIBIT_KEY:
-			return "" if has_exhibit_key else "E   Take the keeper’s exhibit key"
+			if not has_exhibit_key:
+				return "E   Take the exhibit key" if _key_cabinet_open() else "E   Inspect the locked key cabinet"
 		Interaction.CASE_RELEASE:
-			return "E   Run the 18-second case release"
+			return "E   Run the timed case release" if knows_release_code else "E   Inspect the coded case release"
+		Interaction.SHOW_ORDERS:
+			return "E   Read the show orders"
+		Interaction.CASE_BALLAST:
+			return "E   Take the tray ballast" if not has_case_ballast and not primary_secured else ""
+		Interaction.TRAY_RELAY:
+			return "E   Put the pressure tray on inspection hold"
+		Interaction.KEY_SIGN_OUT:
+			return "E   Sign out the keeper’s key" if not has_key_authorization and not has_exhibit_key else ""
 	return ""
 
 
@@ -283,8 +329,7 @@ func _interact(target: StaticBody3D) -> void:
 			if primary_secured:
 				_say(TARGETS[job] + " is already secured.")
 				return
-			if job == Job.CONSERVATORY and not has_exhibit_key and case_release_remaining() == 0:
-				_say("Case sealed. Find the exhibit key or use the timed release on the east wall.")
+			if job == Job.CONSERVATORY and not _prepare_orchid_pickup():
 				return
 			primary_secured = true
 			_target_display.hide()
@@ -353,14 +398,70 @@ func _interact(target: StaticBody3D) -> void:
 			_say("Potting door open. The collection lies beyond the workroom.")
 		Interaction.EXHIBIT_KEY:
 			if not has_exhibit_key:
+				if not _key_cabinet_open():
+					_say("Sign out the key with a shift tag at the foyer custody desk, or wait for the guard’s west-bay inspection.", 6.0)
+					return
 				has_exhibit_key = true
 				_log("Exhibit key taken from the keeper’s station")
-				_say("Exhibit key secured. Use it at the Moon Orchid case.")
+				_say("Exhibit key secured. It opens the latch. The tray is wired separately.")
 		Interaction.CASE_RELEASE:
 			if not primary_secured:
+				if not knows_release_code:
+					_say("A release code is required. Copies of the show orders are in the foyer and the delivery court.")
+					return
+				if _case_open():
+					_say("The latch is already open.")
+					return
 				case_release_until = elapsed + CASE_RELEASE_WINDOW
 				_log("Timed exhibit release activated")
-				_say("The orchid case is open for 18 seconds.")
+				_say("Latch open for %d seconds. The pressure tray is on a separate circuit." % int(CASE_RELEASE_WINDOW))
+		Interaction.SHOW_ORDERS:
+			if not knows_release_code:
+				knows_release_code = true
+				_log("Learned the show release code")
+			_say("Orders: east aisle releases the latch. Bring ballast from the potting room or use the rear inspection relay.", 6.0)
+		Interaction.CASE_BALLAST:
+			if not has_case_ballast and not primary_secured:
+				has_case_ballast = true
+				_mark_secured(target)
+				_log("Picked up the Moon Orchid tray ballast")
+				_say("Matched ballast. Swap it into the pressure tray when the latch is open.")
+		Interaction.TRAY_RELAY:
+			if not primary_secured:
+				if tray_hold_remaining() > 0:
+					_say("Inspection hold already running.")
+					return
+				tray_hold_until = elapsed + TRAY_HOLD_WINDOW
+				_log("Pressure tray placed on inspection hold")
+				_say("Tray isolated for %d seconds. Open the latch while the hold is active." % int(TRAY_HOLD_WINDOW))
+		Interaction.KEY_SIGN_OUT:
+			if has_key_authorization or has_exhibit_key:
+				return
+			if not has_shift_tag:
+				_say("The keeper’s sign-out requires a potting shift tag from the delivery court.")
+				return
+			has_key_authorization = true
+			_log("Signed out the keeper’s key at the custody desk")
+			_say("Sign-out accepted. Collect the key at the keeper’s station.")
+
+
+func _prepare_orchid_pickup() -> bool:
+	if not _case_open():
+		if not has_exhibit_key:
+			_say("The latch needs the keeper’s key or the east release. The red lamp marks a separate pressure tray.")
+			return false
+		case_key_unlatched = true
+		_log("Moon Orchid latch opened with the exhibit key")
+		_say("Latch open. Check the tray before lifting the orchid.")
+		return false
+	if has_case_ballast:
+		has_case_ballast = false
+		_log("Ballast swapped into the pressure tray")
+		return true
+	if tray_hold_remaining() > 0:
+		return true
+	_say("The pressure tray is still armed. Swap in the matched ballast or use the rear inspection relay.")
+	return false
 
 
 func _mark_secured(target: StaticBody3D) -> void:
@@ -421,9 +522,9 @@ func _log(message: String) -> void:
 		events.pop_front()
 
 
-func _say(message: String) -> void:
+func _say(message: String, duration := 3.1) -> void:
 	_message = message
-	_message_until = elapsed + 3.1
+	_message_until = elapsed + duration
 
 
 func _build_world() -> void:
@@ -539,6 +640,12 @@ func _build_conservatory() -> void:
 	_add_venue_station("Shift tag", "DELIVERY SIGN-IN", Vector3(-26.3, 0.5, 7.0), Interaction.SHIFT_TAG)
 	_add_venue_station("Exhibit key", "KEEPER’S STATION", Vector3(-4.9, 0.5, -4.4), Interaction.EXHIBIT_KEY)
 	_add_venue_station("Case release", "EXHIBIT RELEASE", Vector3(8.3, 0.5, 6.15), Interaction.CASE_RELEASE)
+	_add_venue_station("Foyer show orders", "SHOW ORDERS", Vector3(-7.5, 0.5, 12.1), Interaction.SHOW_ORDERS)
+	_add_venue_station("Delivery show orders", "DELIVERY RECORDS", Vector3(-27.3, 0.5, 6.2), Interaction.SHOW_ORDERS)
+	_add_venue_station("Tray ballast", "MATCHED BALLAST", Vector3(-14.7, 0.5, -2.35), Interaction.CASE_BALLAST)
+	_add_venue_station("Inspection relay", "INSPECTION RELAY", Vector3(11.65, 0.5, -2.8), Interaction.TRAY_RELAY)
+	_add_venue_station("Key custody desk", "KEY SIGN-OUT", Vector3(6.7, 0.5, 15.9), Interaction.KEY_SIGN_OUT)
+	_tray_indicator = _box("Pressure tray lamp", Vector3(1.48, 1.06, 0.714), Vector3(0.15, 0.11, 0.035), _danger)
 	for i in range(8):
 		var at := Vector3(-13.0 + (i % 4) * 8.5, 0.45, 7.0 - (i / 4) * 8.0)
 		_solid("Fern planter", at, Vector3(2.1, 0.9, 2.1), _trim)
@@ -640,7 +747,7 @@ func _build_lighting() -> void:
 
 
 func _add_conservatory_cast() -> void:
-	_add_guard("Collection guard", [Vector3(-2, 0, 2), Vector3(8, 0, 2), Vector3(8, 0, -5), Vector3(-2, 0, -5)], Color("#344d55"))
+	_collection_guard = _add_guard("Collection guard", [Vector3(-2, 0, 2), Vector3(8, 0, 2), Vector3(8, 0, -5), KEY_AUDIT_POINT], Color("#344d55"))
 	_add_guard("Foyer security", [Vector3(3.6, 0, 12.3), Vector3(-6.1, 0, 12.2), Vector3(-1.5, 0, 8.25), Vector3(2, 0, 11.2)], Color("#344d55"))
 	_groundskeeper = _add_guard("Groundskeeper", [Vector3(-22.5, 0, 12.7), Vector3(-25.7, 0, 10.0), Vector3(-23.1, 0, 3.5), Vector3(-18.2, 0, 2.65), Vector3(-19.4, 0, 6.8)], Color("#6b6147"), Guard.Model.HAROLD)
 	_add_visitor("Reception host", [Vector3(-6.1, 0, 22.7)], Color("#80594f"), "May I see your invitation?", Guard.Model.MARGARET)

@@ -257,23 +257,82 @@ func _check_conservatory_access() -> void:
 
 func _check_orchid_case() -> void:
 	var mission := await _start_mission(Mission.Job.CONSERVATORY, 0)
-	await _use_near(mission, Vector3(1, 0.04, 1.75))
+	var orchid := Vector3(1, 0.04, 1.75)
+	var release := Vector3(8.3, 0.04, 7.5)
+	var relay := Vector3(11.65, 0.04, -1.4)
+	var keeper := Vector3(-4.9, 0.04, -3.0)
+	var ballast := Vector3(-14.7, 0.04, -1.0)
+	await _use_near(mission, orchid)
 	_check(not mission.primary_secured, "The sealed case prevents an immediate orchid pickup")
-	await _use_near(mission, Vector3(8.3, 0.04, 7.5))
+	await _use_near(mission, release)
+	_check(mission.case_release_remaining() == 0, "The console requires the release code")
+	await _use_near(mission, Vector3(-7.5, 0.04, 10.75), PI)
+	_check(mission.knows_release_code, "The foyer show orders teach the release code")
+	await _use_near(mission, release)
 	_check(mission.case_release_remaining() >= 17, "The exhibit release opens a timed pickup window")
-	await _use_near(mission, Vector3(1, 0.04, 1.75))
-	_check(mission.primary_secured and not mission.has_exhibit_key, "The timed release permits an orchid pickup without the key")
+	await _use_near(mission, orchid)
+	_check(not mission.primary_secured, "An open latch still leaves the pressure tray armed")
+	await _use_near(mission, relay)
+	_check(mission.tray_hold_remaining() >= 11, "The relay temporarily isolates the pressure tray")
+	await _use_near(mission, orchid)
+	_check(mission.primary_secured and not mission.has_exhibit_key, "The overlapping timers permit a pickup without the key or ballast")
 
 	mission = await _start_mission(Mission.Job.CONSERVATORY, 0)
-	await _use_near(mission, Vector3(8.3, 0.04, 7.5))
-	for frame in range(19 * 60):
+	await _use_near(mission, keeper)
+	_check(not mission.has_exhibit_key, "The key cabinet starts locked to visitors")
+	await _use_near(mission, Vector3(-27.3, 0.04, 5.0), PI)
+	_check(mission.knows_release_code, "The delivery records also teach the release code")
+	await _use_near(mission, release)
+	await _use_near(mission, relay)
+	for frame in range(13 * 60):
 		await physics_frame
-	await _use_near(mission, Vector3(1, 0.04, 1.75))
-	_check(not mission.primary_secured and mission.case_release_remaining() == 0, "The orchid case reseals when time runs out")
-	await _use_near(mission, Vector3(-4.9, 0.04, -3.0))
-	_check(mission.has_exhibit_key, "The keeper’s workbench offers the exhibit key")
-	await _use_near(mission, Vector3(1, 0.04, 1.75))
-	_check(mission.primary_secured, "The key permits an orchid pickup without the timed release")
+	await _use_near(mission, orchid)
+	_check(not mission.primary_secured and mission.tray_hold_remaining() == 0 and mission.case_release_remaining() > 0,
+		"The tray rearms independently of the latch")
+	await _use_near(mission, relay)
+	for frame in range(6 * 60):
+		await physics_frame
+	await _use_near(mission, orchid)
+	_check(not mission.primary_secured and mission.case_release_remaining() == 0 and mission.tray_hold_remaining() > 0,
+		"The latch reseals independently of the tray")
+
+	mission = await _start_mission(Mission.Job.CONSERVATORY, 1)
+	var custody := Vector3(6.7, 0.04, 14.65)
+	await _use_near(mission, custody, PI)
+	_check(not mission.has_key_authorization, "The custody desk requires a shift tag")
+	await _use_near(mission, Vector3(-25.05, 0.04, 7.0), PI / 2.0)
+	await _use_near(mission, keeper)
+	_check(mission.has_shift_tag and not mission.has_exhibit_key, "The shift tag alone leaves the key cabinet locked")
+	await _use_near(mission, custody, PI)
+	await _use_near(mission, keeper)
+	_check(mission.has_key_authorization and mission.has_exhibit_key, "Signing out at the custody desk opens the key cabinet")
+	await _use_near(mission, ballast)
+	_check(mission.has_case_ballast, "A matched ballast is available in the potting room")
+	await _use_near(mission, orchid)
+	_check(mission.case_key_unlatched and not mission.primary_secured, "The key unlatches the case for a separate pickup")
+	await _use_near(mission, orchid)
+	_check(mission.primary_secured and not mission.has_case_ballast and mission.tray_hold_remaining() == 0,
+		"The key and ballast permit a pickup without timed controls")
+
+	mission = await _start_mission(Mission.Job.CONSERVATORY, 0)
+	for frame in range(35 * 60):
+		if mission._key_cabinet_open():
+			break
+		await physics_frame
+	await _use_near(mission, keeper)
+	_check(mission.has_exhibit_key and not mission.has_shift_tag, "The guard’s inspection briefly opens the key cabinet to visitors")
+	await _use_near(mission, orchid)
+	await _use_near(mission, relay)
+	await _use_near(mission, orchid)
+	_check(mission.primary_secured and mission.case_key_unlatched, "The mechanical latch also works with an inspection hold")
+
+	mission = await _start_mission(Mission.Job.CONSERVATORY, 1)
+	await _use_near(mission, Vector3(-27.3, 0.04, 5.0), PI)
+	await _use_near(mission, ballast)
+	await _use_near(mission, release)
+	await _use_near(mission, orchid)
+	_check(mission.primary_secured and not mission.has_exhibit_key and mission.tray_hold_remaining() == 0,
+		"The timed latch also works with the ballast swap")
 
 
 func _use_near(mission: Mission, at: Vector3, yaw := 0.0) -> void:

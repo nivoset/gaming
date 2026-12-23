@@ -96,8 +96,11 @@ func update_hud(mission: Mission) -> void:
 		if mission.valve_used:
 			state += "\nIrrigation walkway wet"
 		var case_time := mission.case_release_remaining()
+		var tray_time := mission.tray_hold_remaining()
 		if not mission.primary_secured and case_time > 0:
-			state += "\nCase open   %ds" % case_time
+			state += "\nLatch open   %ds" % case_time
+		if not mission.primary_secured and tray_time > 0:
+			state += "\nTray isolated   %ds" % tray_time
 	_readout.text = state + "\nTime   %s" % _clock(mission.elapsed)
 	_events.text = "\n".join(mission.events)
 	_prompt.text = "Mouse look   /   E interact" if mission.prompt.is_empty() else mission.prompt

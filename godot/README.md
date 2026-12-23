@@ -16,11 +16,15 @@ The museum's skylight route spends a silk line at the start. The Conservatory's 
 
 Both starts are outside Aster Conservatory and can use either entrance. On the terrace, take a spare invitation or listen to the garden club member long enough to learn the Briar Society's name. Reception accepts either for a visitor pass. Present the pass at the foyer door or cross while the usher holds it open.
 
-In the delivery court, a shift tag unlatches the potting door. The groundskeeper also opens it during rounds. Inside the foyer, choose the central checkpoint or the east aisle. The sealed orchid case accepts the keeper's key or the exhibit console's 18-second release. Either door can be unlatched from inside. The South Gate call box is by the taxi rank.
+In the delivery court, a shift tag unlatches the potting door. The groundskeeper also opens it during rounds. Inside the foyer, choose the central checkpoint or the east aisle. Either entrance door can be unlatched from inside. The South Gate call box is by the taxi rank.
+
+The orchid has two interlocks. For the latch, use the keeper's key or learn the release code from the show orders in the foyer or delivery court. Present a shift tag at the foyer custody desk to authorize a key pickup. The collection guard also unlocks the cabinet briefly during his west-bay inspection. The exhibit release opens the latch for 18 seconds.
+
+For the pressure tray, bring the matched ballast from the back of the potting room or use the inspection relay in the rear east aisle. The relay holds the tray for 12 seconds. When using both timed controls, scout the route between the console, relay, and case before starting either timer. Either latch method works with either tray method.
 
 ## Collision checks
 
-Run the headless check from this folder to verify all four starts, patrol navigation around solid cover, player collision, sight and interaction blocking, both methods for the Conservatory doors and orchid case, and the imported NPC meshes and costume overrides.
+Run the headless check from this folder to verify all four starts, patrol navigation around solid cover, player collision, sight and interaction blocking, alternate Conservatory access, both orchid interlocks, and the imported NPC meshes and costume overrides.
 
 ```sh
 godot --headless --path . --fixed-fps 60 --script res://tests/world_collision.gd

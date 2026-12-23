@@ -2,8 +2,7 @@ class_name LedgerGuard
 extends CharacterBody3D
 
 const Player := preload("res://scripts/player.gd")
-const VenueFigure := preload("res://scripts/venue_figure.gd")
-const VenueCostume := preload("res://scripts/venue_costume.gd")
+const NPCModel := preload("res://scenes/npc_model.tscn")
 
 signal event_logged(message: String)
 signal notice_confirmed(patrol_name: String, stimulus: String)
@@ -11,6 +10,7 @@ signal notice_confirmed(patrol_name: String, stimulus: String)
 const CALM := Color("#a05b4b")
 const SUSPICIOUS := Color("#e9a648")
 const ALERT := Color("#ed5548")
+const VISOR_DARK := Color("#303335")
 const SPEED := 1.65
 const BODY_RADIUS := 0.36
 const BODY_HEIGHT := 1.78
@@ -19,8 +19,8 @@ const INVESTIGATION_TIMEOUT := 15.0
 var patrol_name: String
 var patrol: PackedVector3Array
 var suspicion := 0.0
-var jacket := Color.TRANSPARENT
-var venue_role: StringName = &""
+var skin_color := Color.TRANSPARENT
+var skin_role: StringName = &""
 var visitor := false
 var remark := ""
 var _waypoint := 0
@@ -30,10 +30,10 @@ var _investigation_timer := 0.0
 var _investigation_travel_elapsed := 0.0
 var _notice_cooldown := 0.0
 var _coat := StandardMaterial3D.new()
+var _visor := StandardMaterial3D.new()
 var _navigation_agent := NavigationAgent3D.new()
 var _navigation_target := Vector3.INF
 var _stop_timer := 0.0
-var _figure: VenueFigure
 
 
 func _ready() -> void:
@@ -41,6 +41,8 @@ func _ready() -> void:
 	collision_mask = 1
 	floor_snap_length = 0.25
 	_coat.albedo_color = CALM
+	_visor.albedo_color = VISOR_DARK
+	_visor.roughness = 0.96
 
 	var collision := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
@@ -50,21 +52,14 @@ func _ready() -> void:
 	collision.position.y = BODY_HEIGHT * 0.5
 	add_child(collision)
 
-	if not venue_role.is_empty():
-		var variant := posmod(patrol_name.hash(), 12)
-		_figure = VenueFigure.new()
-		_figure.name = "VenueFigure"
-		_figure.setup(venue_role, jacket, variant)
-		VenueCostume.apply(_figure, venue_role, variant)
-		add_child(_figure)
-	else:
-		var body := CapsuleMesh.new()
-		body.height = BODY_HEIGHT
-		body.radius = BODY_RADIUS
-		_part(body, Vector3(0, BODY_HEIGHT * 0.5, 0), _coat, self)
-		var visor := BoxMesh.new()
-		visor.size = Vector3(0.32, 0.12, 0.14)
-		_part(visor, Vector3(0.0, 1.51, -0.29), _fabric(Color("#303335")), self)
+	var model := NPCModel.instantiate()
+	var body := model.get_node("Body") as MeshInstance3D
+	var visor := model.get_node("Visor") as MeshInstance3D
+	body.material_override = _coat
+	visor.material_override = _visor
+	add_child(model)
+	if not skin_role.is_empty():
+		_apply_skin()
 
 	# Baked paths sit slightly above the physics floor.
 	_navigation_agent.path_desired_distance = 0.4
@@ -73,8 +68,6 @@ func _ready() -> void:
 
 
 func tick(delta: float, player: Player, mist_reduces_sight: bool, can_notice := true) -> void:
-	var previous := position
-	var previous_yaw := rotation.y
 	if _investigation_timer > 0.0:
 		_move_toward(_investigation_point, SPEED * 1.25, delta)
 		if position.distance_to(_investigation_point) < 0.65:
@@ -93,10 +86,6 @@ func tick(delta: float, player: Player, mist_reduces_sight: bool, can_notice := 
 				_stop_timer = 0.75 + float(posmod(patrol_name.hash(), 8)) * 0.25
 		if _stop_timer <= 0.0:
 			_move_toward(patrol[_waypoint], 1.25 if visitor else SPEED, delta)
-	if _figure != null:
-		var travel := Vector2(position.x - previous.x, position.z - previous.z)
-		var turn := angle_difference(previous_yaw, rotation.y)
-		_figure.pose(delta, travel.length() / delta, clampf(turn / (5.0 * delta), -1.0, 1.0))
 	if visitor:
 		return
 
@@ -115,14 +104,13 @@ func tick(delta: float, player: Player, mist_reduces_sight: bool, can_notice := 
 	else:
 		suspicion = maxf(0.0, suspicion - delta * 9.0)
 
-	if _figure != null:
-		_figure.set_alert(suspicion / 100.0)
+	var alert_material := _coat if skin_role.is_empty() else _visor
+	if suspicion > 65.0:
+		alert_material.albedo_color = ALERT
+	elif suspicion > 20.0:
+		alert_material.albedo_color = SUSPICIOUS
 	else:
-		_coat.albedo_color = CALM
-		if suspicion > 65.0:
-			_coat.albedo_color = ALERT
-		elif suspicion > 20.0:
-			_coat.albedo_color = SUSPICIOUS
+		alert_material.albedo_color = CALM if skin_role.is_empty() else VISOR_DARK
 
 
 func investigate(at: Vector3, stimulus: String) -> void:
@@ -170,25 +158,35 @@ func _move_toward(target: Vector3, speed: float, delta: float) -> void:
 
 
 func _has_sight(player: Player) -> bool:
-	var sight_height := 1.7 if _figure == null else _figure.eye_height()
-	var from := global_position + Vector3.UP * sight_height
+	var from := global_position + Vector3.UP * 1.7
 	var to := player.camera.global_position - Vector3.UP * 0.12
 	var query := PhysicsRayQueryParameters3D.create(from, to, 1)
 	query.hit_from_inside = true
 	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 
-func _part(mesh: Mesh, at: Vector3, material: Material, parent: Node3D) -> MeshInstance3D:
-	var node := MeshInstance3D.new()
-	node.mesh = mesh
-	node.position = at
-	node.material_override = material
-	parent.add_child(node)
-	return node
+func _apply_skin() -> void:
+	var gradient := Gradient.new()
+	gradient.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CONSTANT
+	var hem := skin_color.darkened(0.34)
+	match skin_role:
+		&"security":
+			gradient.offsets = PackedFloat32Array([0.0, 0.34, 0.40, 0.76])
+			gradient.colors = PackedColorArray([skin_color, Color("#d0b785"), skin_color, hem])
+		&"groundskeeper":
+			gradient.offsets = PackedFloat32Array([0.0, 0.40, 0.52, 0.57, 0.80])
+			gradient.colors = PackedColorArray([skin_color, Color("#b69268"), skin_color, Color("#53674d"), hem])
+		&"host":
+			gradient.offsets = PackedFloat32Array([0.0, 0.34, 0.57, 0.76])
+			gradient.colors = PackedColorArray([skin_color, Color("#e3d3b2"), skin_color, hem])
+		_:
+			gradient.offsets = PackedFloat32Array([0.0, 0.50, 0.54, 0.76])
+			gradient.colors = PackedColorArray([skin_color, skin_color.lightened(0.40), skin_color, hem])
 
-
-func _fabric(color: Color) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = 0.96
-	return material
+	var texture := GradientTexture2D.new()
+	texture.width = 2
+	texture.height = 128
+	texture.fill_to = Vector2.DOWN
+	texture.gradient = gradient
+	_coat.albedo_color = Color.WHITE
+	_coat.albedo_texture = texture

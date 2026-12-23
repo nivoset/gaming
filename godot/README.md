@@ -33,5 +33,5 @@ godot --headless --path . --fixed-fps 60 --script res://tests/world_collision.gd
 - `scripts/conservatory_grounds.gd` builds Aster Conservatory's exterior, foyer, and delivery court.
 - `scripts/player.gd` implements first-person controls, collision, and footsteps.
 - `scripts/guard.gd` implements patrols, sight, suspicion, and sound investigation.
-- `scripts/venue_figure.gd` and `scripts/venue_costume.gd` build the Conservatory figures and pose their rigid parts from the actor's movement.
+- `scenes/npc_model.tscn` is the shared Gallery NPC model. The Conservatory uses alternate material skins on its body and visor.
 - `scripts/field_ui.gd` builds the mission screens and HUD with native Godot controls.

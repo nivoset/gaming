@@ -656,14 +656,14 @@ func _add_conservatory_cast() -> void:
 	_add_visitor("Guest in the foyer", [Vector3(-3.9, 0, 15.2), Vector3(0, 0, 13.4), Vector3(4.4, 0, 15.2)], Color("#b29169"), "The far doors lead to the staff collection.")
 
 
-func _add_guard(patrol_name: String, points: PackedVector3Array, jacket := Color.TRANSPARENT) -> Guard:
+func _add_guard(patrol_name: String, points: PackedVector3Array, skin_color := Color.TRANSPARENT) -> Guard:
 	var guard := Guard.new()
 	guard.name = patrol_name
 	guard.patrol_name = patrol_name
 	guard.patrol = points
-	guard.jacket = jacket
+	guard.skin_color = skin_color
 	if job == Job.CONSERVATORY:
-		guard.venue_role = &"groundskeeper" if patrol_name == "Groundskeeper" else &"security"
+		guard.skin_role = &"groundskeeper" if patrol_name == "Groundskeeper" else &"security"
 	guard.position = points[0]
 	guard.event_logged.connect(_log)
 	guard.notice_confirmed.connect(_confirm_notice)
@@ -672,7 +672,7 @@ func _add_guard(patrol_name: String, points: PackedVector3Array, jacket := Color
 	return guard
 
 
-func _add_visitor(guest_name: String, points: PackedVector3Array, jacket: Color, remark := "", role := &"guest") -> Guard:
+func _add_visitor(guest_name: String, points: PackedVector3Array, skin_color: Color, remark := "", role := &"guest") -> Guard:
 	var guest := Guard.new()
 	guest.name = guest_name
 	guest.patrol_name = guest_name
@@ -680,8 +680,8 @@ func _add_visitor(guest_name: String, points: PackedVector3Array, jacket: Color,
 	guest.position = points[0]
 	if points.size() == 1:
 		guest.rotation.y = PI
-	guest.jacket = jacket
-	guest.venue_role = role
+	guest.skin_color = skin_color
+	guest.skin_role = role
 	guest.visitor = true
 	guest.remark = remark
 	add_child(guest)

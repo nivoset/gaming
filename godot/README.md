@@ -12,9 +12,13 @@ Choose the Museum Gallery or Conservatory, read the briefing, and take either en
 
 The museum's skylight route spends a silk line at the start. The Conservatory's irrigation valve thickens the mist and makes the marked walkway more audible. Crouching reduces the chance of being seen and keeps footsteps below the guards' hearing threshold.
 
+### The Conservatory
+
+Both starts are outside Aster Conservatory. From the Arrival drive, follow the preview guests to the terrace and check in for a visitor pass. Present it at the foyer door, then watch the security patrol before entering the staff collection. From the Garden road, follow the delivery lane to the potting entrance and use the court’s cover to time your approach around the groundskeeper. Either start can take either entrance. The South Gate call box is back by the taxi rank.
+
 ## Collision checks
 
-Run the headless check from this folder to verify all four starts, patrol navigation around solid cover, player collision, and sight and interaction blocking.
+Run the headless check from this folder to verify all four starts, patrol navigation around solid cover, player collision, sight and interaction blocking, and the Conservatory's public and delivery entrances.
 
 ```sh
 godot --headless --path . --fixed-fps 60 --script res://tests/world_collision.gd
@@ -24,6 +28,7 @@ godot --headless --path . --fixed-fps 60 --script res://tests/world_collision.gd
 
 - `main.tscn` and `scripts/game.gd` connect the mission board, route selection, pause, and debrief.
 - `scripts/mission.gd` builds both levels and manages tools, interactions, and attempt state.
+- `scripts/conservatory_grounds.gd` builds Aster Conservatory's exterior, foyer, and delivery court.
 - `scripts/player.gd` implements first-person controls, collision, and footsteps.
 - `scripts/guard.gd` implements patrols, sight, suspicion, and sound investigation.
 - `scripts/field_ui.gd` builds the mission screens and HUD with native Godot controls.

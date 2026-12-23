@@ -3,25 +3,26 @@ extends Node3D
 
 const Player := preload("res://scripts/player.gd")
 const Guard := preload("res://scripts/guard.gd")
+const ConservatoryGrounds := preload("res://scripts/conservatory_grounds.gd")
 
 signal extracted
 
 enum Job { GALLERY, CONSERVATORY }
-enum Interaction { PRIMARY, EXIT, VALVE, OPTIONAL }
+enum Interaction { PRIMARY, EXIT, VALVE, OPTIONAL, RECEPTION, FOYER_DOOR }
 
 const TITLES := ["The Museum Gallery", "The Conservatory"]
 const TARGETS := ["Glass Moth", "Moon Orchid"]
-const ROUTES := [["Service route", "Skylight route"], ["Dry perimeter", "Mist route"]]
+const ROUTES := [["Service route", "Skylight route"], ["Arrival drive", "Garden road"]]
 const BRIEFINGS := [
 	"Recover the Glass Moth and extract through the south gate. A pressure sensor surrounds the display.",
-	"Recover the Moon Orchid and extract through the south gate. Mist shortens sightlines. Wet ground carries sound."
+	"Recover the Moon Orchid during the autumn preview and leave from the south gate. Check in with the guests or find a way through the delivery court. The collection is staff only."
 ]
 const ROUTE_NOTES := [
 	["Enter from the west service side.", "Enter at the north landing using one silk line."],
-	["Enter from the west on dry ground.", "Enter at the north landing, near the mist."]
+	["Start at the south driveway facing the public terrace.", "Start on the west road with a view of the delivery court."]
 ]
 const WALKWAY := Rect2(-1.5, -5.5, 5.0, 11.0)
-const MIST_REACH := Rect2(-6.0, -6.0, 12.0, 11.0)
+const MIST_REACH := Rect2(-1.5, -4.5, 7.0, 9.0)
 const SOLID_WORLD := 1
 
 var job: Job
@@ -34,11 +35,14 @@ var primary_secured := false
 var optional_secured := false
 var sensor_triggered := false
 var valve_used := false
+var visitor_pass := false
+var foyer_open := false
 var notice := ""
 var events: Array[String] = []
 var prompt := ""
 
 var _guards: Array[Guard] = []
+var _visitors: Array[Guard] = []
 var _interactables: Array[StaticBody3D] = []
 var _message := ""
 var _message_until := 0.0
@@ -62,13 +66,13 @@ func _ready() -> void:
 	_build_world()
 	player = Player.new()
 	player.name = "Burglar"
-	if route == 1:
-		var approach := 1.0 if job == Job.GALLERY else 0.6
-		player.position = Vector3(approach, 0.04, -13.0)
+	if job == Job.CONSERVATORY:
+		player.position = Vector3(-23.7, 0.04, 49.0) if route == 1 else Vector3(0, 0.04, 52.0)
+	elif route == 1:
+		player.position = Vector3(1.0, 0.04, -13.0)
 		player.rotation.y = PI
 	else:
-		var west := -11.0 if job == Job.GALLERY else -12.0
-		player.position = Vector3(west, 0.04, 13.0)
+		player.position = Vector3(-11, 0.04, 13.0)
 		player.rotation_degrees.y = -24.0
 	player.footstep.connect(_hear_footstep)
 	add_child(player)
@@ -93,8 +97,11 @@ func _physics_process(delta: float) -> void:
 	var floor_position := Vector2(player.position.x, player.position.z)
 	player.on_wet_walkway = valve_used and WALKWAY.has_point(floor_position)
 	var in_mist := job == Job.CONSERVATORY and MIST_REACH.has_point(floor_position)
+	var restricted := job == Job.GALLERY or is_staff_area()
 	for guard in _guards:
-		guard.tick(delta, player, in_mist)
+		guard.tick(delta, player, in_mist, restricted)
+	for visitor in _visitors:
+		visitor.tick(delta, player, false, false)
 
 	if _coin_requested:
 		_coin_requested = false
@@ -103,7 +110,10 @@ func _physics_process(delta: float) -> void:
 	if _interact_requested:
 		_interact_requested = false
 		_interact(target)
-	prompt = _message if elapsed < _message_until else _context_prompt(target)
+	if elapsed < _message_until:
+		prompt = _message
+	else:
+		prompt = _context_prompt(target) if target != null else _nearby_remark()
 
 
 func tools_text() -> String:
@@ -114,6 +124,18 @@ func tools_text() -> String:
 
 func ghost_eligible() -> bool:
 	return primary_secured and notice.is_empty() and not sensor_triggered
+
+
+func is_staff_area() -> bool:
+	var at := player.position
+	return at.z < (16.2 if at.x < -17.0 else 9.0)
+
+
+func _nearby_remark() -> String:
+	for visitor in _visitors:
+		if not visitor.remark.is_empty() and visitor.position.distance_squared_to(player.position) < 10.24:
+			return visitor.patrol_name + "   “" + visitor.remark + "”"
+	return ""
 
 
 func _interaction_target() -> StaticBody3D:
@@ -154,6 +176,10 @@ func _context_prompt(target: StaticBody3D) -> String:
 			return "Valve already turned" if valve_used else "E   Turn irrigation valve"
 		Interaction.OPTIONAL:
 			return "Ledger page collected" if optional_secured else "E   Take optional ledger page"
+		Interaction.RECEPTION:
+			return "Visitor pass issued" if visitor_pass else "E   Check in for the autumn preview"
+		Interaction.FOYER_DOOR:
+			return "E   Present visitor pass" if visitor_pass else "E   Check the foyer door"
 	return ""
 
 
@@ -197,6 +223,22 @@ func _interact(target: StaticBody3D) -> void:
 			_mark_secured(target)
 			_log("Optional objective secured • Ledger page")
 			_say("Ledger page secured.")
+		Interaction.RECEPTION:
+			if visitor_pass:
+				_say("Your visitor pass is ready. Use it at the foyer door.")
+				return
+			visitor_pass = true
+			_log("Visitor pass issued at reception")
+			_say("Visitor pass issued. Show it at the foyer door.")
+		Interaction.FOYER_DOOR:
+			if not visitor_pass:
+				_say("Visitor pass required. Reception is on the west terrace.")
+				return
+			foyer_open = true
+			_interactables.erase(target)
+			target.queue_free()
+			_log("Foyer door opened with visitor pass")
+			_say("Foyer open. The collection beyond is staff only.")
 
 
 func _mark_secured(target: StaticBody3D) -> void:
@@ -219,7 +261,7 @@ func _throw_coin() -> void:
 
 
 func _hear_footstep(at: Vector3, crouched: bool) -> void:
-	if crouched:
+	if crouched or (job == Job.CONSERVATORY and not is_staff_area()):
 		return
 	var listener := _nearest_guard(at, 7.0 if player.on_wet_walkway else 4.2)
 	if listener != null:
@@ -267,19 +309,23 @@ func _build_world() -> void:
 	var accent := _plant if conservatory else _trim
 	_build_lighting()
 
-	_solid("Stone floor", Vector3(0, -0.35, 0), Vector3(34, 0.7, 34), _floor)
-	_solid("North wall", Vector3(0, 2.2, -17), Vector3(34, 4.4, 0.6), _wall)
-	_solid("South wall", Vector3(0, 2.2, 17), Vector3(34, 4.4, 0.6), _wall)
-	_solid("West wall", Vector3(-17, 2.2, 0), Vector3(0.6, 4.4, 34), _wall)
-	_solid("East wall", Vector3(17, 2.2, 0), Vector3(0.6, 4.4, 34), _wall)
+	if conservatory:
+		ConservatoryGrounds.new(self).build()
+	else:
+		_solid("Stone floor", Vector3(0, -0.35, 0), Vector3(34, 0.7, 34), _floor)
+		_solid("North wall", Vector3(0, 2.2, -17), Vector3(34, 4.4, 0.6), _wall)
+		_solid("South wall", Vector3(0, 2.2, 17), Vector3(34, 4.4, 0.6), _wall)
+		_solid("West wall", Vector3(-17, 2.2, 0), Vector3(0.6, 4.4, 34), _wall)
+		_solid("East wall", Vector3(17, 2.2, 0), Vector3(0.6, 4.4, 34), _wall)
+		for i in range(-2, 3):
+			_box("Ceiling beam", Vector3(i * 5, 4.3, 0), Vector3(0.22, 0.18, 33), accent)
 	for side in [-1, 1]:
 		_solid("Room divider", Vector3(side * 10, 1.5, -7), Vector3(14, 3, 0.4), _wall)
 		_box("Divider trim", Vector3(side * 10, 3.05, -7), Vector3(14, 0.12, 0.48), accent)
 		_box("Perimeter trim", Vector3(side * 16.65, 0.15, 0), Vector3(0.12, 0.3, 33), accent)
-	for i in range(-2, 3):
-		_box("Ceiling beam", Vector3(i * 5, 4.3, 0), Vector3(0.22, 0.18, 33), accent)
 	for i in range(-3, 4):
-		_box("Floor joint", Vector3(0, 0.004, i * 4), Vector3(33, 0.004, 0.022), _wall)
+		var joint_height := 0.032 if conservatory else 0.004
+		_box("Floor joint", Vector3(0, joint_height, i * 4), Vector3(33, 0.004, 0.022), _wall)
 
 	_solid("Low plinth", Vector3(-5, 0.55, -1), Vector3(4, 1.1, 1.1), accent)
 	_solid("Tall display wall", Vector3(5, 1.65, -2.5), Vector3(0.5, 3.3, 7), _wall)
@@ -293,23 +339,25 @@ func _build_world() -> void:
 
 	_add_interactable("Primary display", Vector3(1, 0.65, 0), Vector3(1.4, 1.3, 1.4), _gold, Interaction.PRIMARY)
 	_build_objective_display(conservatory)
-	_add_interactable("Extraction gate", Vector3(0, 1.3, 15.7), Vector3(3.2, 2.6, 0.5), _cool, Interaction.EXIT)
-	for i in range(-3, 4):
-		_box("Gate brace", Vector3(i * 0.46, 1.3, 15.42), Vector3(0.08, 2.6, 0.08), _floor)
-	_sign("SOUTH GATE", Vector3(0, 2.9, 15.38), _cool.albedo_color.lightened(0.65))
+	if conservatory:
+		_add_interactable("South gate call box", Vector3(10, 0.91, 51.9), Vector3(0.7, 1.82, 0.56), _cool, Interaction.EXIT)
+	else:
+		_add_interactable("Extraction gate", Vector3(0, 1.3, 15.7), Vector3(3.2, 2.6, 0.5), _cool, Interaction.EXIT)
+		for i in range(-3, 4):
+			_box("Gate brace", Vector3(i * 0.46, 1.3, 15.42), Vector3(0.08, 2.6, 0.08), _floor)
+		_sign("SOUTH GATE", Vector3(0, 2.9, 15.38), _cool.albedo_color.lightened(0.65))
+		_landmark("ENTRY", Vector3(2.1, 1.1, 14.9), _cool)
+		_landmark("SERVICE", Vector3(-13, 1.1, -1), accent)
+		_landmark("SKYLIGHT", Vector3(-1.6, 1.1, -12), _cool)
 	_add_interactable("Ledger page", Vector3(-8, 0.5, 3), Vector3(0.7, 1, 0.4), _trim, Interaction.OPTIONAL)
 	_box("Ledger", Vector3(-8, 1.02, 3), Vector3(0.46, 0.05, 0.28), _gold)
-	_landmark("ENTRY", Vector3(2.1, 1.1, 14.9), _cool)
-	_landmark("DRY ROUTE" if conservatory else "SERVICE", Vector3(-13, 1.1, -1), accent)
-	_landmark("MIST ROUTE" if conservatory else "SKYLIGHT", Vector3(-1.6, 1.1, -12), _cool)
 	_build_navigation()
 
-	_add_guard("Gallery patrol", [
-		Vector3(-2, 0, 2), Vector3(8, 0, 2), Vector3(8, 0, -5), Vector3(-2, 0, -5)
-	])
-	_add_guard("Conservator patrol" if conservatory else "Night guard", [
-		Vector3(10, 0, -10), Vector3(-9, 0, -10), Vector3(-9, 0, 9), Vector3(10, 0, 9)
-	])
+	if conservatory:
+		_add_conservatory_cast()
+	else:
+		_add_guard("Gallery patrol", [Vector3(-2, 0, 2), Vector3(8, 0, 2), Vector3(8, 0, -5), Vector3(-2, 0, -5)])
+		_add_guard("Night guard", [Vector3(10, 0, -10), Vector3(-9, 0, -10), Vector3(-9, 0, 9), Vector3(10, 0, 9)])
 
 
 func _build_navigation() -> void:
@@ -352,23 +400,34 @@ func _build_gallery() -> void:
 
 
 func _build_conservatory() -> void:
+	var desk := _add_interactable("Reception desk", Vector3(-6.1, 0.55, 23.8), Vector3(3.4, 1.1, 1.05), _trim, Interaction.RECEPTION)
+	_box("Reception countertop", Vector3(0, 0.58, 0), Vector3(3.6, 0.12, 1.2), _gold, desk)
+	for i in range(3):
+		_box("Invitation stock", Vector3(-0.85 + i * 0.63, 0.67, 0), Vector3(0.32, 0.055, 0.4), _secured, desk)
+	var foyer := _add_interactable("Foyer door", Vector3(0, 1.55, 17.02), Vector3(5.02, 3.1, 0.34), _cool, Interaction.FOYER_DOOR)
+	for i in range(-2, 3):
+		_box("Bronze door mullion", Vector3(i * 0.96, 0, 0.195), Vector3(0.075, 3.1, 0.075), _trim, foyer)
+	_box("Brass pull", Vector3(0.23, -0.46, 0.2), Vector3(0.1, 0.55, 0.16), _gold, foyer)
+	_box("Brass pull", Vector3(-0.23, -0.46, 0.2), Vector3(0.1, 0.55, 0.16), _gold, foyer)
 	for i in range(8):
 		var at := Vector3(-13.0 + (i % 4) * 8.5, 0.45, 7.0 - (i / 4) * 8.0)
 		_solid("Fern planter", at, Vector3(2.1, 0.9, 2.1), _trim)
 		for leaf in range(5):
 			var direction := Vector3(cos(leaf * TAU / 5.0), 0.0, sin(leaf * TAU / 5.0))
-			var foliage := _oval(at + Vector3.UP * 0.85 + direction * 0.48, Vector3(0.8, 0.38, 0.42), _plant, self)
+			var foliage := _oval(at + Vector3.UP * (0.94 + 0.11 * leaf) + direction * 0.48, Vector3(1.17, 0.97, 0.45), _plant, self)
 			foliage.rotation.y = -leaf * TAU / 5.0
+			foliage.rotation.z = 0.3
 	var haze := _material(Color(0.67, 0.84, 0.82, 0.10))
 	haze.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	haze.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	haze.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_mist = _box("Irrigation mist", Vector3(2, 1.3, 0), Vector3(7, 2.6, 9), haze)
 	_mist.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_walkway = _box("Irrigation walkway", Vector3(1, 0.01, 0), Vector3(5, 0.01, 11), _material(Color("#405353")))
+	_walkway = _box("Irrigation walkway", Vector3(1, 0.036, 0), Vector3(5, 0.01, 11), _material(Color("#556758")))
 	_add_interactable("Irrigation valve", Vector3(-8, 0.9, -4), Vector3(0.75, 1.8, 0.75), _cool, Interaction.VALVE)
 	_box("Valve handle", Vector3(-8, 1.65, -3.5), Vector3(0.83, 0.18, 0.36), _gold)
 	_sign("IRRIGATION", Vector3(-8, 2.08, -4), Color("#bfd5cb"))
+	_sign("MOON ORCHID", Vector3(1, 2.13, 0), Color("#f8dfab"))
 
 
 func _build_objective_display(conservatory: bool) -> void:
@@ -401,6 +460,18 @@ func _build_lighting() -> void:
 	atmosphere.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	atmosphere.ambient_light_color = Color("#9aaeb6")
 	atmosphere.ambient_light_energy = 0.69
+	if job == Job.CONSERVATORY:
+		var sky := Sky.new()
+		var gradient := ProceduralSkyMaterial.new()
+		gradient.sky_top_color = Color("#5b8393")
+		gradient.sky_horizon_color = Color("#d8c1a4")
+		gradient.ground_horizon_color = Color("#c0ab88")
+		gradient.ground_bottom_color = Color("#5c6053")
+		sky.sky_material = gradient
+		atmosphere.sky = sky
+		atmosphere.background_mode = Environment.BG_SKY
+		atmosphere.ambient_light_color = Color("#d1d9c1")
+		atmosphere.ambient_light_energy = 0.42
 	world.environment = atmosphere
 	add_child(world)
 	var light := DirectionalLight3D.new()
@@ -408,14 +479,37 @@ func _build_lighting() -> void:
 	light.light_color = Color("#ffe1ae")
 	light.light_energy = 0.92
 	light.shadow_enabled = true
+	if job == Job.CONSERVATORY:
+		light.rotation_degrees = Vector3(-34, -132, 0)
+		light.light_color = Color("#ffe9d1")
+		light.light_energy = 0.90
+		light.light_specular = 0.34
+		light.directional_shadow_max_distance = 100.0
 	add_child(light)
 
 
-func _add_guard(patrol_name: String, points: PackedVector3Array) -> void:
+func _add_conservatory_cast() -> void:
+	_add_guard("Collection guard", [Vector3(-2, 0, 2), Vector3(8, 0, 2), Vector3(8, 0, -5), Vector3(-2, 0, -5)], Color("#344d55"))
+	_add_guard("Foyer security", [Vector3(3.6, 0, 12.3), Vector3(-6.1, 0, 12.2), Vector3(-1.5, 0, 8.25), Vector3(2, 0, 11.2)], Color("#344d55"))
+	_add_guard("Groundskeeper", [Vector3(-22.5, 0, 12.7), Vector3(-25.7, 0, 10.0), Vector3(-23.1, 0, 3.5), Vector3(-18.2, 0, 2.65), Vector3(-19.4, 0, 6.8)], Color("#6b6147"))
+	_add_visitor("Reception host", [Vector3(-6.1, 0, 22.7)], Color("#80594f"), "May I see your invitation?")
+	_add_visitor("Garden club member", [Vector3(-3.85, 0, 44), Vector3(-4.35, 0, 37.6), Vector3(-4.8, 0, 29.9), Vector3(-8.1, 0, 34.8)], Color("#ba784d"), "Reception has the visitor passes.")
+	_add_visitor("Guest in green", [Vector3(4.7, 0, 40.9), Vector3(4.5, 0, 33), Vector3(5.7, 0, 28.4), Vector3(8.1, 0, 37.1)], Color("#69846a"))
+	_add_visitor("Guest in blue", [Vector3(7.6, 0, 42.7), Vector3(9.6, 0, 36.0), Vector3(6.7, 0, 32.1)], Color("#667d96"))
+	_add_visitor("Committee member", [Vector3(-8.6, 0, 26.1), Vector3(-11.0, 0, 28.3), Vector3(-11.1, 0, 35.0), Vector3(-7.1, 0, 30.0)], Color("#d0ba89"), "The orchid is staying in the collection tonight.")
+	_add_visitor("Catering attendant", [Vector3(10.4, 0, 22.5), Vector3(8.2, 0, 23.7), Vector3(11.1, 0, 27.2), Vector3(8.8, 0, 30.5)], Color("#d8cebe"))
+	_add_visitor("Preview guest", [Vector3(6.7, 0, 25.6), Vector3(4.4, 0, 23.6), Vector3(4.3, 0, 19.4)], Color("#a45d69"), "We’re early. Let’s wait on the terrace.")
+	_add_visitor("Arriving guest", [Vector3(4.8, 0, 49.7), Vector3(3, 0, 44.7), Vector3(5.5, 0, 40.0), Vector3(2.7, 0, 46.4)], Color("#d5a252"))
+	_add_visitor("Guest by the fountain", [Vector3(-2, 0, 37.55), Vector3(-0.4, 0, 37.7), Vector3(-3.7, 0, 36.4)], Color("#887285"))
+	_add_visitor("Guest in the foyer", [Vector3(-3.9, 0, 15.2), Vector3(0, 0, 13.4), Vector3(4.4, 0, 15.2)], Color("#b29169"), "The far doors lead to the staff collection.")
+
+
+func _add_guard(patrol_name: String, points: PackedVector3Array, jacket := Color.TRANSPARENT) -> void:
 	var guard := Guard.new()
 	guard.name = patrol_name
 	guard.patrol_name = patrol_name
 	guard.patrol = points
+	guard.jacket = jacket
 	guard.position = points[0]
 	guard.event_logged.connect(_log)
 	guard.notice_confirmed.connect(_confirm_notice)
@@ -423,10 +517,26 @@ func _add_guard(patrol_name: String, points: PackedVector3Array) -> void:
 	_guards.append(guard)
 
 
-func _add_interactable(label: String, at: Vector3, size: Vector3, material: Material, use: Interaction) -> void:
+func _add_visitor(guest_name: String, points: PackedVector3Array, jacket: Color, remark := "") -> void:
+	var guest := Guard.new()
+	guest.name = guest_name
+	guest.patrol_name = guest_name
+	guest.patrol = points
+	guest.position = points[0]
+	if points.size() == 1:
+		guest.rotation.y = PI
+	guest.jacket = jacket
+	guest.visitor = true
+	guest.remark = remark
+	add_child(guest)
+	_visitors.append(guest)
+
+
+func _add_interactable(label: String, at: Vector3, size: Vector3, material: Material, use: Interaction) -> StaticBody3D:
 	var body := _solid(label, at, size, material)
 	body.set_meta(&"interaction", use)
 	_interactables.append(body)
+	return body
 
 
 func _solid(label: String, at: Vector3, size: Vector3, material: Material) -> StaticBody3D:

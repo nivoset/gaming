@@ -89,7 +89,11 @@ func update_hud(mission: Mission) -> void:
 	if mission.job == Mission.Job.GALLERY:
 		state += "\nPressure sensor " + ("triggered" if mission.sensor_triggered else "quiet")
 	else:
-		state += "\nWalkway " + ("wet" if mission.valve_used else "dry")
+		state += "\n" + ("STAFF ONLY" if mission.is_staff_area() else "Public grounds")
+		if mission.visitor_pass and not mission.foyer_open:
+			state += "   /   Visitor pass"
+		if mission.valve_used:
+			state += "\nIrrigation walkway wet"
 	_readout.text = state + "\nTime   %s" % _clock(mission.elapsed)
 	_events.text = "\n".join(mission.events)
 	_prompt.text = "Mouse look   /   E interact" if mission.prompt.is_empty() else mission.prompt

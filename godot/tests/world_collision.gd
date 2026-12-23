@@ -21,6 +21,7 @@ func _run() -> void:
 		await _check_patrols(job)
 	await _check_investigation()
 	await _check_player_cover()
+	await _check_conservatory_access()
 	quit(0 if _failures == 0 else 1)
 
 
@@ -116,6 +117,35 @@ func _check_player_cover() -> void:
 	player.position.z = barrier.position.z
 	_check(mission._interaction_target() == null, "An interaction ray starting inside cover is blocked")
 	barrier.queue_free()
+
+
+func _check_conservatory_access() -> void:
+	var mission := await _start_mission(Mission.Job.CONSERVATORY, 0)
+	_check(mission.player.position.z > 48.0 and not mission.is_staff_area(), "Arrival starts on the public estate grounds")
+	mission.player.position = Vector3(0, 0.04, 19)
+	await physics_frame
+	mission._interact(mission._interaction_target())
+	_check(not mission.foyer_open, "Foyer door requires the visitor pass")
+	await _walk_forward(80)
+	_check(mission.player.position.z > 17.4, "Closed foyer door blocks movement")
+
+	mission.player.position = Vector3(-6.1, 0.04, 25.3)
+	await physics_frame
+	mission._interact(mission._interaction_target())
+	_check(mission.visitor_pass, "Reception desk issues a visitor pass")
+	mission.player.position = Vector3(0, 0.04, 19)
+	await physics_frame
+	mission._interact(mission._interaction_target())
+	_check(mission.foyer_open, "Visitor pass unlocks foyer door")
+	await _walk_forward(115)
+	_check(mission.player.position.z < 15.0 and not mission.is_staff_area(), "Open door leads into the public foyer")
+
+	mission = await _start_mission(Mission.Job.CONSERVATORY, 1)
+	mission.player.position = Vector3(-20, 0.04, 2.7)
+	mission.player.rotation.y = -PI / 2.0
+	await _walk_forward(85)
+	_check(mission.player.position.x > -15.0 and mission.is_staff_area(), "Delivery court connects to the restricted collection")
+	_check(not mission.visitor_pass and not mission.foyer_open, "Delivery entrance does not require public check-in")
 
 
 func _start_mission(job: Mission.Job, route: int) -> Mission:

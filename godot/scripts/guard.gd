@@ -36,6 +36,7 @@ var character_model := Model.COLLINS
 var skin_color := Color.TRANSPARENT
 var visitor := false
 var remark := ""
+var use_baked_navigation := true
 var _waypoint := 0
 var _investigation_point: Vector3
 var _investigation_stimulus := ""
@@ -163,7 +164,7 @@ func _move_toward(target: Vector3, speed: float, delta: float) -> void:
 
 	var travel_direction := horizontal
 	var map := _navigation_agent.get_navigation_map()
-	var map_ready := map.is_valid() and NavigationServer3D.map_get_iteration_id(map) > 0
+	var map_ready := use_baked_navigation and map.is_valid() and NavigationServer3D.map_get_iteration_id(map) > 0
 	if map_ready:
 		if not _navigation_target.is_finite() or _navigation_target.distance_to(target) > 0.2:
 			_navigation_target = target

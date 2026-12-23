@@ -4,26 +4,30 @@ extends Node3D
 const Player := preload("res://scripts/player.gd")
 const Guard := preload("res://scripts/guard.gd")
 const ConservatoryGrounds := preload("res://scripts/conservatory_grounds.gd")
+const Maplewood := preload("res://scripts/maplewood/maplewood.gd")
+const MaplewoodCast := preload("res://scripts/maplewood/cast.gd")
 
 signal extracted
 
-enum Job { GALLERY, CONSERVATORY }
+enum Job { GALLERY, CONSERVATORY, MAPLEWOOD }
 enum Interaction {
 	PRIMARY, EXIT, VALVE, OPTIONAL, RECEPTION, FOYER_DOOR,
 	INVITATION, SHIFT_TAG, DELIVERY_DOOR, EXHIBIT_KEY, CASE_RELEASE,
 	SHOW_ORDERS, CASE_BALLAST, TRAY_RELAY, KEY_SIGN_OUT, TRAY_INSPECTION_REQUEST
 }
 
-const TITLES := ["The Museum Gallery", "The Conservatory"]
-const TARGETS := ["Glass Moth", "Moon Orchid"]
-const ROUTES := [["Service route", "Skylight route"], ["Arrival drive", "Garden road"]]
+const TITLES := ["The Museum Gallery", "The Conservatory", "Maplewood Crescent"]
+const TARGETS := ["Glass Moth", "Moon Orchid", "Neighborhood survey"]
+const ROUTES := [["Service route", "Skylight route"], ["Arrival drive", "Garden road"], ["Morning", "After dark"]]
 const BRIEFINGS := [
 	"Recover the Glass Moth and extract through the south gate. A pressure sensor surrounds the display.",
-	"Recover the Moon Orchid and leave from the south gate. Scout how guests and staff get inside. The case has a locked latch and a separate pressure tray. Look for show orders and watch the collection guard’s rounds."
+	"Recover the Moon Orchid and leave from the south gate. Scout how guests and staff get inside. The case has a locked latch and a separate pressure tray. Look for show orders and watch the collection guard’s rounds.",
+	"Start at Arthur’s Market. Scout the upper floors at Bennett No. 02, Whitmore No. 03, and Viewing House No. 05, then return to the market. Watch the street and follow the rear lanes if a front entrance is busy."
 ]
 const ROUTE_NOTES := [
 	["Enter from the west service side.", "Enter at the north landing using one silk line."],
-	["Start at the south driveway facing the public terrace.", "Start on the west road with a view of the delivery court."]
+	["Start at the south driveway facing the public terrace.", "Start on the west road with a view of the delivery court."],
+	["Deliveries are underway, the garage bay is up, and the viewing is open.", "Shops are closed, Collins changes his rounds, and the rear lanes stay open."]
 ]
 const WALKWAY := Rect2(-1.5, -5.5, 5.0, 11.0)
 const MIST_REACH := Rect2(-1.5, -4.5, 7.0, 9.0)
@@ -65,6 +69,7 @@ var tray_inspection_requested := false
 var notice := ""
 var events: Array[String] = []
 var prompt := ""
+var maplewood: Maplewood
 
 var _guards: Array[Guard] = []
 var _visitors: Array[Guard] = []
@@ -84,6 +89,8 @@ var _usher: Guard
 var _groundskeeper: Guard
 var _collection_guard: Guard
 var _society_member: Guard
+var _maplewood_margaret: Guard
+var _margaret_at_balcony := false
 var _listening_time := 0.0
 var _admission_until := 0.0
 var _delivery_until := 0.0
@@ -104,7 +111,10 @@ func _ready() -> void:
 	_build_world()
 	player = Player.new()
 	player.name = "Burglar"
-	if job == Job.CONSERVATORY:
+	if job == Job.MAPLEWOOD:
+		player.position = Maplewood.START
+		player.rotation.y = -PI * 0.5
+	elif job == Job.CONSERVATORY:
 		player.position = Vector3(-23.7, 0.04, 49.0) if route == 1 else Vector3(0, 0.04, 52.0)
 	elif route == 1:
 		player.position = Vector3(1.0, 0.04, -13.0)
@@ -114,6 +124,8 @@ func _ready() -> void:
 		player.rotation_degrees.y = -24.0
 	player.footstep.connect(_hear_footstep)
 	add_child(player)
+	if job == Job.MAPLEWOOD:
+		player.collision_mask |= Maplewood.GLASS
 
 	_log("Attempt started • " + ROUTES[job][route])
 	if job == Job.GALLERY and route == 1:
@@ -132,6 +144,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
 	elapsed += delta
+	if job == Job.MAPLEWOOD:
+		_update_maplewood(delta)
+		return
 	var floor_position := Vector2(player.position.x, player.position.z)
 	player.on_wet_walkway = valve_used and WALKWAY.has_point(floor_position)
 	var in_mist := job == Job.CONSERVATORY and MIST_REACH.has_point(floor_position)
@@ -156,8 +171,48 @@ func _physics_process(delta: float) -> void:
 		prompt = _context_prompt(target) if target != null else _nearby_cue()
 
 
+func _update_maplewood(delta: float) -> void:
+	var at := player.position
+	var restricted := maplewood.restricted(at)
+	var margaret_outside := _maplewood_margaret.position.z > -10.1
+	if margaret_outside and not _margaret_at_balcony:
+		_maplewood_margaret.pause_for_inspection(Vector3(26, 0, -5.0), 4.0 if maplewood.after_dark else 8.0)
+	_margaret_at_balcony = margaret_outside
+	for guard in _guards:
+		guard.tick(delta, player, false, restricted)
+	for visitor in _visitors:
+		visitor.tick(delta, player, false, false)
+	var visited_house := maplewood.visit_upper_floor(at)
+	if not visited_house.is_empty():
+		_log(visited_house + " upper floor scouted")
+		if maplewood.visited.size() == Maplewood.UPSTAIRS.size():
+			primary_secured = true
+			_say("All three houses scouted. Return to Arthur’s Market.")
+
+	if _coin_requested:
+		_coin_requested = false
+		_throw_coin()
+	var at_market := primary_secured and at.distance_squared_to(Maplewood.START) < 9.0
+	var door := maplewood.door_target(player)
+	if _interact_requested:
+		_interact_requested = false
+		if at_market:
+			extracted.emit()
+			return
+		if door != null:
+			_say(maplewood.operate(door))
+	if elapsed < _message_until:
+		prompt = _message
+	elif at_market:
+		prompt = "E   Finish survey"
+	else:
+		prompt = maplewood.door_prompt(door) if door != null else _nearby_cue()
+
+
 func tools_text() -> String:
 	var coin_text := "1 coin" if coins == 1 else "%d coins" % coins
+	if job == Job.MAPLEWOOD:
+		return coin_text
 	var line_text := "1 silk line" if silk_lines == 1 else "0 silk lines"
 	if job == Job.CONSERVATORY:
 		var carried := PackedStringArray([coin_text])
@@ -515,7 +570,7 @@ func _throw_coin() -> void:
 
 
 func _hear_footstep(at: Vector3, crouched: bool) -> void:
-	if crouched or (job == Job.CONSERVATORY and not is_staff_area()):
+	if crouched or (job == Job.CONSERVATORY and not is_staff_area()) or (job == Job.MAPLEWOOD and not maplewood.restricted(at)):
 		return
 	var listener := _nearest_guard(at, 7.0 if player.on_wet_walkway else 4.2)
 	if listener != null:
@@ -559,6 +614,16 @@ func _say(message: String, duration := 3.1) -> void:
 
 
 func _build_world() -> void:
+	if job == Job.MAPLEWOOD:
+		maplewood = Maplewood.new()
+		maplewood.name = "Maplewood"
+		maplewood.after_dark = route == 1
+		add_child(maplewood)
+		maplewood.build()
+		_maplewood_margaret = MaplewoodCast.build(self, maplewood.after_dark)
+		for person in _guards + _visitors:
+			person.collision_mask |= Maplewood.GLASS
+		return
 	var conservatory := job == Job.CONSERVATORY
 	var accent := _plant if conservatory else _trim
 	_build_lighting()

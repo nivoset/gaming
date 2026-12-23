@@ -8,7 +8,7 @@ Import `project.godot` in Godot 4 and press **F5**. To launch from a terminal in
 - **E** interacts, **Q** throws a coin, and **Tab** shows inventory.
 - **Esc** pauses. The pause menu can resume, restart the route, or return to the mission board.
 
-Choose the Museum Gallery or Conservatory, read the briefing, and take either entry route. Recover the primary objective and reach the south gate. The optional ledger page is available in both missions. A clean extraction earns **Ghost eligible** when the attempt has neither a confirmed person notice nor a pressure-sensor crossing.
+Choose a destination on the mission board. In the Museum Gallery and Conservatory, recover the primary objective and reach the south gate. Both recovery missions also have an optional ledger page. A clean extraction earns **Ghost eligible** when the attempt has neither a confirmed person notice nor a pressure-sensor crossing.
 
 The museum's skylight route spends a silk line at the start. The Conservatory's irrigation valve thickens the mist and makes the marked walkway more audible. Crouching reduces the chance of being seen and keeps footsteps below the guards' hearing threshold.
 
@@ -22,19 +22,27 @@ The orchid has two interlocks. For the latch, use the keeper's key or learn the 
 
 For the pressure tray, bring the matched ballast from the back of the potting room or use the inspection relay in the rear east aisle for a 12-second hold. The show orders also let you request a calibration at the foyer handover desk. The collection guard isolates the tray for 16 seconds when he next reaches the case on patrol. Either latch method works with any of these tray methods.
 
+### Maplewood Crescent
+
+Choose **Scout Maplewood Crescent** and select **Morning** or **After dark**. From Arthur's Market, scout the upper floors of Bennett No. 02, Whitmore No. 03, and Viewing House No. 05, then return to the market. The garage bay and public viewing close after dark. Use the sides and rear lanes, and watch for Collins's changed rounds and Margaret at Whitmore's balcony. Restart restores the selected schedule, door positions, and props.
+
+The market, neighboring lots, trees, and parked cars come from `Maplewood-Night-80.blend`. The three playable shells and their rooms were built in Godot around the source lot layout.
+
 ## Collision checks
 
 Run the headless check from this folder to verify all four starts, patrol navigation around solid cover, player collision, sight and interaction blocking, alternate Conservatory access, both orchid interlocks, and the imported NPC meshes and costume overrides.
 
 ```sh
 godot --headless --path . --fixed-fps 60 --script res://tests/world_collision.gd
+godot --headless --path . --fixed-fps 60 --script res://tests/maplewood_access.gd
 ```
 
 ## Project structure
 
 - `main.tscn` and `scripts/game.gd` connect the mission board, route selection, pause, and debrief.
-- `scripts/mission.gd` builds both levels and manages tools, interactions, and attempt state.
+- `scripts/mission.gd` launches the maps and manages tools, interactions, and attempt state.
 - `scripts/conservatory_grounds.gd` builds Aster Conservatory's exterior, foyer, and delivery court.
+- `scripts/maplewood/` builds the neighborhood from the original street asset and separates each playable house's layout, decoration, and lighting.
 - `scripts/player.gd` implements first-person controls, collision, and footsteps.
 - `scripts/guard.gd` implements patrols, sight, suspicion, and sound investigation.
 - `assets/characters/` contains the Collins, Harold, Margaret, and Connie meshes from the Maplewood Crescent street scene in `Maplewood-Night-80.blend`. The Gallery uses Collins's original uniform. The Conservatory reuses the street meshes with alternate garment colors over the original textures. [Maplewood Crescent Unity review 80](https://drive.google.com/drive/folders/1G-yEpbzy52YUmssl5IHEeKWUs9WW3haM)

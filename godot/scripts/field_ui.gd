@@ -36,6 +36,7 @@ func show_board() -> void:
 	_copy("A cat-burglar field trial")
 	_button("Brief the Museum Gallery", mission_chosen.emit.bind(Mission.Job.GALLERY)).grab_focus()
 	_button("Brief the Conservatory", mission_chosen.emit.bind(Mission.Job.CONSERVATORY))
+	_button("Scout Maplewood Crescent", mission_chosen.emit.bind(Mission.Job.MAPLEWOOD))
 
 
 func show_briefing(job: Mission.Job) -> void:
@@ -81,7 +82,12 @@ func show_hud(mission: Mission) -> void:
 
 func update_hud(mission: Mission) -> void:
 	var goal: String = Mission.TARGETS[mission.job]
-	if mission.primary_secured:
+	if mission.job == Mission.Job.MAPLEWOOD:
+		var visited := mission.maplewood.visited
+		goal = "Return to Arthur’s Market" if mission.primary_secured else "Scout the upper floors   %d / 3" % visited.size()
+		for house: String in Mission.Maplewood.UPSTAIRS:
+			goal += "\n%s %s" % ["✓" if house in visited else "○", house]
+	elif mission.primary_secured:
 		goal += " secured"
 	else:
 		goal = "Recover the " + goal
@@ -89,6 +95,9 @@ func update_hud(mission: Mission) -> void:
 	var state := "No confirmed notice" if mission.notice.is_empty() else "NOTICE CONFIRMED"
 	if mission.job == Mission.Job.GALLERY:
 		state += "\nPressure sensor " + ("triggered" if mission.sensor_triggered else "quiet")
+	elif mission.job == Mission.Job.MAPLEWOOD:
+		state += "\n" + Mission.ROUTES[mission.job][mission.route]
+		state += "   /   Private" if mission.maplewood.restricted(mission.player.position) else "   /   Public"
 	else:
 		state += "\n" + ("STAFF ONLY" if mission.is_staff_area() else "Public grounds")
 		if mission.visitor_pass and not mission.foyer_open:
@@ -120,7 +129,8 @@ func show_debrief(mission: Mission) -> void:
 	_overlay(true)
 	_heading("JOB DEBRIEF", "Ghost eligible" if mission.ghost_eligible() else "Recovery")
 	_copy(Mission.TITLES[mission.job])
-	_copy("%s secured   /   %s" % [Mission.TARGETS[mission.job], _clock(mission.elapsed)])
+	var result := "Three houses scouted" if mission.job == Mission.Job.MAPLEWOOD else "%s secured" % Mission.TARGETS[mission.job]
+	_copy("%s   /   %s" % [result, _clock(mission.elapsed)])
 	var notice := "No confirmed notice" if mission.notice.is_empty() else "Confirmed notice   " + mission.notice
 	_copy(notice)
 	if mission.job == Mission.Job.GALLERY:

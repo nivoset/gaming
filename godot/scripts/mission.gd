@@ -22,6 +22,7 @@ const ROUTE_NOTES := [
 ]
 const WALKWAY := Rect2(-1.5, -5.5, 5.0, 11.0)
 const MIST_REACH := Rect2(-6.0, -6.0, 12.0, 11.0)
+const SOLID_WORLD := 1
 
 var job: Job
 var route: int
@@ -61,9 +62,14 @@ func _ready() -> void:
 	_build_world()
 	player = Player.new()
 	player.name = "Burglar"
-	var west := -11.0 if job == Job.GALLERY else -12.0
-	player.position = Vector3(0.0, 0.04, -13.0) if route == 1 else Vector3(west, 0.04, 13.0)
-	player.rotation.y = PI if route == 1 else 0.0
+	if route == 1:
+		var approach := 1.0 if job == Job.GALLERY else 0.6
+		player.position = Vector3(approach, 0.04, -13.0)
+		player.rotation.y = PI
+	else:
+		var west := -11.0 if job == Job.GALLERY else -12.0
+		player.position = Vector3(west, 0.04, 13.0)
+		player.rotation_degrees.y = -24.0
 	player.footstep.connect(_hear_footstep)
 	add_child(player)
 
@@ -112,7 +118,8 @@ func ghost_eligible() -> bool:
 
 func _interaction_target() -> StaticBody3D:
 	var eye := player.camera.global_position
-	var query := PhysicsRayQueryParameters3D.create(eye, eye - player.camera.global_basis.z * 2.7, 1)
+	var query := PhysicsRayQueryParameters3D.create(eye, eye - player.camera.global_basis.z * 2.7, SOLID_WORLD)
+	query.hit_from_inside = true
 	var space := get_world_3d().direct_space_state
 	var hit := space.intersect_ray(query)
 	var target := hit.get("collider") as StaticBody3D
@@ -292,9 +299,10 @@ func _build_world() -> void:
 	_sign("SOUTH GATE", Vector3(0, 2.9, 15.38), _cool.albedo_color.lightened(0.65))
 	_add_interactable("Ledger page", Vector3(-8, 0.5, 3), Vector3(0.7, 1, 0.4), _trim, Interaction.OPTIONAL)
 	_box("Ledger", Vector3(-8, 1.02, 3), Vector3(0.46, 0.05, 0.28), _gold)
-	_landmark("ENTRY", Vector3(0, 1.1, 14.9), _cool)
-	_landmark("DRY ROUTE" if conservatory else "SERVICE", Vector3(-12.35, 1.1, -1), accent)
-	_landmark("MIST ROUTE" if conservatory else "SKYLIGHT", Vector3(0, 1.1, -12), _cool)
+	_landmark("ENTRY", Vector3(2.1, 1.1, 14.9), _cool)
+	_landmark("DRY ROUTE" if conservatory else "SERVICE", Vector3(-13, 1.1, -1), accent)
+	_landmark("MIST ROUTE" if conservatory else "SKYLIGHT", Vector3(-1.6, 1.1, -12), _cool)
+	_build_navigation()
 
 	_add_guard("Gallery patrol", [
 		Vector3(-2, 0, 2), Vector3(8, 0, 2), Vector3(8, 0, -5), Vector3(-2, 0, -5)
@@ -302,6 +310,22 @@ func _build_world() -> void:
 	_add_guard("Conservator patrol" if conservatory else "Night guard", [
 		Vector3(10, 0, -10), Vector3(-9, 0, -10), Vector3(-9, 0, 9), Vector3(10, 0, 9)
 	])
+
+
+func _build_navigation() -> void:
+	var mesh := NavigationMesh.new()
+	mesh.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
+	mesh.geometry_collision_mask = SOLID_WORLD
+	mesh.agent_height = 2.0
+	mesh.agent_radius = 0.5
+	mesh.agent_max_climb = 0.0
+	var geometry := NavigationMeshSourceGeometryData3D.new()
+	NavigationServer3D.parse_source_geometry_data(mesh, geometry, self)
+	NavigationServer3D.bake_from_source_geometry_data(mesh, geometry)
+	var region := NavigationRegion3D.new()
+	region.name = "GuardNavigation"
+	region.navigation_mesh = mesh
+	add_child(region)
 
 
 func _build_gallery() -> void:
@@ -409,6 +433,7 @@ func _solid(label: String, at: Vector3, size: Vector3, material: Material) -> St
 	var body := StaticBody3D.new()
 	body.name = label
 	body.position = at
+	body.collision_layer = SOLID_WORLD
 	var collision := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
 	shape.size = size
@@ -444,7 +469,7 @@ func _oval(at: Vector3, size: Vector3, material: Material, parent: Node3D) -> Me
 
 
 func _landmark(label: String, at: Vector3, material: StandardMaterial3D) -> void:
-	_box(label, at, Vector3(0.16, 2.2, 0.16), material)
+	_solid(label, at, Vector3(0.16, 2.2, 0.16), material)
 	_sign(label, at + Vector3.UP * 1.21, material.albedo_color.lightened(0.65))
 
 

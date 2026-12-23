@@ -12,6 +12,14 @@ Choose the Museum Gallery or Conservatory, read the briefing, and take either en
 
 The museum's skylight route spends a silk line at the start. The Conservatory's irrigation valve thickens the mist and makes the marked walkway more audible. Crouching reduces the chance of being seen and keeps footsteps below the guards' hearing threshold.
 
+## Collision checks
+
+Run the headless check from this folder to verify all four starts, patrol navigation around solid cover, player collision, and sight and interaction blocking.
+
+```sh
+godot --headless --path . --fixed-fps 60 --script res://tests/world_collision.gd
+```
+
 ## Project structure
 
 - `main.tscn` and `scripts/game.gd` connect the mission board, route selection, pause, and debrief.

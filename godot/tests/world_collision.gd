@@ -24,6 +24,7 @@ func _run() -> void:
 	await _check_conservatory_access()
 	await _check_orchid_case()
 	await _check_shared_npc_model()
+	await _check_npc_locomotion()
 	quit(0 if _failures == 0 else 1)
 
 
@@ -123,6 +124,38 @@ func _check_shared_npc_model() -> void:
 	_check(character_meshes.size() == 4, "Conservatory cast uses all four imported Maplewood street NPCs")
 	_check(only_outfits_dyed and actors_with_skins == cast.size(), "Costume overrides are assigned per NPC and leave other materials intact")
 	_check(textures_retained and skin_palettes.size() >= 4, "Alternate dyes retain original textures and distinguish the roles")
+
+
+func _check_npc_locomotion() -> void:
+	var mission := await _start_mission(Mission.Job.CONSERVATORY, 0)
+	var harold: Guard = mission._groundskeeper
+	var connie: Guard = mission.get_node("Guest in green")
+	var harold_body := harold.get_node("NPCModel/Body") as MeshInstance3D
+	var connie_body := connie.get_node("NPCModel/Body") as MeshInstance3D
+	_check(harold_body.get_blend_shape_count() == 16 and connie_body.get_blend_shape_count() == 32,
+		"Harold and Connie have all original locomotion frames")
+	var both_walking := false
+	for frame in range(240):
+		await physics_frame
+		if _pose_weight(harold_body, "Walk_") > 0.9 and _pose_weight(connie_body, "Walk_") > 0.9:
+			both_walking = true
+			break
+	_check(both_walking, "Harold and Connie play the original walks on their routes")
+	connie._stop_timer = 1.0
+	var phase := connie._locomotion._walk_phase
+	for frame in range(30):
+		await physics_frame
+	_check(is_equal_approx(connie._locomotion._walk_phase, phase) and _pose_weight(connie_body, "Idle_") > 0.99,
+		"Connie's patrol stop freezes the stride and blends into the original idle")
+
+
+func _pose_weight(body: MeshInstance3D, prefix: String) -> float:
+	var mesh := body.mesh as ArrayMesh
+	var weight := 0.0
+	for frame in range(body.get_blend_shape_count()):
+		if mesh.get_blend_shape_name(frame).begins_with(prefix):
+			weight += body.get_blend_shape_value(frame)
+	return weight
 
 
 func _check_player_cover() -> void:

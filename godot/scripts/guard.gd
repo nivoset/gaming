@@ -2,6 +2,7 @@ class_name LedgerGuard
 extends CharacterBody3D
 
 const Player := preload("res://scripts/player.gd")
+const MaplewoodLocomotion := preload("res://scripts/maplewood_locomotion.gd")
 
 enum Model { COLLINS, HAROLD, MARGARET, CONNIE }
 
@@ -11,6 +12,7 @@ const MODELS := {
 	Model.MARGARET: preload("res://assets/characters/margaret.glb"),
 	Model.CONNIE: preload("res://assets/characters/connie.glb"),
 }
+const STRIDES := {Model.HAROLD: 1.25, Model.CONNIE: 1.72}
 
 signal event_logged(message: String)
 signal notice_confirmed(patrol_name: String, stimulus: String)
@@ -36,6 +38,7 @@ var _investigation_timer := 0.0
 var _investigation_travel_elapsed := 0.0
 var _notice_cooldown := 0.0
 var _alert_marker: Label3D
+var _locomotion: MaplewoodLocomotion
 var _navigation_agent := NavigationAgent3D.new()
 var _navigation_target := Vector3.INF
 var _stop_timer := 0.0
@@ -60,6 +63,9 @@ func _ready() -> void:
 	add_child(model)
 	if skin_color.a > 0.0:
 		_apply_skin(body)
+	if STRIDES.has(character_model):
+		_locomotion = MaplewoodLocomotion.new(body, STRIDES[character_model])
+		_locomotion.step(0.0, 0.0)
 	if not visitor:
 		_alert_marker = Label3D.new()
 		_alert_marker.position.y = body.get_aabb().end.y + 0.16
@@ -76,6 +82,7 @@ func _ready() -> void:
 
 
 func tick(delta: float, player: Player, mist_reduces_sight: bool, can_notice := true) -> void:
+	var start := global_position
 	if _investigation_timer > 0.0:
 		_move_toward(_investigation_point, SPEED * 1.25, delta)
 		if position.distance_to(_investigation_point) < 0.65:
@@ -94,6 +101,9 @@ func tick(delta: float, player: Player, mist_reduces_sight: bool, can_notice := 
 				_stop_timer = 0.75 + float(posmod(patrol_name.hash(), 8)) * 0.25
 		if _stop_timer <= 0.0:
 			_move_toward(patrol[_waypoint], 1.25 if visitor else SPEED, delta)
+	if _locomotion != null:
+		var travel := global_position - start
+		_locomotion.step(delta, Vector2(travel.x, travel.z).length())
 	if visitor:
 		return
 

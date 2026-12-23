@@ -45,29 +45,33 @@ func _check_entry(job: Mission.Job, route: int) -> void:
 
 func _check_patrols(job: Mission.Job) -> void:
 	var mission := await _start_mission(job, 0)
+	var cast := mission._guards + mission._visitors
 	var waypoint_visits: Dictionary = {}
 	var overlaps: Dictionary = {}
-	var probe := SphereShape3D.new()
-	probe.radius = 0.3
+	var probe := CapsuleShape3D.new()
+	probe.radius = 0.31
+	probe.height = 1.66
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = probe
 	query.collision_mask = 1
 	var space := mission.get_world_3d().direct_space_state
-	for guard: Guard in mission._guards:
-		waypoint_visits[guard] = {}
+	for actor: Guard in cast:
+		waypoint_visits[actor] = {}
 
 	for frame in range(60 * 55):
 		await physics_frame
-		for guard: Guard in mission._guards:
-			waypoint_visits[guard][guard._waypoint] = true
-			query.transform.origin = guard.global_position + Vector3.UP * 0.85
+		for actor: Guard in cast:
+			for waypoint in range(actor.patrol.size()):
+				if actor.position.distance_squared_to(actor.patrol[waypoint]) < 0.25:
+					waypoint_visits[actor][waypoint] = true
+			query.transform.origin = actor.global_position + Vector3.UP * 0.89
 			if not space.intersect_shape(query, 1).is_empty():
-				overlaps[guard] = true
+				overlaps[actor] = true
 
-	for guard: Guard in mission._guards:
-		var name: String = Mission.TITLES[job] + " / " + guard.patrol_name
-		_check(not overlaps.has(guard), name + " stays outside solid cover")
-		_check(waypoint_visits[guard].size() == guard.patrol.size(), name + " navigates the full patrol")
+	for actor: Guard in cast:
+		var name: String = Mission.TITLES[job] + " / " + actor.patrol_name
+		_check(not overlaps.has(actor), name + " stays outside solid cover")
+		_check(waypoint_visits[actor].size() == actor.patrol.size(), name + " reaches every patrol point")
 
 
 func _check_investigation() -> void:

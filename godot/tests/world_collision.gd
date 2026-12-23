@@ -92,26 +92,37 @@ func _check_investigation() -> void:
 func _check_shared_npc_model() -> void:
 	var gallery := await _start_mission(Mission.Job.GALLERY, 0)
 	var gallery_body := gallery._guards[0].get_node("NPCModel/Body") as MeshInstance3D
-	var gallery_visor := gallery._guards[0].get_node("NPCModel/Visor") as MeshInstance3D
-	var body_mesh := gallery_body.mesh
-	var visor_mesh := gallery_visor.mesh
+	var collins_mesh := gallery_body.mesh
 	var conservatory := await _start_mission(Mission.Job.CONSERVATORY, 0)
-	var geometry_matches := true
-	var body_materials := {}
+	var security := conservatory._guards[0].get_node("NPCModel/Body") as MeshInstance3D
+	_check(security.mesh == collins_mesh, "Gallery and Conservatory security share the Collins street mesh")
+	var character_meshes := {}
+	var dyed_materials := {}
 	var skin_palettes := {}
+	var only_outfits_dyed := true
+	var textures_retained := true
+	var actors_with_skins := 0
 	var cast := conservatory._guards + conservatory._visitors
 	for actor in cast:
 		var body := actor.get_node("NPCModel/Body") as MeshInstance3D
-		var visor := actor.get_node("NPCModel/Visor") as MeshInstance3D
-		geometry_matches = geometry_matches and body.mesh == body_mesh and visor.mesh == visor_mesh
-		var material := body.material_override as StandardMaterial3D
-		body_materials[material] = true
-		var texture := material.albedo_texture as GradientTexture2D
-		if texture != null:
-			skin_palettes[texture.gradient.colors[0]] = true
-	_check(geometry_matches, "Every Conservatory NPC uses the Gallery body and visor meshes")
-	_check(body_materials.size() == cast.size(), "NPC materials are independent across the cast")
-	_check(skin_palettes.size() >= 4, "Conservatory skins include distinct staff and guest palettes")
+		character_meshes[body.mesh] = true
+		var has_skin := false
+		for surface in range(body.mesh.get_surface_count()):
+			var source := body.mesh.surface_get_material(surface) as StandardMaterial3D
+			var dyed := body.get_surface_override_material(surface) as StandardMaterial3D
+			only_outfits_dyed = only_outfits_dyed and (dyed != null) == source.resource_name.begins_with("Outfit")
+			if dyed != null:
+				has_skin = true
+				only_outfits_dyed = only_outfits_dyed and dyed != source and not dyed_materials.has(dyed)
+				dyed_materials[dyed] = true
+				textures_retained = textures_retained and dyed.albedo_texture == source.albedo_texture and dyed.normal_texture == source.normal_texture
+				if source.resource_name.begins_with("OutfitPrimary"):
+					skin_palettes[dyed.albedo_color] = true
+		if has_skin:
+			actors_with_skins += 1
+	_check(character_meshes.size() == 4, "Conservatory cast uses all four imported Maplewood street NPCs")
+	_check(only_outfits_dyed and actors_with_skins == cast.size(), "Costume overrides are assigned per NPC and leave other materials intact")
+	_check(textures_retained and skin_palettes.size() >= 4, "Alternate dyes retain original textures and distinguish the roles")
 
 
 func _check_player_cover() -> void:

@@ -1,6 +1,6 @@
 # The Quiet Ledger for Godot
 
-Import `project.godot` in Godot 4 and press **F5**. From a terminal in this folder, run `godot --path .`. The project uses GDScript, the Compatibility renderer, and built-in geometry. It was verified on Godot 4.7.2.
+Import `project.godot` in Godot 4 and press **F5**. To launch from a terminal in this folder, run `godot --headless --path . --editor --import` once, then `godot --path .`. The project uses GDScript and the Compatibility renderer. It was verified on Godot 4.7.2.
 
 ## Play
 
@@ -20,7 +20,7 @@ In the delivery court, a shift tag unlatches the potting door. The groundskeeper
 
 ## Collision checks
 
-Run the headless check from this folder to verify all four starts, patrol navigation around solid cover, player collision, sight and interaction blocking, and both methods for the Conservatory doors and orchid case.
+Run the headless check from this folder to verify all four starts, patrol navigation around solid cover, player collision, sight and interaction blocking, both methods for the Conservatory doors and orchid case, and the imported NPC meshes and costume overrides.
 
 ```sh
 godot --headless --path . --fixed-fps 60 --script res://tests/world_collision.gd
@@ -33,5 +33,5 @@ godot --headless --path . --fixed-fps 60 --script res://tests/world_collision.gd
 - `scripts/conservatory_grounds.gd` builds Aster Conservatory's exterior, foyer, and delivery court.
 - `scripts/player.gd` implements first-person controls, collision, and footsteps.
 - `scripts/guard.gd` implements patrols, sight, suspicion, and sound investigation.
-- `scenes/npc_model.tscn` is the shared Gallery NPC model. The Conservatory uses alternate material skins on its body and visor.
+- `assets/characters/` contains the Collins, Harold, Margaret, and Connie meshes from the Maplewood Crescent street scene in `Maplewood-Night-80.blend`. The Gallery uses Collins's original uniform. The Conservatory reuses the street meshes with alternate garment colors over the original textures. The Blender snapshot supplies posed meshes. Godot drives their movement along patrols. [Maplewood Crescent Unity review 80](https://drive.google.com/drive/folders/1G-yEpbzy52YUmssl5IHEeKWUs9WW3haM)
 - `scripts/field_ui.gd` builds the mission screens and HUD with native Godot controls.

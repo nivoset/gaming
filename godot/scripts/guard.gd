@@ -2,15 +2,21 @@ class_name LedgerGuard
 extends CharacterBody3D
 
 const Player := preload("res://scripts/player.gd")
-const NPCModel := preload("res://scenes/npc_model.tscn")
+
+enum Model { COLLINS, HAROLD, MARGARET, CONNIE }
+
+const MODELS := {
+	Model.COLLINS: preload("res://assets/characters/collins.glb"),
+	Model.HAROLD: preload("res://assets/characters/harold.glb"),
+	Model.MARGARET: preload("res://assets/characters/margaret.glb"),
+	Model.CONNIE: preload("res://assets/characters/connie.glb"),
+}
 
 signal event_logged(message: String)
 signal notice_confirmed(patrol_name: String, stimulus: String)
 
-const CALM := Color("#a05b4b")
 const SUSPICIOUS := Color("#e9a648")
 const ALERT := Color("#ed5548")
-const VISOR_DARK := Color("#303335")
 const SPEED := 1.65
 const BODY_RADIUS := 0.36
 const BODY_HEIGHT := 1.78
@@ -19,8 +25,8 @@ const INVESTIGATION_TIMEOUT := 15.0
 var patrol_name: String
 var patrol: PackedVector3Array
 var suspicion := 0.0
+var character_model := Model.COLLINS
 var skin_color := Color.TRANSPARENT
-var skin_role: StringName = &""
 var visitor := false
 var remark := ""
 var _waypoint := 0
@@ -29,8 +35,7 @@ var _investigation_stimulus := ""
 var _investigation_timer := 0.0
 var _investigation_travel_elapsed := 0.0
 var _notice_cooldown := 0.0
-var _coat := StandardMaterial3D.new()
-var _visor := StandardMaterial3D.new()
+var _alert_marker: Label3D
 var _navigation_agent := NavigationAgent3D.new()
 var _navigation_target := Vector3.INF
 var _stop_timer := 0.0
@@ -40,9 +45,6 @@ func _ready() -> void:
 	collision_layer = 4
 	collision_mask = 1
 	floor_snap_length = 0.25
-	_coat.albedo_color = CALM
-	_visor.albedo_color = VISOR_DARK
-	_visor.roughness = 0.96
 
 	var collision := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
@@ -52,14 +54,20 @@ func _ready() -> void:
 	collision.position.y = BODY_HEIGHT * 0.5
 	add_child(collision)
 
-	var model := NPCModel.instantiate()
+	var model := (MODELS[character_model] as PackedScene).instantiate() as Node3D
+	model.name = "NPCModel"
 	var body := model.get_node("Body") as MeshInstance3D
-	var visor := model.get_node("Visor") as MeshInstance3D
-	body.material_override = _coat
-	visor.material_override = _visor
 	add_child(model)
-	if not skin_role.is_empty():
-		_apply_skin()
+	if skin_color.a > 0.0:
+		_apply_skin(body)
+	if not visitor:
+		_alert_marker = Label3D.new()
+		_alert_marker.position.y = body.get_aabb().end.y + 0.16
+		_alert_marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_alert_marker.pixel_size = 0.004
+		_alert_marker.font_size = 58
+		_alert_marker.hide()
+		add_child(_alert_marker)
 
 	# Baked paths sit slightly above the physics floor.
 	_navigation_agent.path_desired_distance = 0.4
@@ -104,13 +112,10 @@ func tick(delta: float, player: Player, mist_reduces_sight: bool, can_notice := 
 	else:
 		suspicion = maxf(0.0, suspicion - delta * 9.0)
 
-	var alert_material := _coat if skin_role.is_empty() else _visor
-	if suspicion > 65.0:
-		alert_material.albedo_color = ALERT
-	elif suspicion > 20.0:
-		alert_material.albedo_color = SUSPICIOUS
-	else:
-		alert_material.albedo_color = CALM if skin_role.is_empty() else VISOR_DARK
+	_alert_marker.visible = suspicion > 20.0
+	if _alert_marker.visible:
+		_alert_marker.text = "!" if suspicion > 65.0 else "?"
+		_alert_marker.modulate = ALERT if suspicion > 65.0 else SUSPICIOUS
 
 
 func investigate(at: Vector3, stimulus: String) -> void:
@@ -165,28 +170,15 @@ func _has_sight(player: Player) -> bool:
 	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 
-func _apply_skin() -> void:
-	var gradient := Gradient.new()
-	gradient.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CONSTANT
-	var hem := skin_color.darkened(0.34)
-	match skin_role:
-		&"security":
-			gradient.offsets = PackedFloat32Array([0.0, 0.34, 0.40, 0.76])
-			gradient.colors = PackedColorArray([skin_color, Color("#d0b785"), skin_color, hem])
-		&"groundskeeper":
-			gradient.offsets = PackedFloat32Array([0.0, 0.40, 0.52, 0.57, 0.80])
-			gradient.colors = PackedColorArray([skin_color, Color("#b69268"), skin_color, Color("#53674d"), hem])
-		&"host":
-			gradient.offsets = PackedFloat32Array([0.0, 0.34, 0.57, 0.76])
-			gradient.colors = PackedColorArray([skin_color, Color("#e3d3b2"), skin_color, hem])
-		_:
-			gradient.offsets = PackedFloat32Array([0.0, 0.50, 0.54, 0.76])
-			gradient.colors = PackedColorArray([skin_color, skin_color.lightened(0.40), skin_color, hem])
-
-	var texture := GradientTexture2D.new()
-	texture.width = 2
-	texture.height = 128
-	texture.fill_to = Vector2.DOWN
-	texture.gradient = gradient
-	_coat.albedo_color = Color.WHITE
-	_coat.albedo_texture = texture
+func _apply_skin(body: MeshInstance3D) -> void:
+	for surface in range(body.mesh.get_surface_count()):
+		var source := body.mesh.surface_get_material(surface) as StandardMaterial3D
+		if not source.resource_name.begins_with("Outfit"):
+			continue
+		var dyed := source.duplicate() as StandardMaterial3D
+		dyed.albedo_color = skin_color
+		if source.resource_name.begins_with("OutfitShadow"):
+			dyed.albedo_color = skin_color.darkened(0.38)
+		elif source.resource_name.begins_with("OutfitHighlight"):
+			dyed.albedo_color = skin_color.lightened(0.28)
+		body.set_surface_override_material(surface, dyed)

@@ -642,28 +642,27 @@ func _build_lighting() -> void:
 func _add_conservatory_cast() -> void:
 	_add_guard("Collection guard", [Vector3(-2, 0, 2), Vector3(8, 0, 2), Vector3(8, 0, -5), Vector3(-2, 0, -5)], Color("#344d55"))
 	_add_guard("Foyer security", [Vector3(3.6, 0, 12.3), Vector3(-6.1, 0, 12.2), Vector3(-1.5, 0, 8.25), Vector3(2, 0, 11.2)], Color("#344d55"))
-	_groundskeeper = _add_guard("Groundskeeper", [Vector3(-22.5, 0, 12.7), Vector3(-25.7, 0, 10.0), Vector3(-23.1, 0, 3.5), Vector3(-18.2, 0, 2.65), Vector3(-19.4, 0, 6.8)], Color("#6b6147"))
-	_add_visitor("Reception host", [Vector3(-6.1, 0, 22.7)], Color("#80594f"), "May I see your invitation?", &"host")
-	_usher = _add_visitor("Preview usher", [Vector3(3.2, 0, 20.8), Vector3(0, 0, 18.3), Vector3(0.9, 0, 19.8), Vector3(4.9, 0, 23.9), Vector3(5.4, 0, 27.5)], Color("#80594f"), "I’ll hold the foyer door on my next round.", &"host")
-	_society_member = _add_visitor("Garden club member", [Vector3(-3.85, 0, 44), Vector3(-4.35, 0, 37.6), Vector3(-4.8, 0, 29.9), Vector3(-8.1, 0, 34.8)], Color("#ba784d"), "Tell reception you’re with the Briar Society.")
+	_groundskeeper = _add_guard("Groundskeeper", [Vector3(-22.5, 0, 12.7), Vector3(-25.7, 0, 10.0), Vector3(-23.1, 0, 3.5), Vector3(-18.2, 0, 2.65), Vector3(-19.4, 0, 6.8)], Color("#6b6147"), Guard.Model.HAROLD)
+	_add_visitor("Reception host", [Vector3(-6.1, 0, 22.7)], Color("#80594f"), "May I see your invitation?", Guard.Model.MARGARET)
+	_usher = _add_visitor("Preview usher", [Vector3(3.2, 0, 20.8), Vector3(0, 0, 18.3), Vector3(0.9, 0, 19.8), Vector3(4.9, 0, 23.9), Vector3(5.4, 0, 27.5)], Color("#80594f"), "I’ll hold the foyer door on my next round.", Guard.Model.HAROLD)
+	_society_member = _add_visitor("Garden club member", [Vector3(-3.85, 0, 44), Vector3(-4.35, 0, 37.6), Vector3(-4.8, 0, 29.9), Vector3(-8.1, 0, 34.8)], Color("#ba784d"), "Tell reception you’re with the Briar Society.", Guard.Model.MARGARET)
 	_add_visitor("Guest in green", [Vector3(4.7, 0, 40.9), Vector3(4.5, 0, 33), Vector3(5.7, 0, 28.4), Vector3(8.1, 0, 37.1)], Color("#69846a"))
-	_add_visitor("Guest in blue", [Vector3(7.6, 0, 42.7), Vector3(9.6, 0, 36.0), Vector3(6.7, 0, 32.1)], Color("#667d96"))
-	_add_visitor("Committee member", [Vector3(-8.6, 0, 26.1), Vector3(-11.0, 0, 28.3), Vector3(-11.1, 0, 35.0), Vector3(-7.1, 0, 30.0)], Color("#d0ba89"), "The orchid is staying in the collection tonight.")
+	_add_visitor("Guest in blue", [Vector3(7.6, 0, 42.7), Vector3(9.6, 0, 36.0), Vector3(6.7, 0, 32.1)], Color("#667d96"), "", Guard.Model.HAROLD)
+	_add_visitor("Committee member", [Vector3(-8.6, 0, 26.1), Vector3(-11.0, 0, 28.3), Vector3(-11.1, 0, 35.0), Vector3(-7.1, 0, 30.0)], Color("#d0ba89"), "The orchid is staying in the collection tonight.", Guard.Model.MARGARET)
 	_add_visitor("Catering attendant", [Vector3(10.4, 0, 22.5), Vector3(8.2, 0, 23.7), Vector3(11.1, 0, 27.2), Vector3(8.8, 0, 30.5)], Color("#d8cebe"))
 	_add_visitor("Preview guest", [Vector3(6.7, 0, 25.6), Vector3(4.4, 0, 23.6), Vector3(4.3, 0, 19.4)], Color("#a45d69"), "We’re early. Let’s wait on the terrace.")
 	_add_visitor("Arriving guest", [Vector3(4.8, 0, 49.7), Vector3(3, 0, 44.7), Vector3(5.5, 0, 40.0), Vector3(2.7, 0, 46.4)], Color("#d5a252"))
-	_add_visitor("Guest by the fountain", [Vector3(-2, 0, 37.55), Vector3(-0.4, 0, 37.7), Vector3(-3.7, 0, 36.4)], Color("#887285"))
-	_add_visitor("Guest in the foyer", [Vector3(-3.9, 0, 15.2), Vector3(0, 0, 13.4), Vector3(4.4, 0, 15.2)], Color("#b29169"), "The far doors lead to the staff collection.")
+	_add_visitor("Guest by the fountain", [Vector3(-2, 0, 37.55), Vector3(-0.4, 0, 37.7), Vector3(-3.7, 0, 36.4)], Color("#887285"), "", Guard.Model.MARGARET)
+	_add_visitor("Guest in the foyer", [Vector3(-3.9, 0, 15.2), Vector3(0, 0, 13.4), Vector3(4.4, 0, 15.2)], Color("#b29169"), "The far doors lead to the staff collection.", Guard.Model.HAROLD)
 
 
-func _add_guard(patrol_name: String, points: PackedVector3Array, skin_color := Color.TRANSPARENT) -> Guard:
+func _add_guard(patrol_name: String, points: PackedVector3Array, skin_color := Color.TRANSPARENT, model := Guard.Model.COLLINS) -> Guard:
 	var guard := Guard.new()
 	guard.name = patrol_name
 	guard.patrol_name = patrol_name
 	guard.patrol = points
+	guard.character_model = model
 	guard.skin_color = skin_color
-	if job == Job.CONSERVATORY:
-		guard.skin_role = &"groundskeeper" if patrol_name == "Groundskeeper" else &"security"
 	guard.position = points[0]
 	guard.event_logged.connect(_log)
 	guard.notice_confirmed.connect(_confirm_notice)
@@ -672,7 +671,7 @@ func _add_guard(patrol_name: String, points: PackedVector3Array, skin_color := C
 	return guard
 
 
-func _add_visitor(guest_name: String, points: PackedVector3Array, skin_color: Color, remark := "", role := &"guest") -> Guard:
+func _add_visitor(guest_name: String, points: PackedVector3Array, skin_color: Color, remark := "", model := Guard.Model.CONNIE) -> Guard:
 	var guest := Guard.new()
 	guest.name = guest_name
 	guest.patrol_name = guest_name
@@ -680,8 +679,8 @@ func _add_visitor(guest_name: String, points: PackedVector3Array, skin_color: Co
 	guest.position = points[0]
 	if points.size() == 1:
 		guest.rotation.y = PI
+	guest.character_model = model
 	guest.skin_color = skin_color
-	guest.skin_role = role
 	guest.visitor = true
 	guest.remark = remark
 	add_child(guest)

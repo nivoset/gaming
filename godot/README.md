@@ -20,7 +20,7 @@ In the delivery court, a shift tag unlatches the potting door. The groundskeeper
 
 The orchid has two interlocks. For the latch, use the keeper's key or learn the release code from the show orders in the foyer or delivery court. Present a shift tag at the foyer custody desk to authorize a key pickup. The collection guard also unlocks the cabinet briefly during his west-bay inspection. The exhibit release opens the latch for 18 seconds.
 
-For the pressure tray, bring the matched ballast from the back of the potting room or use the inspection relay in the rear east aisle. The relay holds the tray for 12 seconds. When using both timed controls, scout the route between the console, relay, and case before starting either timer. Either latch method works with either tray method.
+For the pressure tray, bring the matched ballast from the back of the potting room or use the inspection relay in the rear east aisle for a 12-second hold. The show orders also let you request a calibration at the foyer handover desk. The collection guard isolates the tray for 16 seconds when he next reaches the case on patrol. Either latch method works with any of these tray methods.
 
 ## Collision checks
 
@@ -38,5 +38,5 @@ godot --headless --path . --fixed-fps 60 --script res://tests/world_collision.gd
 - `scripts/player.gd` implements first-person controls, collision, and footsteps.
 - `scripts/guard.gd` implements patrols, sight, suspicion, and sound investigation.
 - `assets/characters/` contains the Collins, Harold, Margaret, and Connie meshes from the Maplewood Crescent street scene in `Maplewood-Night-80.blend`. The Gallery uses Collins's original uniform. The Conservatory reuses the street meshes with alternate garment colors over the original textures. [Maplewood Crescent Unity review 80](https://drive.google.com/drive/folders/1G-yEpbzy52YUmssl5IHEeKWUs9WW3haM)
-- `scripts/maplewood_locomotion.gd` samples the original Unity `HaroldWalk`, `ConnieWalk`, and `ConnieIdle` loops exported as glTF blend shapes. Collins and Margaret use Harold's walk retargeted to their own meshes, with separate stride lengths and arm swing. Collins's rest pose comes from Review 48. Each walk phase follows distance traveled. [Maplewood Crescent Unity review 01](https://drive.google.com/drive/file/d/1I50yEUfG9Ryog0m-KipqHoenSNwRlzit/view) · [Review 48](https://drive.google.com/drive/folders/1kr8GHSsL-EhYZfPfPr4dNW7ocAFX4_ql)
+- `scripts/maplewood_locomotion.gd` samples the original Unity `HaroldWalk`, `ConnieWalk`, `ConnieIdle`, and `CollinsWalk` cycles as glTF blend shapes. Collins uses the first authored `CollinsStop` pose when stationary and Unity's 1.25 m stride when moving. Margaret's walk is adapted from Harold's cycle. Each walk phase follows distance traveled. [Maplewood Unity Review 01](https://drive.google.com/file/d/1I50yEUfG9Ryog0m-KipqHoenSNwRlzit/view) · [Collins walk and stop source](https://drive.google.com/file/d/1JXf_WGkolklV3GJQksDFXRkKiVV1q7cL/view)
 - `scripts/field_ui.gd` builds the mission screens and HUD with native Godot controls.

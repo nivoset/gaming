@@ -39,6 +39,10 @@ func step(delta: float, travel: float) -> void:
 func _sample(frames: PackedInt32Array, phase: float, weight: float) -> void:
 	if frames.is_empty() or weight <= 0.0:
 		return
+	if frames.size() == 1:
+		_body.set_blend_shape_value(frames[0], weight)
+		_active_frames.append(frames[0])
+		return
 	var sample := phase * frames.size()
 	var first := int(sample)
 	var next := (first + 1) % frames.size()

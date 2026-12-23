@@ -101,6 +101,8 @@ func update_hud(mission: Mission) -> void:
 			state += "\nLatch open   %ds" % case_time
 		if not mission.primary_secured and tray_time > 0:
 			state += "\nTray isolated   %ds" % tray_time
+		elif mission.tray_inspection_requested:
+			state += "\nTray calibration requested"
 	_readout.text = state + "\nTime   %s" % _clock(mission.elapsed)
 	_events.text = "\n".join(mission.events)
 	_prompt.text = "Mouse look   /   E interact" if mission.prompt.is_empty() else mission.prompt

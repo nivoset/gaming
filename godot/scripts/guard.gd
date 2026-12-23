@@ -13,7 +13,7 @@ const MODELS := {
 	Model.CONNIE: preload("res://assets/characters/connie.glb"),
 }
 const STRIDES := {
-	Model.COLLINS: 1.125,
+	Model.COLLINS: 1.25,
 	Model.HAROLD: 1.25,
 	Model.MARGARET: 0.95,
 	Model.CONNIE: 1.72,
@@ -143,6 +143,14 @@ func investigate(at: Vector3, stimulus: String) -> void:
 	_investigation_travel_elapsed = 0.0
 	if not already_following:
 		event_logged.emit(patrol_name + " investigating " + stimulus)
+
+
+func pause_for_inspection(target: Vector3, seconds: float) -> bool:
+	if _investigation_timer > 0.0:
+		return false
+	_stop_timer = maxf(_stop_timer, seconds)
+	look_at(Vector3(target.x, global_position.y, target.z))
+	return true
 
 
 func _move_toward(target: Vector3, speed: float, delta: float) -> void:

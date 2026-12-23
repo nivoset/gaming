@@ -23,6 +23,7 @@ func _run() -> void:
 	await _check_player_cover()
 	await _check_conservatory_access()
 	await _check_orchid_case()
+	await _check_guard_calibration()
 	await _check_shared_npc_model()
 	await _check_npc_locomotion()
 	quit(0 if _failures == 0 else 1)
@@ -140,7 +141,7 @@ func _check_npc_locomotion() -> void:
 		var body := actor.get_node("NPCModel/Body") as MeshInstance3D
 		bodies.append(body)
 		frame_counts.append(body.get_blend_shape_count())
-	_check(frame_counts == PackedInt32Array([16, 16, 16, 32]), "Every street NPC has a full walk cycle and Connie has her idle")
+	_check(frame_counts == PackedInt32Array([17, 16, 16, 32]), "Every street NPC has a walk cycle, with original stationary poses for Collins and Connie")
 	var walked := {}
 	for frame in range(240):
 		await physics_frame
@@ -333,6 +334,29 @@ func _check_orchid_case() -> void:
 	await _use_near(mission, orchid)
 	_check(mission.primary_secured and not mission.has_exhibit_key and mission.tray_hold_remaining() == 0,
 		"The timed latch also works with the ballast swap")
+
+
+func _check_guard_calibration() -> void:
+	var mission := await _start_mission(Mission.Job.CONSERVATORY, 0)
+	var handover := Vector3(13.05, 0.04, 16.0)
+	await _use_near(mission, handover)
+	_check(not mission.tray_inspection_requested, "A calibration request requires the show orders")
+	await _use_near(mission, Vector3(-7.5, 0.04, 10.75), PI)
+	await _use_near(mission, handover)
+	_check(mission.tray_inspection_requested and mission.tray_hold_remaining() == 0,
+		"Handover queues the request until the collection guard arrives")
+	for frame in range(50 * 60):
+		if mission.tray_hold_remaining() > 0:
+			break
+		await physics_frame
+	_check(not mission.tray_inspection_requested and mission.tray_hold_remaining() >= 15 and mission._collection_guard._stop_timer > 0.0,
+		"The collection guard pauses at the tray to perform the requested calibration")
+	for frame in range(20):
+		await physics_frame
+	var guard_body := mission._collection_guard.get_node("NPCModel/Body") as MeshInstance3D
+	_check(_pose_weight(guard_body, "Idle_") > 0.99, "Collins holds his original stop pose during the calibration")
+	await _use_near(mission, Vector3(1, 0.04, 1.75))
+	_check(not mission.primary_secured, "A guard calibration leaves the latch locked")
 
 
 func _use_near(mission: Mission, at: Vector3, yaw := 0.0) -> void:

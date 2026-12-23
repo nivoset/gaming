@@ -11,7 +11,7 @@ enum Job { GALLERY, CONSERVATORY }
 enum Interaction {
 	PRIMARY, EXIT, VALVE, OPTIONAL, RECEPTION, FOYER_DOOR,
 	INVITATION, SHIFT_TAG, DELIVERY_DOOR, EXHIBIT_KEY, CASE_RELEASE,
-	SHOW_ORDERS, CASE_BALLAST, TRAY_RELAY, KEY_SIGN_OUT
+	SHOW_ORDERS, CASE_BALLAST, TRAY_RELAY, KEY_SIGN_OUT, TRAY_INSPECTION_REQUEST
 }
 
 const TITLES := ["The Museum Gallery", "The Conservatory"]
@@ -33,6 +33,10 @@ const CASE_RELEASE_WINDOW := 18.0
 const TRAY_HOLD_WINDOW := 12.0
 const KEY_AUDIT_POINT := Vector3(-2.0, 0.0, -5.0)
 const KEY_AUDIT_WINDOW := 8.0
+const TRAY_INSPECTION_POINT := Vector3(1.0, 0.0, 2.0)
+const TRAY_INSPECTION_RADIUS_SQUARED := 0.9 * 0.9
+const TRAY_GUARD_PAUSE := 2.2
+const TRAY_CALIBRATION_WINDOW := 16.0
 
 var job: Job
 var route: int
@@ -57,6 +61,7 @@ var has_case_ballast := false
 var case_key_unlatched := false
 var case_release_until := 0.0
 var tray_hold_until := 0.0
+var tray_inspection_requested := false
 var notice := ""
 var events: Array[String] = []
 var prompt := ""
@@ -83,6 +88,7 @@ var _listening_time := 0.0
 var _admission_until := 0.0
 var _delivery_until := 0.0
 var _key_audit_until := 0.0
+var _guard_at_tray := false
 
 var _floor := _material(Color("#293740"))
 var _wall := _material(Color("#536067"))
@@ -205,6 +211,7 @@ func _update_venue_access(delta: float) -> void:
 	_set_door_open(_delivery_door, delivery_open or elapsed < _delivery_until)
 	if _collection_guard.position.distance_squared_to(KEY_AUDIT_POINT) < 1.15 * 1.15:
 		_key_audit_until = elapsed + KEY_AUDIT_WINDOW
+	_update_tray_inspection()
 	_case_cover.visible = not primary_secured and not _case_open()
 	_tray_indicator.visible = not primary_secured
 	_tray_indicator.material_override = _secured if elapsed < tray_hold_until else _danger
@@ -218,6 +225,16 @@ func _update_venue_access(delta: float) -> void:
 				_say("Reception can look you up under the Briar Society.")
 		else:
 			_listening_time = 0.0
+
+
+func _update_tray_inspection() -> void:
+	var at_tray := _collection_guard.position.distance_squared_to(TRAY_INSPECTION_POINT) < TRAY_INSPECTION_RADIUS_SQUARED
+	if tray_inspection_requested and at_tray and not _guard_at_tray and elapsed >= tray_hold_until:
+		if _collection_guard.pause_for_inspection(_target_display.global_position, TRAY_GUARD_PAUSE):
+			tray_inspection_requested = false
+			tray_hold_until = elapsed + TRAY_CALIBRATION_WINDOW
+			_log("Collection guard started the requested tray calibration")
+	_guard_at_tray = at_tray
 
 
 func _set_door_open(door: StaticBody3D, open: bool) -> void:
@@ -317,6 +334,10 @@ func _context_prompt(target: StaticBody3D) -> String:
 			return "E   Put the pressure tray on inspection hold"
 		Interaction.KEY_SIGN_OUT:
 			return "E   Sign out the keeper’s key" if not has_key_authorization and not has_exhibit_key else ""
+		Interaction.TRAY_INSPECTION_REQUEST:
+			if tray_inspection_requested:
+				return "Tray calibration requested"
+			return "E   Request a tray calibration" if not primary_secured else ""
 	return ""
 
 
@@ -332,6 +353,7 @@ func _interact(target: StaticBody3D) -> void:
 			if job == Job.CONSERVATORY and not _prepare_orchid_pickup():
 				return
 			primary_secured = true
+			tray_inspection_requested = false
 			_target_display.hide()
 			_mark_secured(target)
 			_log(TARGETS[job] + " secured")
@@ -419,7 +441,7 @@ func _interact(target: StaticBody3D) -> void:
 			if not knows_release_code:
 				knows_release_code = true
 				_log("Learned the show release code")
-			_say("Orders: east aisle releases the latch. Bring ballast from the potting room or use the rear inspection relay.", 6.0)
+			_say("Orders: use the east release for the latch. For the tray, use ballast, the rear relay, or a calibration request at the foyer handover desk.", 7.0)
 		Interaction.CASE_BALLAST:
 			if not has_case_ballast and not primary_secured:
 				has_case_ballast = true
@@ -443,6 +465,15 @@ func _interact(target: StaticBody3D) -> void:
 			has_key_authorization = true
 			_log("Signed out the keeper’s key at the custody desk")
 			_say("Sign-out accepted. Collect the key at the keeper’s station.")
+		Interaction.TRAY_INSPECTION_REQUEST:
+			if primary_secured or tray_inspection_requested:
+				return
+			if not knows_release_code:
+				_say("Use the show order to request a calibration. Copies are in the foyer and delivery court.")
+				return
+			tray_inspection_requested = true
+			_log("Filed a tray calibration request at the foyer handover desk")
+			_say("The collection guard will isolate the tray when he next reaches the case. Watch his patrol.", 5.0)
 
 
 func _prepare_orchid_pickup() -> bool:
@@ -460,7 +491,7 @@ func _prepare_orchid_pickup() -> bool:
 		return true
 	if tray_hold_remaining() > 0:
 		return true
-	_say("The pressure tray is still armed. Swap in the matched ballast or use the rear inspection relay.")
+	_say("The tray is armed. Bring the matched ballast, use the rear inspection relay, or request a guard calibration.", 5.0)
 	return false
 
 
@@ -645,6 +676,7 @@ func _build_conservatory() -> void:
 	_add_venue_station("Tray ballast", "MATCHED BALLAST", Vector3(-14.7, 0.5, -2.35), Interaction.CASE_BALLAST)
 	_add_venue_station("Inspection relay", "INSPECTION RELAY", Vector3(11.65, 0.5, -2.8), Interaction.TRAY_RELAY)
 	_add_venue_station("Key custody desk", "KEY SIGN-OUT", Vector3(6.7, 0.5, 15.9), Interaction.KEY_SIGN_OUT)
+	_add_venue_station("Exhibit handover desk", "EXHIBIT HANDOVER", Vector3(13.05, 0.5, 14.7), Interaction.TRAY_INSPECTION_REQUEST)
 	_tray_indicator = _box("Pressure tray lamp", Vector3(1.48, 1.06, 0.714), Vector3(0.15, 0.11, 0.035), _danger)
 	for i in range(8):
 		var at := Vector3(-13.0 + (i % 4) * 8.5, 0.45, 7.0 - (i / 4) * 8.0)

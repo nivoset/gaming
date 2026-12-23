@@ -183,6 +183,7 @@ func _plaque(title: String, at: Vector3, pixel_size: float, color: Color, yaw :=
 	label.position = at
 	label.rotation.y = yaw
 	label.text = title
+	label.double_sided = false
 	label.font_size = 58
 	label.font = ThemeDB.fallback_font
 	label.modulate = color

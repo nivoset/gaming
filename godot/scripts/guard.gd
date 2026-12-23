@@ -2,6 +2,8 @@ class_name LedgerGuard
 extends CharacterBody3D
 
 const Player := preload("res://scripts/player.gd")
+const VenueFigure := preload("res://scripts/venue_figure.gd")
+const VenueCostume := preload("res://scripts/venue_costume.gd")
 
 signal event_logged(message: String)
 signal notice_confirmed(patrol_name: String, stimulus: String)
@@ -18,6 +20,7 @@ var patrol_name: String
 var patrol: PackedVector3Array
 var suspicion := 0.0
 var jacket := Color.TRANSPARENT
+var venue_role: StringName = &""
 var visitor := false
 var remark := ""
 var _waypoint := 0
@@ -30,15 +33,14 @@ var _coat := StandardMaterial3D.new()
 var _navigation_agent := NavigationAgent3D.new()
 var _navigation_target := Vector3.INF
 var _stop_timer := 0.0
-var _stride := 0.0
-var _limbs: Array[Node3D] = []
+var _figure: VenueFigure
 
 
 func _ready() -> void:
 	collision_layer = 4
 	collision_mask = 1
 	floor_snap_length = 0.25
-	_coat.albedo_color = jacket if jacket.a > 0.0 else CALM
+	_coat.albedo_color = CALM
 
 	var collision := CollisionShape3D.new()
 	var capsule := CapsuleShape3D.new()
@@ -48,8 +50,13 @@ func _ready() -> void:
 	collision.position.y = BODY_HEIGHT * 0.5
 	add_child(collision)
 
-	if jacket.a > 0.0:
-		_build_figure()
+	if not venue_role.is_empty():
+		var variant := posmod(patrol_name.hash(), 12)
+		_figure = VenueFigure.new()
+		_figure.name = "VenueFigure"
+		_figure.setup(venue_role, jacket, variant)
+		VenueCostume.apply(_figure, venue_role, variant)
+		add_child(_figure)
 	else:
 		var body := CapsuleMesh.new()
 		body.height = BODY_HEIGHT
@@ -66,6 +73,8 @@ func _ready() -> void:
 
 
 func tick(delta: float, player: Player, mist_reduces_sight: bool, can_notice := true) -> void:
+	var previous := position
+	var previous_yaw := rotation.y
 	if _investigation_timer > 0.0:
 		_move_toward(_investigation_point, SPEED * 1.25, delta)
 		if position.distance_to(_investigation_point) < 0.65:
@@ -84,8 +93,10 @@ func tick(delta: float, player: Player, mist_reduces_sight: bool, can_notice := 
 				_stop_timer = 0.75 + float(posmod(patrol_name.hash(), 8)) * 0.25
 		if _stop_timer <= 0.0:
 			_move_toward(patrol[_waypoint], 1.25 if visitor else SPEED, delta)
-	if not _limbs.is_empty():
-		_animate_walk(delta)
+	if _figure != null:
+		var travel := Vector2(position.x - previous.x, position.z - previous.z)
+		var turn := angle_difference(previous_yaw, rotation.y)
+		_figure.pose(delta, travel.length() / delta, clampf(turn / (5.0 * delta), -1.0, 1.0))
 	if visitor:
 		return
 
@@ -104,11 +115,14 @@ func tick(delta: float, player: Player, mist_reduces_sight: bool, can_notice := 
 	else:
 		suspicion = maxf(0.0, suspicion - delta * 9.0)
 
-	_coat.albedo_color = jacket if jacket.a > 0.0 else CALM
-	if suspicion > 65.0:
-		_coat.albedo_color = ALERT
-	elif suspicion > 20.0:
-		_coat.albedo_color = SUSPICIOUS
+	if _figure != null:
+		_figure.set_alert(suspicion / 100.0)
+	else:
+		_coat.albedo_color = CALM
+		if suspicion > 65.0:
+			_coat.albedo_color = ALERT
+		elif suspicion > 20.0:
+			_coat.albedo_color = SUSPICIOUS
 
 
 func investigate(at: Vector3, stimulus: String) -> void:
@@ -156,66 +170,12 @@ func _move_toward(target: Vector3, speed: float, delta: float) -> void:
 
 
 func _has_sight(player: Player) -> bool:
-	var from := global_position + Vector3.UP * 1.7
+	var sight_height := 1.7 if _figure == null else _figure.eye_height()
+	var from := global_position + Vector3.UP * sight_height
 	var to := player.camera.global_position - Vector3.UP * 0.12
 	var query := PhysicsRayQueryParameters3D.create(from, to, 1)
 	query.hit_from_inside = true
 	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
-
-
-func _build_figure() -> void:
-	var palette := [Color("#bd8b65"), Color("#d0a07e"), Color("#8f614b"), Color("#d9b39c")]
-	var skin := _fabric(palette[posmod(patrol_name.hash(), palette.size())])
-	var hair := _fabric(Color("#453b33") if visitor else Color("#242d31"))
-	var trousers := _fabric(jacket.darkened(0.52))
-	var shoe := _fabric(Color("#383432"))
-	var collar := _fabric(Color("#e3d7b9"))
-	var torso := CylinderMesh.new()
-	torso.top_radius = 0.239
-	torso.bottom_radius = 0.194
-	torso.height = 0.58
-	torso.radial_segments = 8
-	_part(torso, Vector3(0, 1.13, 0), _coat, self).scale.z = 0.7
-	_ellipsoid(Vector3(0, 1.605, -0.025), Vector3(0.244, 0.31, 0.24), skin, self)
-	_ellipsoid(Vector3(0, 1.733, -0.004), Vector3(0.247, 0.13, 0.252), hair, self)
-	_ellipsoid(Vector3(0, 1.405, -0.039), Vector3(0.133, 0.12, 0.135), collar, self)
-	if not visitor:
-		var badge := BoxMesh.new()
-		badge.size = Vector3(0.087, 0.12, 0.012)
-		_part(badge, Vector3(0.103, 1.29, -0.143), _fabric(Color("#c9a776")), self)
-	for side in [-1, 1]:
-		var leg := Node3D.new()
-		leg.position = Vector3(side * 0.105, 0.88, 0)
-		add_child(leg)
-		_ellipsoid(Vector3(0, -0.365, 0), Vector3(0.16, 0.77, 0.178), trousers, leg)
-		_ellipsoid(Vector3(0, -0.812, -0.039), Vector3(0.15, 0.12, 0.3), shoe, leg)
-		var arm := Node3D.new()
-		arm.position = Vector3(side * 0.232, 1.33, 0)
-		arm.rotation.z = side * 0.09
-		add_child(arm)
-		_ellipsoid(Vector3(0, -0.247, 0), Vector3(0.14, 0.54, 0.14), _coat, arm)
-		_ellipsoid(Vector3(0, -0.492, 0), Vector3(0.12, 0.15, 0.11), skin, arm)
-		_limbs.append(leg)
-		_limbs.append(arm)
-
-
-func _animate_walk(delta: float) -> void:
-	var walking := _stop_timer <= 0.0 and (patrol.size() > 1 or _investigation_timer > 0.0)
-	var speed := Vector2(get_real_velocity().x, get_real_velocity().z).length() if walking else 0.0
-	_stride += speed * 5.7 * delta
-	var swing := sin(_stride) * minf(speed * 0.23, 0.48)
-	for i in range(_limbs.size()):
-		var direction := 1.0 if i == 0 or i == 3 else -1.0
-		_limbs[i].rotation.x = lerpf(_limbs[i].rotation.x, swing * direction, minf(1.0, delta * 13.0))
-
-
-func _ellipsoid(at: Vector3, size: Vector3, material: Material, parent: Node3D) -> MeshInstance3D:
-	var mesh := SphereMesh.new()
-	mesh.radial_segments = 10
-	mesh.rings = 5
-	var part := _part(mesh, at, material, parent)
-	part.scale = size
-	return part
 
 
 func _part(mesh: Mesh, at: Vector3, material: Material, parent: Node3D) -> MeshInstance3D:

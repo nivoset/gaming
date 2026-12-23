@@ -8,14 +8,17 @@ const ConservatoryGrounds := preload("res://scripts/conservatory_grounds.gd")
 signal extracted
 
 enum Job { GALLERY, CONSERVATORY }
-enum Interaction { PRIMARY, EXIT, VALVE, OPTIONAL, RECEPTION, FOYER_DOOR }
+enum Interaction {
+	PRIMARY, EXIT, VALVE, OPTIONAL, RECEPTION, FOYER_DOOR,
+	INVITATION, SHIFT_TAG, DELIVERY_DOOR, EXHIBIT_KEY, CASE_RELEASE
+}
 
 const TITLES := ["The Museum Gallery", "The Conservatory"]
 const TARGETS := ["Glass Moth", "Moon Orchid"]
 const ROUTES := [["Service route", "Skylight route"], ["Arrival drive", "Garden road"]]
 const BRIEFINGS := [
 	"Recover the Glass Moth and extract through the south gate. A pressure sensor surrounds the display.",
-	"Recover the Moon Orchid during the autumn preview and leave from the south gate. Check in with the guests or find a way through the delivery court. The collection is staff only."
+	"Recover the Moon Orchid and leave from the south gate. Listen to guests, check in, or watch for staff opening a door. The collection is staff only, and the orchid case is sealed."
 ]
 const ROUTE_NOTES := [
 	["Enter from the west service side.", "Enter at the north landing using one silk line."],
@@ -24,6 +27,8 @@ const ROUTE_NOTES := [
 const WALKWAY := Rect2(-1.5, -5.5, 5.0, 11.0)
 const MIST_REACH := Rect2(-1.5, -4.5, 7.0, 9.0)
 const SOLID_WORLD := 1
+const ADMISSION_HOLD := 4.5
+const CASE_RELEASE_WINDOW := 18.0
 
 var job: Job
 var route: int
@@ -35,8 +40,14 @@ var primary_secured := false
 var optional_secured := false
 var sensor_triggered := false
 var valve_used := false
+var has_invitation := false
+var knows_society := false
 var visitor_pass := false
 var foyer_open := false
+var has_shift_tag := false
+var delivery_open := false
+var has_exhibit_key := false
+var case_release_until := 0.0
 var notice := ""
 var events: Array[String] = []
 var prompt := ""
@@ -51,6 +62,15 @@ var _coin_requested := false
 var _mist: MeshInstance3D
 var _walkway: MeshInstance3D
 var _target_display: Node3D
+var _case_cover: Node3D
+var _foyer_door: StaticBody3D
+var _delivery_door: StaticBody3D
+var _usher: Guard
+var _groundskeeper: Guard
+var _society_member: Guard
+var _listening_time := 0.0
+var _admission_until := 0.0
+var _delivery_until := 0.0
 
 var _floor := _material(Color("#293740"))
 var _wall := _material(Color("#536067"))
@@ -102,6 +122,8 @@ func _physics_process(delta: float) -> void:
 		guard.tick(delta, player, in_mist, restricted)
 	for visitor in _visitors:
 		visitor.tick(delta, player, false, false)
+	if job == Job.CONSERVATORY:
+		_update_venue_access(delta)
 
 	if _coin_requested:
 		_coin_requested = false
@@ -113,12 +135,23 @@ func _physics_process(delta: float) -> void:
 	if elapsed < _message_until:
 		prompt = _message
 	else:
-		prompt = _context_prompt(target) if target != null else _nearby_remark()
+		prompt = _context_prompt(target) if target != null else _nearby_cue()
 
 
 func tools_text() -> String:
 	var coin_text := "1 coin" if coins == 1 else "%d coins" % coins
 	var line_text := "1 silk line" if silk_lines == 1 else "0 silk lines"
+	if job == Job.CONSERVATORY:
+		var carried := PackedStringArray([coin_text])
+		if visitor_pass:
+			carried.append("Visitor pass")
+		elif has_invitation:
+			carried.append("Invitation")
+		if has_shift_tag:
+			carried.append("Shift tag")
+		if has_exhibit_key:
+			carried.append("Exhibit key")
+		return "   /   ".join(carried)
 	return "%s   /   %s" % [coin_text, line_text]
 
 
@@ -131,7 +164,51 @@ func is_staff_area() -> bool:
 	return at.z < (16.2 if at.x < -17.0 else 9.0)
 
 
-func _nearby_remark() -> String:
+func case_release_remaining() -> int:
+	return ceili(maxf(0.0, case_release_until - elapsed))
+
+
+func _update_venue_access(delta: float) -> void:
+	if _usher.position.distance_squared_to(_foyer_door.position - Vector3.UP * 1.55) < 1.9 * 1.9:
+		_admission_until = elapsed + ADMISSION_HOLD
+	if _groundskeeper.position.distance_squared_to(_delivery_door.position - Vector3.UP * 1.38) < 1.85 * 1.85:
+		_delivery_until = elapsed + ADMISSION_HOLD
+	_set_door_open(_foyer_door, foyer_open or elapsed < _admission_until)
+	_set_door_open(_delivery_door, delivery_open or elapsed < _delivery_until)
+	_case_cover.visible = not primary_secured and case_release_remaining() == 0
+
+	if not knows_society and not visitor_pass:
+		if _society_member.position.distance_squared_to(player.position) < 3.2 * 3.2:
+			_listening_time += delta
+			if _listening_time >= 1.2:
+				knows_society = true
+				_log("Overheard the Briar Society check-in name")
+				_say("Reception can look you up under the Briar Society.")
+		else:
+			_listening_time = 0.0
+
+
+func _set_door_open(door: StaticBody3D, open: bool) -> void:
+	if (door.collision_layer == 0) == open:
+		return
+	if not open:
+		var shape := door.get_child(0) as CollisionShape3D
+		var query := PhysicsShapeQueryParameters3D.new()
+		query.shape = shape.shape
+		query.transform = shape.global_transform
+		query.collision_mask = 2 | 4
+		if not get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty():
+			return
+	door.collision_layer = 0 if open else SOLID_WORLD
+	door.visible = not open
+
+
+func _nearby_cue() -> String:
+	if job == Job.CONSERVATORY:
+		if not foyer_open and _foyer_door.collision_layer == 0 and _foyer_door.position.distance_squared_to(player.position) < 20.0:
+			return "The usher is holding the foyer door."
+		if not delivery_open and _delivery_door.collision_layer == 0 and _delivery_door.position.distance_squared_to(player.position) < 20.0:
+			return "The groundskeeper’s round has opened the potting door."
 	for visitor in _visitors:
 		if not visitor.remark.is_empty() and visitor.position.distance_squared_to(player.position) < 10.24:
 			return visitor.patrol_name + "   “" + visitor.remark + "”"
@@ -169,7 +246,11 @@ func _context_prompt(target: StaticBody3D) -> String:
 		return ""
 	match int(target.get_meta(&"interaction")):
 		Interaction.PRIMARY:
-			return TARGETS[job] + " secured" if primary_secured else "E   Secure " + TARGETS[job]
+			if primary_secured:
+				return TARGETS[job] + " secured"
+			if job == Job.CONSERVATORY and not has_exhibit_key and case_release_remaining() == 0:
+				return "E   Inspect the sealed case"
+			return "E   Secure " + TARGETS[job]
 		Interaction.EXIT:
 			return "E   Commit extraction" if primary_secured else "E   Check extraction gate"
 		Interaction.VALVE:
@@ -180,6 +261,16 @@ func _context_prompt(target: StaticBody3D) -> String:
 			return "Visitor pass issued" if visitor_pass else "E   Check in for the autumn preview"
 		Interaction.FOYER_DOOR:
 			return "E   Present visitor pass" if visitor_pass else "E   Check the foyer door"
+		Interaction.INVITATION:
+			return "" if has_invitation else "E   Take a spare invitation"
+		Interaction.SHIFT_TAG:
+			return "" if has_shift_tag else "E   Take the shift tag"
+		Interaction.DELIVERY_DOOR:
+			return "E   Unlatch the potting door" if has_shift_tag or player.position.x > target.position.x else "E   Check the locked potting door"
+		Interaction.EXHIBIT_KEY:
+			return "" if has_exhibit_key else "E   Take the keeper’s exhibit key"
+		Interaction.CASE_RELEASE:
+			return "E   Run the 18-second case release"
 	return ""
 
 
@@ -191,6 +282,9 @@ func _interact(target: StaticBody3D) -> void:
 		Interaction.PRIMARY:
 			if primary_secured:
 				_say(TARGETS[job] + " is already secured.")
+				return
+			if job == Job.CONSERVATORY and not has_exhibit_key and case_release_remaining() == 0:
+				_say("Case sealed. Find the exhibit key or use the timed release on the east wall.")
 				return
 			primary_secured = true
 			_target_display.hide()
@@ -227,18 +321,46 @@ func _interact(target: StaticBody3D) -> void:
 			if visitor_pass:
 				_say("Your visitor pass is ready. Use it at the foyer door.")
 				return
+			if not has_invitation and not knows_society:
+				_say("For check-in, bring an invitation from the terrace or learn a group’s name from the guests.")
+				return
 			visitor_pass = true
-			_log("Visitor pass issued at reception")
+			_log("Visitor pass issued • " + ("invitation" if has_invitation else "Briar Society"))
 			_say("Visitor pass issued. Show it at the foyer door.")
 		Interaction.FOYER_DOOR:
-			if not visitor_pass:
-				_say("Visitor pass required. Reception is on the west terrace.")
+			if not visitor_pass and player.position.z > target.position.z:
+				_say("Check in at reception, or watch for the usher to admit guests.")
 				return
 			foyer_open = true
-			_interactables.erase(target)
-			target.queue_free()
-			_log("Foyer door opened with visitor pass")
+			_log("Foyer door opened with visitor pass" if visitor_pass else "Foyer exit unlatched from inside")
 			_say("Foyer open. The collection beyond is staff only.")
+		Interaction.INVITATION:
+			if not has_invitation:
+				has_invitation = true
+				_log("Spare invitation picked up on the terrace")
+				_say("Take the invitation to reception.")
+		Interaction.SHIFT_TAG:
+			if not has_shift_tag:
+				has_shift_tag = true
+				_log("Potting shift tag taken in the delivery court")
+				_say("Use the shift tag at the potting door.")
+		Interaction.DELIVERY_DOOR:
+			if not has_shift_tag and player.position.x < target.position.x:
+				_say("Find the shift tag at the sign-in bench or watch the groundskeeper’s rounds.")
+				return
+			delivery_open = true
+			_log("Potting door unlatched")
+			_say("Potting door open. The collection lies beyond the workroom.")
+		Interaction.EXHIBIT_KEY:
+			if not has_exhibit_key:
+				has_exhibit_key = true
+				_log("Exhibit key taken from the keeper’s station")
+				_say("Exhibit key secured. Use it at the Moon Orchid case.")
+		Interaction.CASE_RELEASE:
+			if not primary_secured:
+				case_release_until = elapsed + CASE_RELEASE_WINDOW
+				_log("Timed exhibit release activated")
+				_say("The orchid case is open for 18 seconds.")
 
 
 func _mark_secured(target: StaticBody3D) -> void:
@@ -404,11 +526,19 @@ func _build_conservatory() -> void:
 	_box("Reception countertop", Vector3(0, 0.58, 0), Vector3(3.6, 0.12, 1.2), _gold, desk)
 	for i in range(3):
 		_box("Invitation stock", Vector3(-0.85 + i * 0.63, 0.67, 0), Vector3(0.32, 0.055, 0.4), _secured, desk)
-	var foyer := _add_interactable("Foyer door", Vector3(0, 1.55, 17.02), Vector3(5.02, 3.1, 0.34), _cool, Interaction.FOYER_DOOR)
+	_foyer_door = _add_interactable("Foyer door", Vector3(0, 1.55, 17.02), Vector3(5.02, 3.1, 0.34), _cool, Interaction.FOYER_DOOR)
 	for i in range(-2, 3):
-		_box("Bronze door mullion", Vector3(i * 0.96, 0, 0.195), Vector3(0.075, 3.1, 0.075), _trim, foyer)
-	_box("Brass pull", Vector3(0.23, -0.46, 0.2), Vector3(0.1, 0.55, 0.16), _gold, foyer)
-	_box("Brass pull", Vector3(-0.23, -0.46, 0.2), Vector3(0.1, 0.55, 0.16), _gold, foyer)
+		_box("Bronze door mullion", Vector3(i * 0.96, 0, 0.195), Vector3(0.075, 3.1, 0.075), _trim, _foyer_door)
+	_box("Brass pull", Vector3(0.23, -0.46, 0.2), Vector3(0.1, 0.55, 0.16), _gold, _foyer_door)
+	_box("Brass pull", Vector3(-0.23, -0.46, 0.2), Vector3(0.1, 0.55, 0.16), _gold, _foyer_door)
+	_delivery_door = _add_interactable("Potting door", Vector3(-17.0, 1.38, 2.8), Vector3(0.42, 2.76, 5.28), _plant, Interaction.DELIVERY_DOOR)
+	for i in range(-2, 3):
+		_box("Potting door slat", Vector3(-0.23, 0, i * 0.95), Vector3(0.08, 2.74, 0.12), _trim, _delivery_door)
+	_sign("POTTING DOOR", Vector3(-17.28, 1.98, 2.8), Color("#f0e3bf"))
+	_add_venue_station("Spare invitation", "INVITATIONS", Vector3(6.4, 0.5, 25.6), Interaction.INVITATION)
+	_add_venue_station("Shift tag", "DELIVERY SIGN-IN", Vector3(-26.3, 0.5, 7.0), Interaction.SHIFT_TAG)
+	_add_venue_station("Exhibit key", "KEEPER’S STATION", Vector3(-4.9, 0.5, -4.4), Interaction.EXHIBIT_KEY)
+	_add_venue_station("Case release", "EXHIBIT RELEASE", Vector3(8.3, 0.5, 6.15), Interaction.CASE_RELEASE)
 	for i in range(8):
 		var at := Vector3(-13.0 + (i % 4) * 8.5, 0.45, 7.0 - (i / 4) * 8.0)
 		_solid("Fern planter", at, Vector3(2.1, 0.9, 2.1), _trim)
@@ -427,7 +557,14 @@ func _build_conservatory() -> void:
 	_add_interactable("Irrigation valve", Vector3(-8, 0.9, -4), Vector3(0.75, 1.8, 0.75), _cool, Interaction.VALVE)
 	_box("Valve handle", Vector3(-8, 1.65, -3.5), Vector3(0.83, 0.18, 0.36), _gold)
 	_sign("IRRIGATION", Vector3(-8, 2.08, -4), Color("#bfd5cb"))
-	_sign("MOON ORCHID", Vector3(1, 2.13, 0), Color("#f8dfab"))
+	_sign("MOON ORCHID", Vector3(1, 2.42, 0), Color("#f8dfab"))
+
+
+func _add_venue_station(label: String, sign_text: String, at: Vector3, use: Interaction) -> void:
+	var stand := _add_interactable(label, at, Vector3(0.92, 1.0, 0.69), _trim, use)
+	_box("Station cap", Vector3(0, 0.52, 0), Vector3(1.03, 0.07, 0.77), _cool, stand)
+	_box("Handle or document", Vector3(0, 0.59, 0), Vector3(0.48, 0.08, 0.33), _gold, stand)
+	_sign(sign_text, at + Vector3.UP * 0.95, Color("#f0e3bf"))
 
 
 func _build_objective_display(conservatory: bool) -> void:
@@ -444,6 +581,20 @@ func _build_objective_display(conservatory: bool) -> void:
 			var petal := _oval(Vector3(cos(angle) * 0.14, 0.56 + sin(angle) * 0.14, 0), Vector3(0.18, 0.10, 0.10), petal_material, _target_display)
 			petal.rotation.z = angle
 		_oval(Vector3(0, 0.56, 0.05), Vector3(0.09, 0.09, 0.09), exhibit, _target_display)
+		_case_cover = Node3D.new()
+		_case_cover.name = "Sealed orchid case"
+		_case_cover.position = Vector3(1, 1.3, 0)
+		add_child(_case_cover)
+		var glass := _material(Color(0.65, 0.82, 0.77, 0.19))
+		glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		glass.roughness = 0.21
+		var pane := _box("Exhibit glass", Vector3(0, 0.48, 0), Vector3(1.2, 0.96, 1.2), glass, _case_cover)
+		pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for x in [-0.61, 0.61]:
+			for z in [-0.61, 0.61]:
+				_box("Case upright", Vector3(x, 0.48, z), Vector3(0.06, 0.96, 0.06), _trim, _case_cover)
+			_box("Roof rail", Vector3(x, 0.96, 0), Vector3(0.065, 0.06, 1.28), _trim, _case_cover)
+			_box("Roof rail", Vector3(0, 0.96, x), Vector3(1.28, 0.06, 0.065), _trim, _case_cover)
 	else:
 		_box("Moth stand", Vector3(0, 0.19, 0), Vector3(0.08, 0.38, 0.08), _trim, _target_display)
 		for side in [-1, 1]:
@@ -491,9 +642,10 @@ func _build_lighting() -> void:
 func _add_conservatory_cast() -> void:
 	_add_guard("Collection guard", [Vector3(-2, 0, 2), Vector3(8, 0, 2), Vector3(8, 0, -5), Vector3(-2, 0, -5)], Color("#344d55"))
 	_add_guard("Foyer security", [Vector3(3.6, 0, 12.3), Vector3(-6.1, 0, 12.2), Vector3(-1.5, 0, 8.25), Vector3(2, 0, 11.2)], Color("#344d55"))
-	_add_guard("Groundskeeper", [Vector3(-22.5, 0, 12.7), Vector3(-25.7, 0, 10.0), Vector3(-23.1, 0, 3.5), Vector3(-18.2, 0, 2.65), Vector3(-19.4, 0, 6.8)], Color("#6b6147"))
-	_add_visitor("Reception host", [Vector3(-6.1, 0, 22.7)], Color("#80594f"), "May I see your invitation?")
-	_add_visitor("Garden club member", [Vector3(-3.85, 0, 44), Vector3(-4.35, 0, 37.6), Vector3(-4.8, 0, 29.9), Vector3(-8.1, 0, 34.8)], Color("#ba784d"), "Reception has the visitor passes.")
+	_groundskeeper = _add_guard("Groundskeeper", [Vector3(-22.5, 0, 12.7), Vector3(-25.7, 0, 10.0), Vector3(-23.1, 0, 3.5), Vector3(-18.2, 0, 2.65), Vector3(-19.4, 0, 6.8)], Color("#6b6147"))
+	_add_visitor("Reception host", [Vector3(-6.1, 0, 22.7)], Color("#80594f"), "May I see your invitation?", &"host")
+	_usher = _add_visitor("Preview usher", [Vector3(3.2, 0, 20.8), Vector3(0, 0, 18.3), Vector3(0.9, 0, 19.8), Vector3(4.9, 0, 23.9), Vector3(5.4, 0, 27.5)], Color("#80594f"), "I’ll hold the foyer door on my next round.", &"host")
+	_society_member = _add_visitor("Garden club member", [Vector3(-3.85, 0, 44), Vector3(-4.35, 0, 37.6), Vector3(-4.8, 0, 29.9), Vector3(-8.1, 0, 34.8)], Color("#ba784d"), "Tell reception you’re with the Briar Society.")
 	_add_visitor("Guest in green", [Vector3(4.7, 0, 40.9), Vector3(4.5, 0, 33), Vector3(5.7, 0, 28.4), Vector3(8.1, 0, 37.1)], Color("#69846a"))
 	_add_visitor("Guest in blue", [Vector3(7.6, 0, 42.7), Vector3(9.6, 0, 36.0), Vector3(6.7, 0, 32.1)], Color("#667d96"))
 	_add_visitor("Committee member", [Vector3(-8.6, 0, 26.1), Vector3(-11.0, 0, 28.3), Vector3(-11.1, 0, 35.0), Vector3(-7.1, 0, 30.0)], Color("#d0ba89"), "The orchid is staying in the collection tonight.")
@@ -504,20 +656,23 @@ func _add_conservatory_cast() -> void:
 	_add_visitor("Guest in the foyer", [Vector3(-3.9, 0, 15.2), Vector3(0, 0, 13.4), Vector3(4.4, 0, 15.2)], Color("#b29169"), "The far doors lead to the staff collection.")
 
 
-func _add_guard(patrol_name: String, points: PackedVector3Array, jacket := Color.TRANSPARENT) -> void:
+func _add_guard(patrol_name: String, points: PackedVector3Array, jacket := Color.TRANSPARENT) -> Guard:
 	var guard := Guard.new()
 	guard.name = patrol_name
 	guard.patrol_name = patrol_name
 	guard.patrol = points
 	guard.jacket = jacket
+	if job == Job.CONSERVATORY:
+		guard.venue_role = &"groundskeeper" if patrol_name == "Groundskeeper" else &"security"
 	guard.position = points[0]
 	guard.event_logged.connect(_log)
 	guard.notice_confirmed.connect(_confirm_notice)
 	add_child(guard)
 	_guards.append(guard)
+	return guard
 
 
-func _add_visitor(guest_name: String, points: PackedVector3Array, jacket: Color, remark := "") -> void:
+func _add_visitor(guest_name: String, points: PackedVector3Array, jacket: Color, remark := "", role := &"guest") -> Guard:
 	var guest := Guard.new()
 	guest.name = guest_name
 	guest.patrol_name = guest_name
@@ -526,10 +681,12 @@ func _add_visitor(guest_name: String, points: PackedVector3Array, jacket: Color,
 	if points.size() == 1:
 		guest.rotation.y = PI
 	guest.jacket = jacket
+	guest.venue_role = role
 	guest.visitor = true
 	guest.remark = remark
 	add_child(guest)
 	_visitors.append(guest)
+	return guest
 
 
 func _add_interactable(label: String, at: Vector3, size: Vector3, material: Material, use: Interaction) -> StaticBody3D:

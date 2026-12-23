@@ -55,6 +55,7 @@ func show_hud(mission: Mission) -> void:
 	var notes := _corner_panel(Control.PRESET_TOP_LEFT, Vector2(24, 24), 334.0)
 	_add_label(notes, Mission.TITLES[mission.job], 20, GOLD)
 	_objective = _add_label(notes, "", 16, PAPER)
+	_objective.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	var stealth := _corner_panel(Control.PRESET_TOP_RIGHT, Vector2(-302, 24), 278.0)
 	_add_label(stealth, "STEALTH READOUT", 14, GOLD, _mono)
 	_readout = _add_label(stealth, "", 15, PAPER)
@@ -94,6 +95,9 @@ func update_hud(mission: Mission) -> void:
 			state += "   /   Visitor pass"
 		if mission.valve_used:
 			state += "\nIrrigation walkway wet"
+		var case_time := mission.case_release_remaining()
+		if not mission.primary_secured and case_time > 0:
+			state += "\nCase open   %ds" % case_time
 	_readout.text = state + "\nTime   %s" % _clock(mission.elapsed)
 	_events.text = "\n".join(mission.events)
 	_prompt.text = "Mouse look   /   E interact" if mission.prompt.is_empty() else mission.prompt

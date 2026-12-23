@@ -22,6 +22,7 @@ func _run() -> void:
 	await _check_investigation()
 	await _check_player_cover()
 	await _check_conservatory_access()
+	await _check_orchid_case()
 	quit(0 if _failures == 0 else 1)
 
 
@@ -122,30 +123,92 @@ func _check_player_cover() -> void:
 func _check_conservatory_access() -> void:
 	var mission := await _start_mission(Mission.Job.CONSERVATORY, 0)
 	_check(mission.player.position.z > 48.0 and not mission.is_staff_area(), "Arrival starts on the public estate grounds")
-	mission.player.position = Vector3(0, 0.04, 19)
-	await physics_frame
-	mission._interact(mission._interaction_target())
-	_check(not mission.foyer_open, "Foyer door requires the visitor pass")
-	await _walk_forward(80)
+	await _use_near(mission, Vector3(0, 0.04, 19))
+	_check(mission._foyer_door.collision_layer == 1, "Foyer begins closed to an unregistered visitor")
+	await _walk_forward(45)
 	_check(mission.player.position.z > 17.4, "Closed foyer door blocks movement")
 
-	mission.player.position = Vector3(-6.1, 0.04, 25.3)
-	await physics_frame
-	mission._interact(mission._interaction_target())
-	_check(mission.visitor_pass, "Reception desk issues a visitor pass")
-	mission.player.position = Vector3(0, 0.04, 19)
-	await physics_frame
-	mission._interact(mission._interaction_target())
+	await _use_near(mission, Vector3(-6.1, 0.04, 25.3))
+	_check(not mission.visitor_pass, "Reception asks for an invitation or group name")
+	await _use_near(mission, Vector3(6.4, 0.04, 26.75))
+	_check(mission.has_invitation, "Terrace offers a spare invitation")
+	await _use_near(mission, Vector3(-6.1, 0.04, 25.3))
+	_check(mission.visitor_pass, "An invitation qualifies for the visitor pass")
+	await _use_near(mission, Vector3(0, 0.04, 19))
 	_check(mission.foyer_open, "Visitor pass unlocks foyer door")
 	await _walk_forward(115)
 	_check(mission.player.position.z < 15.0 and not mission.is_staff_area(), "Open door leads into the public foyer")
 
+	mission = await _start_mission(Mission.Job.CONSERVATORY, 0)
+	for frame in range(78):
+		mission.player.position = mission._society_member.position + Vector3(2.45, 0.03, 0)
+		await physics_frame
+	await _use_near(mission, Vector3(-6.1, 0.04, 25.3))
+	_check(mission.knows_society and mission.visitor_pass and not mission.has_invitation, "Overheard group name gets a pass without an invitation")
+
+	mission = await _start_mission(Mission.Job.CONSERVATORY, 0)
+	mission.player.position = Vector3(0, 0.04, 18.25)
+	await _wait_for_door(mission._foyer_door)
+	_check(mission._foyer_door.collision_layer == 0 and not mission.visitor_pass, "Usher opens the foyer without a visitor pass")
+	await _walk_forward(60)
+	_check(mission.player.position.z < 15.0, "Player can follow the usher through the foyer opening")
+	mission.player.position = Vector3(10.45, 0.04, 10.7)
+	await _walk_forward(55)
+	_check(mission.player.position.z < 8.5 and mission.is_staff_area(), "East aisle bypasses the central collection checkpoint")
+
 	mission = await _start_mission(Mission.Job.CONSERVATORY, 1)
-	mission.player.position = Vector3(-20, 0.04, 2.7)
+	await _use_near(mission, Vector3(-19.2, 0.04, 2.8), -PI / 2.0)
+	_check(mission._delivery_door.collision_layer == 1, "Potting door begins locked")
+	await _use_near(mission, Vector3(-24.95, 0.04, 7.0), PI / 2.0)
+	_check(mission.has_shift_tag, "Delivery sign-in offers the shift tag")
+	await _use_near(mission, Vector3(-19.2, 0.04, 2.8), -PI / 2.0)
+	_check(mission.delivery_open and not mission.visitor_pass, "Shift tag opens the potting door")
+	await _walk_forward(75)
+	_check(mission.player.position.x > -15.0 and mission.is_staff_area(), "Potting door connects to the restricted collection")
+
+	mission = await _start_mission(Mission.Job.CONSERVATORY, 1)
+	mission.player.position = Vector3(-19.2, 0.04, 2.8)
 	mission.player.rotation.y = -PI / 2.0
-	await _walk_forward(85)
-	_check(mission.player.position.x > -15.0 and mission.is_staff_area(), "Delivery court connects to the restricted collection")
-	_check(not mission.visitor_pass and not mission.foyer_open, "Delivery entrance does not require public check-in")
+	await _wait_for_door(mission._delivery_door)
+	_check(mission._delivery_door.collision_layer == 0 and not mission.has_shift_tag, "Groundskeeper opens the potting door without a shift tag")
+	await _walk_forward(75)
+	_check(mission.player.position.x > -15.0, "Player can enter during the groundskeeper’s round")
+
+
+func _check_orchid_case() -> void:
+	var mission := await _start_mission(Mission.Job.CONSERVATORY, 0)
+	await _use_near(mission, Vector3(1, 0.04, 1.75))
+	_check(not mission.primary_secured, "The sealed case prevents an immediate orchid pickup")
+	await _use_near(mission, Vector3(8.3, 0.04, 7.5))
+	_check(mission.case_release_remaining() >= 17, "The exhibit release opens a timed pickup window")
+	await _use_near(mission, Vector3(1, 0.04, 1.75))
+	_check(mission.primary_secured and not mission.has_exhibit_key, "The timed release permits an orchid pickup without the key")
+
+	mission = await _start_mission(Mission.Job.CONSERVATORY, 0)
+	await _use_near(mission, Vector3(8.3, 0.04, 7.5))
+	for frame in range(19 * 60):
+		await physics_frame
+	await _use_near(mission, Vector3(1, 0.04, 1.75))
+	_check(not mission.primary_secured and mission.case_release_remaining() == 0, "The orchid case reseals when time runs out")
+	await _use_near(mission, Vector3(-4.9, 0.04, -3.0))
+	_check(mission.has_exhibit_key, "The keeper’s workbench offers the exhibit key")
+	await _use_near(mission, Vector3(1, 0.04, 1.75))
+	_check(mission.primary_secured, "The key permits an orchid pickup without the timed release")
+
+
+func _use_near(mission: Mission, at: Vector3, yaw := 0.0) -> void:
+	mission.player.position = at
+	mission.player.rotation.y = yaw
+	await physics_frame
+	mission._interact(mission._interaction_target())
+	await physics_frame
+
+
+func _wait_for_door(door: StaticBody3D) -> void:
+	for frame in range(35 * 60):
+		if door.collision_layer == 0:
+			return
+		await physics_frame
 
 
 func _start_mission(job: Mission.Job, route: int) -> Mission:

@@ -140,9 +140,11 @@ func _pavilion() -> void:
 	_world._solid("West pavilion wall", Vector3(-17, 2.5, -8.4), Vector3(0.65, 5, 17.2), _pine)
 	_world._solid("West pavilion wall", Vector3(-17, 2.5, 11.2), Vector3(0.65, 5, 11.6), _pine)
 	_world._box("Potting entrance lintel", Vector3(-17, 4.1, 2.8), Vector3(0.77, 1.8, 5.2), _bronze)
+	_world._solid("West lobby wing", Vector3(-9.8, 1.75, 9.0), Vector3(14.4, 3.5, 0.55), _pine)
+	_world._solid("East lobby wing", Vector3(5.5, 1.75, 9.0), Vector3(5.8, 3.5, 0.55), _pine)
+	_world._solid("East lobby return", Vector3(14.75, 1.75, 9.0), Vector3(4.5, 3.5, 0.55), _pine)
 	for side in [-1, 1]:
 		_world._solid("Public facade", Vector3(side * 9.75, 2.55, 17), Vector3(14.55, 5.1, 0.7), _pine)
-		_world._solid("Covered lobby wing", Vector3(side * 9.8, 1.75, 9.0), Vector3(14.4, 3.5, 0.55), _pine)
 		for i in range(5):
 			var x: float = side * (4.0 + i * 2.72)
 			_world._box("Opal facade panel", Vector3(x, 2.85, 17.39), Vector3(2.3, 3.35, 0.08), _glass)
@@ -157,6 +159,7 @@ func _pavilion() -> void:
 	_plaque("ASTER CONSERVATORY", Vector3(0, 5.38, 17.72), 0.020, IVORY)
 	_plaque("AUTUMN PREVIEW", Vector3(0, 3.74, 20.7), 0.012, IVORY)
 	_plaque("COLLECTION  /  STAFF ONLY", Vector3(0, 3.38, 9.35), 0.009, IVORY)
+	_plaque("EAST AISLE  /  STAFF ONLY", Vector3(10.45, 3.38, 9.35), 0.008, IVORY)
 	_plaque("SOUTH FOYER", Vector3(0, 3.38, 8.7), 0.009, IVORY, PI)
 
 	for side in [-1, 1]:

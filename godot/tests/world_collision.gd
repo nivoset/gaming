@@ -128,23 +128,29 @@ func _check_shared_npc_model() -> void:
 
 func _check_npc_locomotion() -> void:
 	var mission := await _start_mission(Mission.Job.CONSERVATORY, 0)
-	var harold: Guard = mission._groundskeeper
 	var connie: Guard = mission.get_node("Guest in green")
-	var harold_body := harold.get_node("NPCModel/Body") as MeshInstance3D
-	var connie_body := connie.get_node("NPCModel/Body") as MeshInstance3D
-	_check(harold_body.get_blend_shape_count() == 16 and connie_body.get_blend_shape_count() == 32,
-		"Harold and Connie have all original locomotion frames")
-	var both_walking := false
+	var actors: Array[Guard] = [mission._guards[0], mission._groundskeeper, mission._society_member, connie]
+	var bodies: Array[MeshInstance3D] = []
+	var frame_counts := PackedInt32Array()
+	for actor in actors:
+		var body := actor.get_node("NPCModel/Body") as MeshInstance3D
+		bodies.append(body)
+		frame_counts.append(body.get_blend_shape_count())
+	_check(frame_counts == PackedInt32Array([16, 16, 16, 32]), "Every street NPC has a full walk cycle and Connie has her idle")
+	var walked := {}
 	for frame in range(240):
 		await physics_frame
-		if _pose_weight(harold_body, "Walk_") > 0.9 and _pose_weight(connie_body, "Walk_") > 0.9:
-			both_walking = true
+		for body in bodies:
+			if _pose_weight(body, "Walk_") > 0.9:
+				walked[body] = true
+		if walked.size() == bodies.size():
 			break
-	_check(both_walking, "Harold and Connie play the original walks on their routes")
+	_check(walked.size() == bodies.size(), "Collins, Harold, Margaret, and Connie walk on their routes")
 	connie._stop_timer = 1.0
 	var phase := connie._locomotion._walk_phase
 	for frame in range(30):
 		await physics_frame
+	var connie_body := bodies.back() as MeshInstance3D
 	_check(is_equal_approx(connie._locomotion._walk_phase, phase) and _pose_weight(connie_body, "Idle_") > 0.99,
 		"Connie's patrol stop freezes the stride and blends into the original idle")
 

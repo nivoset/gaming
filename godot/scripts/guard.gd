@@ -12,7 +12,12 @@ const MODELS := {
 	Model.MARGARET: preload("res://assets/characters/margaret.glb"),
 	Model.CONNIE: preload("res://assets/characters/connie.glb"),
 }
-const STRIDES := {Model.HAROLD: 1.25, Model.CONNIE: 1.72}
+const STRIDES := {
+	Model.COLLINS: 1.125,
+	Model.HAROLD: 1.25,
+	Model.MARGARET: 0.95,
+	Model.CONNIE: 1.72,
+}
 
 signal event_logged(message: String)
 signal notice_confirmed(patrol_name: String, stimulus: String)

@@ -1,5 +1,7 @@
 # The Quiet Ledger — Unity field trial
 
+The Godot 4 port is in [godot/](godot/README.md). Import `godot/project.godot` to play in Godot.
+
 A small, playable 3D stealth prototype built entirely from Unity's stock primitive meshes and a muted museum / conservatory color palette. No imported art or third-party packages are required.
 
 ## Run it

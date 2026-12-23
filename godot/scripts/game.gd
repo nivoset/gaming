@@ -1,0 +1,105 @@
+extends Node
+
+const Mission := preload("res://scripts/mission.gd")
+const FieldUI := preload("res://scripts/field_ui.gd")
+
+enum Screen { BOARD, BRIEFING, PLAYING, PAUSED, DEBRIEF }
+
+var screen := Screen.BOARD
+var job := Mission.Job.GALLERY
+var route := 0
+var mission: Mission
+var _ui := FieldUI.new()
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_ui)
+	_ui.mission_chosen.connect(_brief)
+	_ui.route_chosen.connect(_start)
+	_ui.board_requested.connect(_board)
+	_ui.resume_requested.connect(_resume)
+	_ui.restart_requested.connect(_replay)
+	get_window().focus_exited.connect(_focus_lost)
+	_board()
+
+
+func _process(_delta: float) -> void:
+	if screen == Screen.PLAYING:
+		_ui.update_hud(mission)
+
+
+func _input(event: InputEvent) -> void:
+	if not event.is_action_pressed("pause_mission"):
+		return
+	get_viewport().set_input_as_handled()
+	match screen:
+		Screen.PLAYING:
+			_pause()
+		Screen.PAUSED:
+			_resume()
+		Screen.BRIEFING, Screen.DEBRIEF:
+			_board()
+
+
+func _board() -> void:
+	_clear_mission()
+	_set_screen(Screen.BOARD)
+	_ui.show_board()
+
+
+func _brief(selection: Mission.Job) -> void:
+	job = selection
+	_set_screen(Screen.BRIEFING)
+	_ui.show_briefing(job)
+
+
+func _start(selection: int) -> void:
+	_clear_mission()
+	route = selection
+	mission = Mission.new()
+	mission.name = "Mission"
+	mission.process_mode = Node.PROCESS_MODE_PAUSABLE
+	mission.job = job
+	mission.route = route
+	mission.extracted.connect(_debrief)
+	add_child(mission)
+	_set_screen(Screen.PLAYING)
+	_ui.show_hud(mission)
+
+
+func _replay() -> void:
+	_start(route)
+
+
+func _pause() -> void:
+	_set_screen(Screen.PAUSED)
+	_ui.show_pause()
+
+
+func _resume() -> void:
+	_set_screen(Screen.PLAYING)
+	_ui.show_hud(mission)
+
+
+func _debrief() -> void:
+	_set_screen(Screen.DEBRIEF)
+	_ui.show_debrief(mission)
+
+
+func _focus_lost() -> void:
+	if screen == Screen.PLAYING:
+		_pause()
+
+
+func _set_screen(next: Screen) -> void:
+	screen = next
+	get_tree().paused = next == Screen.PAUSED or next == Screen.DEBRIEF
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if next == Screen.PLAYING else Input.MOUSE_MODE_VISIBLE
+
+
+func _clear_mission() -> void:
+	if is_instance_valid(mission):
+		remove_child(mission)
+		mission.queue_free()
+		mission = null

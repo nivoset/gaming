@@ -26,7 +26,7 @@ const BRIEFINGS := [
 ]
 const ROUTE_NOTES := [
 	["Enter from the west service side.", "Enter at the north landing using one silk line."],
-	["Start at the south driveway facing the public terrace.", "Start on the west road with a view of the delivery court."],
+	["Walk through the South Gate to the public terrace.", "Follow the garden service entrance to the delivery court."],
 	["Deliveries are underway, the garage bay is up, and the viewing is open.", "Shops are closed, Collins changes his rounds, and the rear lanes stay open."]
 ]
 const WALKWAY := Rect2(-1.5, -5.5, 5.0, 11.0)
@@ -94,6 +94,8 @@ var _margaret_at_balcony := false
 var _listening_time := 0.0
 var _admission_until := 0.0
 var _delivery_until := 0.0
+var _usher_at_foyer := false
+var _groundskeeper_at_potting := false
 var _key_audit_until := 0.0
 var _guard_at_tray := false
 
@@ -115,7 +117,7 @@ func _ready() -> void:
 		player.position = Maplewood.START
 		player.rotation.y = -PI * 0.5
 	elif job == Job.CONSERVATORY:
-		player.position = Vector3(-23.7, 0.04, 49.0) if route == 1 else Vector3(0, 0.04, 52.0)
+		player.position = ConservatoryGrounds.SERVICE_START if route == 1 else ConservatoryGrounds.ARRIVAL_START
 	elif route == 1:
 		player.position = Vector3(1.0, 0.04, -13.0)
 		player.rotation.y = PI
@@ -258,10 +260,18 @@ func _key_cabinet_open() -> bool:
 
 
 func _update_venue_access(delta: float) -> void:
-	if _usher.position.distance_squared_to(_foyer_door.position - Vector3.UP * 1.55) < 1.9 * 1.9:
+	var at_foyer := _usher.position.distance_squared_to(_foyer_door.position - Vector3.UP * 1.55) < 1.9 * 1.9
+	if at_foyer:
 		_admission_until = elapsed + ADMISSION_HOLD
-	if _groundskeeper.position.distance_squared_to(_delivery_door.position - Vector3.UP * 1.38) < 1.85 * 1.85:
+		if not _usher_at_foyer:
+			_usher.pause_for_inspection(Vector3(0.0, 0.0, 20.1), 1.15)
+	_usher_at_foyer = at_foyer
+	var at_potting := _groundskeeper.position.distance_squared_to(_delivery_door.position - Vector3.UP * 1.38) < 1.85 * 1.85
+	if at_potting:
 		_delivery_until = elapsed + ADMISSION_HOLD
+		if not _groundskeeper_at_potting:
+			_groundskeeper.pause_for_inspection(_delivery_door.position, 1.35)
+	_groundskeeper_at_potting = at_potting
 	_set_door_open(_foyer_door, foyer_open or elapsed < _admission_until)
 	_set_door_open(_delivery_door, delivery_open or elapsed < _delivery_until)
 	if _collection_guard.position.distance_squared_to(KEY_AUDIT_POINT) < 1.15 * 1.15:
@@ -289,6 +299,7 @@ func _update_tray_inspection() -> void:
 			tray_inspection_requested = false
 			tray_hold_until = elapsed + TRAY_CALIBRATION_WINDOW
 			_log("Collection guard started the requested tray calibration")
+			_say("The collection guard is calibrating the tray. The indicator is green.")
 	_guard_at_tray = at_tray
 
 
@@ -358,9 +369,11 @@ func _context_prompt(target: StaticBody3D) -> String:
 				if has_case_ballast:
 					return "E   Swap the ballast for the Moon Orchid"
 				if tray_hold_remaining() == 0:
-					return "E   Inspect the armed pressure tray"
+					return "E   Check the orchid case · Tray armed"
 			return "E   Secure " + TARGETS[job]
 		Interaction.EXIT:
+			if job == Job.CONSERVATORY:
+				return "E   Call for the taxi" if primary_secured else "E   Check the taxi call box"
 			return "E   Commit extraction" if primary_secured else "E   Check extraction gate"
 		Interaction.VALVE:
 			return "Valve already turned" if valve_used else "E   Turn irrigation valve"
@@ -722,7 +735,23 @@ func _build_conservatory() -> void:
 	var desk := _add_interactable("Reception desk", Vector3(-6.1, 0.55, 23.8), Vector3(3.4, 1.1, 1.05), _trim, Interaction.RECEPTION)
 	_box("Reception countertop", Vector3(0, 0.58, 0), Vector3(3.6, 0.12, 1.2), _gold, desk)
 	for i in range(3):
-		_box("Invitation stock", Vector3(-0.85 + i * 0.63, 0.67, 0), Vector3(0.32, 0.055, 0.4), _secured, desk)
+		var card := _box("Invitation stock", Vector3(0.48 + i * 0.09, 0.655 + i * 0.012, -0.1), Vector3(0.28, 0.015, 0.39), _secured, desk)
+		card.rotation.y = (i - 1) * 0.22
+	var paper := _material(Color("#eddfbd"))
+	_box("Visitor register cover", Vector3(-0.6, 0.66, 0.12), Vector3(0.76, 0.05, 0.53), _floor, desk)
+	for x in [-0.78, -0.42]:
+		_box("Open register page", Vector3(x, 0.701, 0.12), Vector3(0.35, 0.024, 0.48), paper, desk)
+		for i in range(5):
+			_box("Register ruled line", Vector3(x, 0.715, -0.025 + i * 0.07), Vector3(0.28, 0.003, 0.006), _trim, desk)
+	_oval(Vector3(1.12, 0.70, 0.30), Vector3(0.29, 0.17, 0.29), _gold, desk)
+	_box("Service bell button", Vector3(1.12, 0.75, 0.30), Vector3(0.045, 0.06, 0.045), _gold, desk)
+	_box("Arrival pen", Vector3(-0.55, 0.73, 0.02), Vector3(0.021, 0.021, 0.23), _floor, desk).rotation.y = 0.45
+	for i in range(3):
+		var x := -6.29 + i * 1.18
+		_box("Specimen tray", Vector3(x, 1.125, -1.0), Vector3(0.86, 0.05, 0.76), _trim)
+		var specimen := _oval(Vector3(x, 1.30, -1.08), Vector3(0.54, 0.61 + 0.12 * i, 0.48), _plant, self)
+		specimen.rotation.z = 0.17 * (i - 1)
+		_box("Specimen accession card", Vector3(x, 1.17, -0.66), Vector3(0.35, 0.025, 0.15), paper).rotation.x = -0.28
 	_foyer_door = _add_interactable("Foyer door", Vector3(0, 1.55, 17.02), Vector3(5.02, 3.1, 0.34), _cool, Interaction.FOYER_DOOR)
 	for i in range(-2, 3):
 		_box("Bronze door mullion", Vector3(i * 0.96, 0, 0.195), Vector3(0.075, 3.1, 0.075), _trim, _foyer_door)
@@ -853,7 +882,7 @@ func _add_conservatory_cast() -> void:
 	_add_visitor("Guest in green", [Vector3(4.7, 0, 40.9), Vector3(4.5, 0, 33), Vector3(5.7, 0, 28.4), Vector3(8.1, 0, 37.1)], Color("#69846a"))
 	_add_visitor("Guest in blue", [Vector3(7.6, 0, 42.7), Vector3(9.6, 0, 36.0), Vector3(6.7, 0, 32.1)], Color("#667d96"), "", Guard.Model.HAROLD)
 	_add_visitor("Committee member", [Vector3(-8.6, 0, 26.1), Vector3(-11.0, 0, 28.3), Vector3(-11.1, 0, 35.0), Vector3(-7.1, 0, 30.0)], Color("#d0ba89"), "The orchid is staying in the collection tonight.", Guard.Model.MARGARET)
-	_add_visitor("Catering attendant", [Vector3(10.4, 0, 22.5), Vector3(8.2, 0, 23.7), Vector3(11.1, 0, 27.2), Vector3(8.8, 0, 30.5)], Color("#d8cebe"))
+	_add_visitor("Catering attendant", [Vector3(10.4, 0, 22.5), Vector3(8.2, 0, 23.7), Vector3(11.1, 0, 27.2), Vector3(8.8, 0, 30.5)], Color("#d8cebe"), "I’ll bring another tray out before the next group arrives.")
 	_add_visitor("Preview guest", [Vector3(5.4, 0, 24.65), Vector3(4.4, 0, 23.6), Vector3(4.3, 0, 19.4)], Color("#a45d69"), "We’re early. Let’s wait on the terrace.")
 	_add_visitor("Arriving guest", [Vector3(4.8, 0, 49.7), Vector3(3, 0, 44.7), Vector3(5.5, 0, 40.0), Vector3(2.7, 0, 46.4)], Color("#d5a252"))
 	_add_visitor("Guest by the fountain", [Vector3(-2, 0, 37.55), Vector3(-0.4, 0, 37.7), Vector3(-3.7, 0, 36.4)], Color("#887285"), "", Guard.Model.MARGARET)

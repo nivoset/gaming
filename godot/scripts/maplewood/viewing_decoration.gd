@@ -3,6 +3,7 @@ extends RefCounted
 const Domestic := preload("res://scripts/maplewood/domestic_fixtures.gd")
 const Furniture := preload("res://scripts/college/furniture_models.gd")
 const Casework := preload("res://scripts/college/casework.gd")
+const Vegetation := preload("res://scripts/college/vegetation.gd")
 const MAPLE_PRINT := preload("res://assets/college/wall_art/maple_study.png")
 
 ## Public showroom and the lived-in rooms behind it.
@@ -26,9 +27,34 @@ static func build(map) -> void:
 	Casework.table(map, "Listing folio table", Vector3(-3.95, 0.0, 9.8), Vector3(1.25, 0.48, 0.8), wood_light, timber)
 	map.box("Listing folio", Vector3(-3.95, 0.51, 9.8), Vector3(0.66, 0.04, 0.48), paper, false)
 	map.box("Viewing brochure", Vector3(-3.45, 0.52, 9.8), Vector3(0.22, 0.03, 0.32), green, false)
-	map.box("Showroom flower stand", Vector3(-7.65, 0.48, 12.05), Vector3(0.52, 0.12, 0.52), timber)
-	map.box("Flower vase", Vector3(-7.65, 0.75, 12.05), Vector3(0.25, 0.42, 0.25), Color(0.76, 0.70, 0.56), false)
-	map.box("Flower arrangement", Vector3(-7.65, 1.04, 12.05), Vector3(0.55, 0.28, 0.55), green, false)
+	# A real four-legged plant stand and clay pot replace the floating block arrangement.
+	for x: float in [-7.84, -7.46]:
+		for z: float in [11.86, 12.24]:
+			map.box("Showroom plant stand leg", Vector3(x, 0.22, z), Vector3(0.055, 0.44, 0.055), timber, false, &"matte_wood")
+	map.box("Showroom plant stand top", Vector3(-7.65, 0.45, 12.05), Vector3(0.52, 0.07, 0.52), timber, true, &"matte_wood")
+	var pot := MeshInstance3D.new()
+	pot.name = "Showroom tapered terracotta pot"
+	var pot_mesh := CylinderMesh.new()
+	pot_mesh.top_radius = 0.21
+	pot_mesh.bottom_radius = 0.16
+	pot_mesh.height = 0.40
+	pot_mesh.radial_segments = 18
+	pot.mesh = pot_mesh
+	pot.position = Vector3(-7.65, 0.70, 12.05)
+	pot.material_override = map.finish_material(&"painted_metal", Color("#a87550"))
+	map.add_child(pot, true)
+	var soil := MeshInstance3D.new()
+	soil.name = "Showroom potting soil"
+	var soil_mesh := CylinderMesh.new()
+	soil_mesh.top_radius = 0.185
+	soil_mesh.bottom_radius = 0.185
+	soil_mesh.height = 0.025
+	soil_mesh.radial_segments = 18
+	soil.mesh = soil_mesh
+	soil.position = Vector3(-7.65, 0.90, 12.05)
+	soil.material_override = map.finish_material(&"matte_plaster", Color("#493b2e"))
+	map.add_child(soil, true)
+	Vegetation.planting(map, "Showroom arranged flowering pot", Vector3(-7.65, 0.91, 12.05), Vector2(0.34, 0.34), 902, true)
 	Furniture.chair(map, "Showroom side chair", Vector3(-3.2, 0.44, 11.0), Vector3(0.62, 0.88, 0.61),
 		wood_light, Color("#74795d"))
 	map.box("Staged showroom area rug", Vector3(-5.98, 0.009, 11.5), Vector3(3.35, 0.012, 2.05),
@@ -66,6 +92,26 @@ static func build(map) -> void:
 	map.box("Bedroom pillow", Vector3(4.35, 3.79, 14.95), Vector3(0.68, 0.12, 0.38), paper, false)
 	map.box("Bedside stool", Vector3(3.55, 3.48, 15.05), Vector3(0.5, 0.42, 0.5), wood_light)
 	map.box("Bedside keepsake", Vector3(3.55, 3.74, 15.05), Vector3(0.22, 0.22, 0.22), brass, false)
+	# A few packing traces remain in the private room behind the polished public rooms.
+	map.box("Viewing partly packed carton", Vector3(4.95, 3.56, 13.35), Vector3(0.74, 0.70, 0.66), Color("#a98259"), true, &"matte_plaster")
+	map.box("Carton open left flap", Vector3(4.55, 3.94, 13.35), Vector3(0.42, 0.045, 0.66), Color("#b89267"), false, &"matte_plaster")
+	map.box("Carton open right flap", Vector3(5.35, 3.94, 13.35), Vector3(0.42, 0.045, 0.66), Color("#b89267"), false, &"matte_plaster")
+	map.box("Carton packing paper", Vector3(4.95, 3.95, 13.35), Vector3(0.47, 0.035, 0.42), Color("#ddd0b2"), false, &"matte_plaster")
+	var runner := MeshInstance3D.new()
+	runner.name = "Viewing rolled hallway runner"
+	var runner_mesh := CylinderMesh.new()
+	runner_mesh.top_radius = 0.12
+	runner_mesh.bottom_radius = 0.12
+	runner_mesh.height = 1.18
+	runner_mesh.radial_segments = 16
+	runner.mesh = runner_mesh
+	runner.position = Vector3(4.02, 3.33, 13.35)
+	runner.rotation.x = PI * 0.5
+	runner.material_override = map.finish_material(&"carpet", Color("#8b6553"))
+	map.add_child(runner, true)
+	map.box("Bedroom empty-picture paint ghost", Vector3(5.535, 5.05, 15.65), Vector3(0.018, 0.82, 1.10), Color("#e5e1d7"), false, &"matte_plaster")
+	map.box("Picture nail left", Vector3(5.505, 5.49, 15.25), Vector3(0.022, 0.05, 0.035), Color("#7f7667"), false, &"painted_metal")
+	map.box("Picture nail right", Vector3(5.505, 5.49, 16.05), Vector3(0.022, 0.05, 0.035), Color("#7f7667"), false, &"painted_metal")
 	Domestic.bathroom(map, "Viewing upstairs bathroom", Vector3(4.20, 3.2, 20.68),
 		Vector3(5.20, 3.2, 18.62), Vector3(3.46, 3.2, 19.18), 5.50, Color("#a6a894"))
 	Domestic.ceiling_light(map, "Scullery milk-glass light", Vector3(3.83, 2.95, 19.85), 0.96, 3.80)

@@ -137,6 +137,7 @@ func _ready() -> void:
 	add_child(player)
 	if job in [Job.MAPLEWOOD, Job.COLLEGE]:
 		player.collision_mask |= College.GLASS
+		player.walking_pace = true
 
 	_log("Attempt started • " + ROUTES[job][route])
 	if job == Job.GALLERY and route == 1:

@@ -111,6 +111,24 @@ static func build(map) -> void:
 	map.slab_with_ceiling("Academic roof", Vector3(0, 6.35, -23), Vector3(24.4, 0.24, 18.4), roof, &"concrete")
 	map.box("Academic front approach", Vector3(0, -0.08, -12.9), Vector3(4.0, 0.16, 2.0), concrete)
 	map.box("Academic service approach", Vector3(8, -0.08, -33.1), Vector3(4.0, 0.16, 2.0), concrete)
+	# Staff have kept the south entrance useful through a few rounds of repair.
+	map.box("Academic entrance stone water table west", Vector3(-6.65, 0.36, -13.77), Vector3(10.7, 0.60, 0.12), Color("#655d54"), false, &"brick")
+	map.box("Academic entrance stone water table east", Vector3(6.65, 0.36, -13.77), Vector3(10.7, 0.60, 0.12), Color("#655d54"), false, &"brick")
+	map.box("Academic public noticeboard frame", Vector3(6.20, 1.48, -13.78), Vector3(2.38, 1.50, 0.14), Color("#584738"), false, &"oak")
+	map.box("Academic public noticeboard", Vector3(6.20, 1.48, -13.695), Vector3(2.23, 1.27, 0.025), Color("#a67e55"), false, &"oak")
+	map.box("Academic notice paper yellow", Vector3(5.48, 1.56, -13.675), Vector3(0.70, 0.91, 0.018), Color("#efe2c4"), false)
+	map.box("Academic notice paper blue", Vector3(6.23, 1.50, -13.674), Vector3(0.62, 0.98, 0.018), Color("#c6d0c7"), false)
+	map.box("Academic notice paper cream", Vector3(6.93, 1.57, -13.673), Vector3(0.62, 0.76, 0.018), Color("#e5d5b8"), false)
+	map.box("Office notice header", Vector3(6.20, 2.17, -13.66), Vector3(1.76, 0.21, 0.045), Color("#3a524a"), false, &"painted_metal")
+	map.sign_text("REGISTRAR", Vector3(6.20, 2.17, -13.63), 0.0, 0.0029, false, &"cream")
+	map.sign_text("REGISTRATION\nROOM 104", Vector3(5.48, 1.55, -13.65), 0.0, 0.0020, false, &"dark")
+	map.sign_text("FINAL EXAMS\nJUNE  8–12", Vector3(6.23, 1.54, -13.65), 0.0, 0.0020, false, &"dark")
+	map.sign_text("LOST BOOK", Vector3(6.93, 1.54, -13.65), 0.0, 0.0020, false, &"dark")
+	map.box("Academic west facade downspout", Vector3(-12.22, 3.18, -22.2), Vector3(0.15, 6.29, 0.13), Color("#686c65"), false, &"painted_metal")
+	map.box("Academic downspout offset", Vector3(-12.32, 0.22, -22.2), Vector3(0.35, 0.36, 0.18), Color("#686c65"), false, &"painted_metal")
+	# A pale limestone string course marks this building's stricter academic facade.
+	map.box("Academic south limestone string course", Vector3(0, 3.16, -13.77), Vector3(23.7, 0.19, 0.16), Color("#b7aa91"), false, &"concrete")
+	map.box("Academic north limestone string course", Vector3(0, 3.16, -32.17), Vector3(23.7, 0.19, 0.16), Color("#b7aa91"), false, &"concrete")
 
 
 static func _staff_furniture(map) -> void:

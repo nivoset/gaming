@@ -3,6 +3,7 @@ extends RefCounted
 const Domestic := preload("res://scripts/maplewood/domestic_fixtures.gd")
 const Furniture := preload("res://scripts/college/furniture_models.gd")
 const Casework := preload("res://scripts/college/casework.gd")
+const Details := preload("res://scripts/maplewood/interior_details.gd")
 const AUTUMN_PRINT := preload("res://assets/college/wall_art/autumn_sky.png")
 
 # Lived-in furnishings for Whitmore No. 03. Keep the stair, hall and balcony
@@ -19,6 +20,18 @@ static func build(map) -> void:
 
 	# Front porch: a small, worn mat beside the entry, clear of the approach.
 	map.box("Whitmore worn porch mat", Vector3(21.55, 0.025, -9.55), Vector3(0.85, 0.04, 0.55), Color("#78634b"), false)
+	# Margaret keeps a small garden kit by the door she uses to go outside.
+	Details.cylinder(map, "Margaret enamel watering can body", Vector3(18.56, 0.20, -17.72), 0.21, 0.40, Color("#76866d"))
+	Details.cylinder(map, "Margaret watering-can neck", Vector3(18.56, 0.44, -17.72), 0.105, 0.10, Color("#76866d"))
+	map.box("Margaret watering-can handle", Vector3(18.56, 0.52, -17.72), Vector3(0.30, 0.08, 0.09), Color("#52644c"), false, &"painted_metal")
+	map.box("Margaret watering-can spout", Vector3(18.32, 0.34, -17.72), Vector3(0.34, 0.07, 0.07), Color("#76866d"), false, &"painted_metal")
+	Details.cylinder(map, "Margaret brass rose sprinkler", Vector3(18.14, 0.34, -17.72), 0.075, 0.045, Color("#b18a4d"))
+	map.box("Margaret seed packet ledge", Vector3(18.34, 0.62, -17.23), Vector3(0.42, 0.06, 0.18), Color("#73543c"), false, &"matte_wood")
+	for z: float in [-17.31, -17.15]:
+		map.box("Margaret seed ledge wall bracket", Vector3(18.16, 0.51, z), Vector3(0.30, 0.18, 0.055), Color("#73543c"), false, &"matte_wood")
+	map.box("Margaret seed packet nasturtium", Vector3(18.24, 0.73, -17.23), Vector3(0.12, 0.18, 0.025), Color("#c78b51"), false, &"matte_plaster")
+	map.box("Margaret seed packet sweet pea", Vector3(18.40, 0.73, -17.22), Vector3(0.12, 0.18, 0.025), Color("#928c67"), false, &"matte_plaster")
+	map.box("Margaret gardening gloves", Vector3(18.56, 0.08, -17.34), Vector3(0.34, 0.07, 0.22), Color("#b7a275"), false, &"fabric")
 
 	# Breakfast furniture stays in the west room. Clear the setting after dark.
 	map.box("Whitmore breakfast table", Vector3(19.45, 0.88, -14.0), Vector3(1.35, 0.12, 0.85), wood)
@@ -75,8 +88,11 @@ static func build(map) -> void:
 
 static func _household_rooms(map) -> void:
 	var walnut := Color("#704738")
+	var paper := Color("#e4d9bd")
 	map.box("Whitmore garden-room wool rug", Vector3(19.46, 0.022, -17.58), Vector3(2.48, 0.018, 2.10),
 		Color("#96745e"), false, &"carpet")
+	map.box("Whitmore rug kept-center", Vector3(19.48, 0.034, -17.60), Vector3(1.30, 0.009, 1.12),
+		Color("#a58267"), false, &"carpet")
 	Furniture.lounge(map, "Whitmore garden-room settee", Vector3(19.48, 0.43, -18.37), Vector3(2.30, 0.84, 0.90),
 		2, Color("#944f43"), walnut, PI)
 	Casework.table(map, "Whitmore side tea table", Vector3(20.36, 0.01, -17.49), Vector3(0.53, 0.52, 0.55), walnut, walnut)
@@ -84,6 +100,12 @@ static func _household_rooms(map) -> void:
 		Color("#a7905d"), false, &"painted_metal")
 	map.box("Whitmore tea cup", Vector3(20.30, 0.591, -17.53), Vector3(0.095, 0.075, 0.092),
 		Color("#e3d9c0"), false, &"painted_metal")
+	map.box("Margaret mending basket", Vector3(19.02, 0.20, -17.50), Vector3(0.44, 0.40, 0.40),
+		Color("#98724c"), false, &"matte_wood")
+	map.box("Margaret mending basket rim", Vector3(19.02, 0.42, -17.50), Vector3(0.48, 0.06, 0.44),
+		Color("#ad895b"), false, &"matte_wood")
+	map.box("Margaret folded blue wool", Vector3(19.04, 0.47, -17.50), Vector3(0.28, 0.10, 0.28),
+		Color("#667e88"), false, &"fabric")
 	Domestic.framed_print(map, "Whitmore framed autumn sky", Vector3(18.115, 1.69, -14.60), PI * 0.5,
 		Vector2(0.64, 0.49), AUTUMN_PRINT)
 	Domestic.lamp(map, "Whitmore garden-room standard lamp", Vector3(18.29, 0.01, -17.53), Color("#e0be92"), 1.52)
@@ -97,6 +119,14 @@ static func _household_rooms(map) -> void:
 	Domestic.door_light(map, "Whitmore garden door lamp", Vector3(17.885, 2.29, -16.31), Vector3.LEFT)
 	Casework.table(map, "Margaret walnut dressing table", Vector3(19.42, 3.2, -13.12),
 		Vector3(1.35, 0.75, 0.52), walnut, walnut)
+	map.box("Margaret tied correspondence", Vector3(19.73, 4.02, -12.97), Vector3(0.36, 0.09, 0.25), paper, false, &"matte_plaster")
+	map.box("Margaret letter ribbon", Vector3(19.73, 4.07, -12.97), Vector3(0.055, 0.02, 0.27), Color("#a66d5d"), false, &"fabric")
+	map.box("Margaret fountain pen", Vector3(19.16, 4.00, -13.13), Vector3(0.035, 0.025, 0.31), Color("#343c3b"), false, &"painted_metal")
+	# The long kept furniture has softened polish at the handles and an old clock on the wall.
+	map.box("Margaret dressing-table polished top", Vector3(19.42, 3.958, -13.12), Vector3(1.24, 0.012, 0.43), Color("#80543c"), false, &"matte_wood")
+	map.box("Margaret bedside water glass", Vector3(21.10, 4.20, -17.65), Vector3(0.12, 0.16, 0.12), Color("#9eaaa0"), false, &"painted_metal")
+	map.box("Margaret small alarm clock case", Vector3(21.10, 4.22, -17.42), Vector3(0.22, 0.20, 0.12), Color("#765b42"), false, &"matte_wood")
+	map.box("Margaret alarm clock face", Vector3(21.10, 4.22, -17.35), Vector3(0.16, 0.14, 0.025), Color("#ddd0ac"), false, &"painted_metal")
 	map.box("Margaret dressing-table hand mirror", Vector3(19.55, 4.0, -13.19), Vector3(0.35, 0.093, 0.18),
 		Color("#8c9795"), false, &"painted_metal")
 	Domestic.lamp(map, "Margaret dressing lamp", Vector3(19.04, 3.95, -13.23), Color("#e1c79d"), 0.37)

@@ -3,6 +3,7 @@ extends SceneTree
 const GameScene := preload("res://main.tscn")
 const Mission := preload("res://scripts/mission.gd")
 const Guard := preload("res://scripts/guard.gd")
+const MaplewoodLocomotion := preload("res://scripts/maplewood_locomotion.gd")
 
 var _game: Node
 var _failures := 0
@@ -143,21 +144,39 @@ func _check_npc_locomotion() -> void:
 		frame_counts.append(body.get_blend_shape_count())
 	_check(frame_counts == PackedInt32Array([17, 16, 16, 32]), "Every street NPC has a walk cycle, with original stationary poses for Collins and Connie")
 	var walked := {}
+	var facing_motion_aligned := true
 	for frame in range(240):
 		await physics_frame
-		for body in bodies:
+		for index in range(bodies.size()):
+			var body := bodies[index]
 			if _pose_weight(body, "Walk_") > 0.9:
 				walked[body] = true
+			var actor: Guard = actors[index]
+			var horizontal_velocity := Vector2(actor.velocity.x, actor.velocity.z)
+			if horizontal_velocity.length() > 0.5 and not actor.is_on_wall():
+				var facing := Vector2(-actor.global_basis.z.x, -actor.global_basis.z.z)
+				facing_motion_aligned = facing_motion_aligned and facing.normalized().dot(horizontal_velocity.normalized()) > 0.98
 		if walked.size() == bodies.size():
 			break
 	_check(walked.size() == bodies.size(), "Collins, Harold, Margaret, and Connie walk on their routes")
+	_check(facing_motion_aligned, "NPC turns keep travel aligned with the model's forward direction")
 	connie._stop_timer = 1.0
-	var phase := connie._locomotion._walk_phase
 	for frame in range(30):
 		await physics_frame
 	var connie_body := bodies.back() as MeshInstance3D
-	_check(is_equal_approx(connie._locomotion._walk_phase, phase) and _pose_weight(connie_body, "Idle_") > 0.99,
-		"Connie's patrol stop freezes the stride and blends into the original idle")
+	var settled_phase := connie._locomotion._walk_phase
+	for frame in range(15):
+		await physics_frame
+	_check(is_equal_approx(connie._locomotion._walk_phase, settled_phase) and _pose_weight(connie_body, "Idle_") > 0.99,
+		"Connie's patrol stop eases into the original idle, then holds the stride")
+	var gait := MaplewoodLocomotion.new(connie_body, connie._locomotion._stride, 0.0)
+	gait.step(0.1, connie._locomotion._stride * 0.25)
+	_check(is_equal_approx(gait._walk_phase, 0.25), "NPC walk cycle advances by measured travel distance")
+	var first_person: Guard = actors[0]
+	var second_person: Guard = actors[1]
+	_check(not is_equal_approx(first_person._personal_pace, second_person._personal_pace)
+		and not is_equal_approx(first_person._locomotion._idle_phase, second_person._locomotion._idle_phase),
+		"NPCs keep distinct personal pace and idle phase")
 
 
 func _pose_weight(body: MeshInstance3D, prefix: String) -> float:
@@ -351,7 +370,7 @@ func _check_guard_calibration() -> void:
 		await physics_frame
 	_check(not mission.tray_inspection_requested and mission.tray_hold_remaining() >= 15 and mission._collection_guard._stop_timer > 0.0,
 		"The collection guard pauses at the tray to perform the requested calibration")
-	for frame in range(20):
+	for frame in range(60):
 		await physics_frame
 	var guard_body := mission._collection_guard.get_node("NPCModel/Body") as MeshInstance3D
 	_check(_pose_weight(guard_body, "Idle_") > 0.99, "Collins holds his original stop pose during the calibration")

@@ -10,6 +10,7 @@ const BennettLighting := preload("res://scripts/maplewood/bennett_lighting.gd")
 const WhitmoreLighting := preload("res://scripts/maplewood/whitmore_lighting.gd")
 const ViewingLighting := preload("res://scripts/maplewood/viewing_lighting.gd")
 const Street := preload("res://scripts/maplewood/street.gd")
+const Frontages := preload("res://scripts/maplewood/frontages.gd")
 const SurfaceMaterials := preload("res://scripts/college/surface_materials.gd")
 
 const START := Vector3(-43.0, 0.035, -4.35)
@@ -24,10 +25,13 @@ var _room_finishes: Dictionary = {}
 
 
 func build() -> void:
-	var street_coupe := Street.build(self)
+	var surfaces := Street.Surfaces.new()
+	var street_coupe := Street.build(self, surfaces)
 	BennettLayout.build(self)
 	WhitmoreLayout.build(self)
 	ViewingLayout.build(self)
+	surfaces.house_walls(self)
+	Frontages.new().build(self)
 	BennettDecoration.build(self, street_coupe)
 	WhitmoreDecoration.build(self)
 	ViewingDecoration.build(self)

@@ -28,6 +28,9 @@ const SPEED := 1.65
 const BODY_RADIUS := 0.36
 const BODY_HEIGHT := 1.78
 const INVESTIGATION_TIMEOUT := 15.0
+const TURN_RATE := 5.5
+const ACCELERATION := 2.8
+const BRAKING := 5.5
 
 var patrol_name: String
 var patrol: PackedVector3Array
@@ -48,6 +51,16 @@ var _locomotion: MaplewoodLocomotion
 var _navigation_agent := NavigationAgent3D.new()
 var _navigation_target := Vector3.INF
 var _stop_timer := 0.0
+var _move_speed := 0.0
+var _personal_pace := 1.0
+var _activities: Dictionary[int, Vector4] = {}
+var _look_toward := Vector3.INF
+
+
+# Route-specific pauses are interruptible by an investigation.
+func linger_at(index: int, focus: Vector3, seconds: float) -> void:
+	assert(index >= 0 and index < patrol.size())
+	_activities[index] = Vector4(focus.x, focus.y, focus.z, seconds)
 
 
 func _ready() -> void:
@@ -70,7 +83,10 @@ func _ready() -> void:
 	if skin_color.a > 0.0:
 		_apply_skin(body)
 	if STRIDES.has(character_model):
-		_locomotion = MaplewoodLocomotion.new(body, STRIDES[character_model])
+		var person_hash := patrol_name.hash()
+		_personal_pace = 0.92 + float(posmod(person_hash, 17)) / 100.0
+		var idle_offset := float(posmod(person_hash >> 4, 1000)) / 1000.0
+		_locomotion = MaplewoodLocomotion.new(body, STRIDES[character_model], idle_offset)
 		_locomotion.step(0.0, 0.0)
 	if not visitor:
 		_alert_marker = Label3D.new()
@@ -90,7 +106,7 @@ func _ready() -> void:
 func tick(delta: float, player: Player, mist_reduces_sight: bool, can_notice := true) -> void:
 	var start := global_position
 	if _investigation_timer > 0.0:
-		_move_toward(_investigation_point, SPEED * 1.25, delta)
+		_move_toward(_investigation_point, SPEED * 1.25 * _personal_pace, delta)
 		if position.distance_to(_investigation_point) < 0.65:
 			_investigation_timer -= delta
 		else:
@@ -100,13 +116,23 @@ func tick(delta: float, player: Player, mist_reduces_sight: bool, can_notice := 
 			event_logged.emit(patrol_name + " resumed patrol")
 	elif _stop_timer > 0.0:
 		_stop_timer -= delta
+		_brake(delta)
+		if _look_toward.is_finite():
+			var toward := _look_toward - position
+			rotation.y = rotate_toward(rotation.y, atan2(-toward.x, -toward.z), TURN_RATE * delta)
 	elif patrol.size() > 1:
 		if position.distance_to(patrol[_waypoint]) < 0.5:
+			_look_toward = Vector3.INF
+			var arrived := _waypoint
 			_waypoint = (_waypoint + 1) % patrol.size()
-			if visitor:
+			if _activities.has(arrived):
+				var task := _activities[arrived]
+				_stop_timer = task.w
+				_look_toward = Vector3(task.x, task.y, task.z)
+			elif visitor and _activities.is_empty():
 				_stop_timer = 0.75 + float(posmod(patrol_name.hash(), 8)) * 0.25
 		if _stop_timer <= 0.0:
-			_move_toward(patrol[_waypoint], 1.25 if visitor else SPEED, delta)
+			_move_toward(patrol[_waypoint], (1.25 if visitor else SPEED) * _personal_pace, delta)
 	if _locomotion != null:
 		var travel := global_position - start
 		_locomotion.step(delta, Vector2(travel.x, travel.z).length())
@@ -138,6 +164,9 @@ func investigate(at: Vector3, stimulus: String) -> void:
 	if _investigation_timer > 0.0 and _investigation_stimulus == "coin sound":
 		return
 	var already_following := _investigation_timer > 0.0 and _investigation_stimulus == stimulus
+	if not _activities.is_empty():
+		_stop_timer = 0.0
+		_look_toward = Vector3.INF
 	_investigation_point = Vector3(at.x, position.y, at.z)
 	_investigation_stimulus = stimulus
 	_investigation_timer = 5.0
@@ -158,8 +187,7 @@ func _move_toward(target: Vector3, speed: float, delta: float) -> void:
 	var direction := target - global_position
 	var horizontal := Vector2(direction.x, direction.z)
 	if horizontal.length_squared() <= 0.01:
-		velocity = Vector3(0.0, -1.5, 0.0)
-		move_and_slide()
+		_brake(delta)
 		return
 
 	var travel_direction := horizontal
@@ -178,10 +206,24 @@ func _move_toward(target: Vector3, speed: float, delta: float) -> void:
 		_navigation_target = Vector3.INF
 
 	var heading := atan2(-travel_direction.x, -travel_direction.y)
-	rotation.y = lerp_angle(rotation.y, heading, minf(1.0, delta * 5.0))
-	travel_direction = travel_direction.normalized()
-	velocity.x = travel_direction.x * speed
-	velocity.z = travel_direction.y * speed
+	rotation.y = rotate_toward(rotation.y, heading, TURN_RATE * delta)
+	var alignment := cos(angle_difference(rotation.y, heading))
+	var wanted_speed := speed if alignment > 0.05 else 0.0
+	_move_speed = move_toward(_move_speed, wanted_speed, (ACCELERATION if wanted_speed > _move_speed else BRAKING) * delta)
+	# Drive in the direction the model faces. This makes sharp turns resolve as
+	# a turn in place followed by forward travel instead of lateral/backward drift.
+	var facing := Vector2(-sin(rotation.y), -cos(rotation.y))
+	velocity.x = facing.x * _move_speed
+	velocity.z = facing.y * _move_speed
+	velocity.y = -1.5 if is_on_floor() else velocity.y - 20.0 * delta
+	move_and_slide()
+
+
+func _brake(delta: float) -> void:
+	_move_speed = move_toward(_move_speed, 0.0, BRAKING * delta)
+	var facing := Vector2(-sin(rotation.y), -cos(rotation.y))
+	velocity.x = facing.x * _move_speed
+	velocity.z = facing.y * _move_speed
 	velocity.y = -1.5 if is_on_floor() else velocity.y - 20.0 * delta
 	move_and_slide()
 

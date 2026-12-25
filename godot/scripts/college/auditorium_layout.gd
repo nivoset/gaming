@@ -2,6 +2,9 @@ extends RefCounted
 
 const Backstage := preload("res://scripts/college/auditorium_backstage.gd")
 const Trim := preload("res://scripts/college/stair_trim.gd")
+const PLAYBILL_LOW_TIDE := preload("res://assets/college/wall_art/playbill_low_tide.png")
+const PLAYBILL_MAYOR := preload("res://assets/college/wall_art/playbill_mayor.png")
+const PLAYBILL_NIGHT_WATCH := preload("res://assets/college/wall_art/playbill_night_watch.png")
 const STAGE_HEIGHT := 0.42
 const STALL_ROWS := 6
 const STALL_FRONT := 1.65
@@ -112,6 +115,41 @@ static func build(map) -> void:
 	# High cap suggests the chamber volume while leaving the balcony void genuinely open below.
 	map.box("Auditorium entry landing", Vector3(11.35, -0.08, 9.0), Vector3(1.3, 0.16, 2.4), floor, true, &"auditorium_terrazzo")
 	map.slab_with_ceiling("Auditorium ceiling", Vector3(23.0, 6.45, 3.0), Vector3(22.0, 0.3, 26.0), masonry, &"concrete")
+	# The entrance plaza carries the small practical traces of a heavily used hall.
+	map.box("Auditorium event case frame", Vector3(11.77, 1.62, 1.65), Vector3(0.16, 1.60, 2.95), Color("#513e31"), true, &"oak")
+	map.box("Auditorium event case cork", Vector3(11.675, 1.62, 1.65), Vector3(0.025, 1.36, 2.68), Color("#a77d54"), true, &"oak")
+	_exterior_playbill(map, "Low Tide entrance playbill", PLAYBILL_LOW_TIDE, Vector3(11.642, 1.60, 0.78), 0.72, 1.16)
+	_exterior_playbill(map, "Mayor entrance playbill", PLAYBILL_MAYOR, Vector3(11.642, 1.60, 1.65), 0.72, 1.16)
+	_exterior_playbill(map, "Night Watch entrance playbill", PLAYBILL_NIGHT_WATCH, Vector3(11.642, 1.60, 2.52), 0.72, 1.16)
+	map.box("Auditorium entry drainpipe", Vector3(11.77, 2.95, 15.35), Vector3(0.14, 5.85, 0.14), Color("#656a63"), false, &"painted_metal")
+	map.box("Auditorium drain shoe", Vector3(11.70, 0.23, 15.35), Vector3(0.26, 0.42, 0.22), Color("#77736b"), false, &"painted_metal")
+	# Old cast-iron campus ash urn by the public route; positioned off the clear landing.
+	map.box("Auditorium cigarette urn pedestal", Vector3(11.21, 0.29, 13.2), Vector3(0.26, 0.58, 0.26), Color("#514a40"), true, &"painted_metal")
+	map.box("Auditorium cigarette urn body", Vector3(11.21, 0.72, 13.2), Vector3(0.38, 0.28, 0.38), Color("#62665e"), true, &"painted_metal")
+	map.box("Auditorium cigarette urn cap", Vector3(11.21, 0.88, 13.2), Vector3(0.40, 0.04, 0.40), Color("#454940"), false, &"painted_metal")
+	# Broad concrete fins make the auditorium read as the later civic building from the quad.
+	for z: float in [-8.25, -3.72, 14.45]:
+		map.box("Auditorium west facade concrete fin", Vector3(11.77, 3.18, z), Vector3(0.18, 6.20, 0.38), Color("#a39a8d"), false, &"concrete")
+	map.box("Auditorium west facade upper belt", Vector3(11.77, 3.48, 3.0), Vector3(0.16, 0.16, 25.7), Color("#645d55"), false, &"concrete")
+
+
+static func _exterior_playbill(map, label: String, texture: Texture2D, at: Vector3, width: float, height: float) -> void:
+	var poster := MeshInstance3D.new()
+	poster.name = label
+	var quad := QuadMesh.new()
+	quad.size = Vector2(width, height)
+	poster.mesh = quad
+	poster.position = at
+	poster.rotation.y = -PI / 2.0
+	poster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var material := StandardMaterial3D.new()
+	material.albedo_texture = texture
+	material.albedo_color = Color("#e2d6bc")
+	material.roughness = 0.95
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	poster.material_override = material
+	map.add_child(poster)
 
 
 static func _stalls_floor(map) -> void:

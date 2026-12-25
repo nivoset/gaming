@@ -34,11 +34,12 @@ static func apply_to(vehicle: MeshInstance3D, finishes: Dictionary[Material, Sta
 
 static func _vehicle_finish(original: StandardMaterial3D) -> StandardMaterial3D:
 	var swatch := original.resource_name.get_slice(" • ", 1).get_slice(".", 0)
-	if not SWATCHES.has(swatch):
+	var paint := Color.from_string(swatch, Color.TRANSPARENT)
+	if not SWATCHES.has(swatch) and paint == Color.TRANSPARENT:
 		return original
 	var finish := original.duplicate() as StandardMaterial3D
 	finish.albedo_texture = null
-	finish.albedo_color = SWATCHES[swatch]
+	finish.albedo_color = SWATCHES.get(swatch, paint)
 	finish.normal_scale = 0.18
 	finish.roughness = 0.43
 	match swatch:

@@ -11,10 +11,10 @@ static func build(map) -> void:
 	var reach := 4.6 if map.after_dark else 3.4
 
 	# Original-inspired bronze downlight over the front door, tucked beneath lintel.
-	map.box("Bennett bronze porch downlight canopy", Vector3(-2.0, 3.02, -7.02), Vector3(0.42, 0.1, 0.28), bronze, false)
-	map.box("Bennett bronze porch downlight rim", Vector3(-2.0, 2.95, -7.02), Vector3(0.3, 0.045, 0.2), brass, false)
-	map.box("Bennett porch downlight lens", Vector3(-2.0, 2.915, -7.02), Vector3(0.19, 0.025, 0.12), glass, false)
-	map.practical("Bennett porch downlight", Vector3(-2.0, 2.82, -7.05), warm, energy, reach + 0.8)
+	map.box("Bennett bronze porch downlight canopy", Vector3(-2.0, 2.60, -6.22), Vector3(0.42, 0.1, 0.28), bronze, false)
+	map.box("Bennett bronze porch downlight rim", Vector3(-2.0, 2.53, -6.22), Vector3(0.3, 0.045, 0.2), brass, false)
+	map.box("Bennett porch downlight lens", Vector3(-2.0, 2.495, -6.22), Vector3(0.19, 0.025, 0.12), glass, false)
+	map.practical("Bennett porch downlight", Vector3(-2.0, 2.38, -6.22), warm, energy, reach + 0.8)
 
 	# Shallow ceiling fixtures sit just below the room ceilings/slab undersides.
 	map.box("Bennett hall ceiling lamp", Vector3(-2.2, 2.83, -10.1), Vector3(0.34, 0.08, 0.34), brass, false)

@@ -3,6 +3,7 @@ extends RefCounted
 const Domestic := preload("res://scripts/maplewood/domestic_fixtures.gd")
 const Furniture := preload("res://scripts/college/furniture_models.gd")
 const Casework := preload("res://scripts/college/casework.gd")
+const Details := preload("res://scripts/maplewood/interior_details.gd")
 const RIVER_PRINT := preload("res://assets/college/wall_art/river_etching.png")
 
 static func build(map, street_coupe: MeshInstance3D) -> void:
@@ -25,6 +26,34 @@ static func build(map, street_coupe: MeshInstance3D) -> void:
 	map.box("Bennett mallet head", Vector3(10.15, 2.19, -12.88), Vector3(0.1, 0.12, 0.34), dark_wood, false)
 	map.box("Bennett screwdriver", Vector3(10.16, 1.83, -12.46), Vector3(0.06, 0.4, 0.07), red, false)
 	map.box("Bennett pegboard tin", Vector3(10.14, 1.53, -11.97), Vector3(0.16, 0.28, 0.43), Color("#8c8c7c"), false)
+	# Hand-me-down garage hobby: a bike half-dismantled for a weekend repair.
+	Details.torus(map, "Bennett bicycle front wheel", Vector3(10.02, 1.03, -11.18), 0.43, 0.39, metal,
+		Vector3(0.0, 0.0, PI * 0.5))
+	Details.torus(map, "Bennett bicycle rear wheel", Vector3(10.02, 1.03, -10.14), 0.43, 0.39, metal,
+		Vector3(0.0, 0.0, PI * 0.5))
+	Details.wheel_spokes(map, "Bennett bicycle front spokes", Vector3(10.02, 1.03, -11.18), 0.39, Color("#aab0a8"))
+	Details.wheel_spokes(map, "Bennett bicycle rear spokes", Vector3(10.02, 1.03, -10.14), 0.39, Color("#aab0a8"))
+	# Two padded wall hooks carry the rims; the wheel centres sit just clear of the east wall.
+	for z: float in [-11.18, -10.14]:
+		map.box("Bennett bicycle wall hook stem", Vector3(10.18, 1.43, z), Vector3(0.34, 0.07, 0.07), metal, false, &"painted_metal")
+		map.box("Bennett bicycle wall hook lip", Vector3(10.00, 1.48, z), Vector3(0.08, 0.13, 0.07), Color("#6f7773"), false, &"painted_metal")
+	var crank := Vector3(9.99, 0.98, -10.55)
+	var saddle := Vector3(9.99, 1.49, -10.34)
+	var crown := Vector3(9.99, 1.39, -11.04)
+	var rear := Vector3(9.99, 1.03, -10.14)
+	Details.tube(map, rear, saddle, red)
+	Details.tube(map, rear, crank, red)
+	Details.tube(map, crank, saddle, red)
+	Details.tube(map, crank, crown, red)
+	Details.tube(map, saddle, crown, red)
+	Details.tube(map, crown, Vector3(9.99, 1.03, -11.18), red)
+	Details.tube(map, crown, Vector3(9.99, 1.54, -11.14), metal)
+	map.box("Bennett bicycle handlebar", Vector3(10.00, 1.54, -11.14), Vector3(0.46, 0.055, 0.055), metal, false, &"painted_metal")
+	map.box("Bennett bicycle saddle", Vector3(10.00, 1.51, -10.29), Vector3(0.30, 0.10, 0.16), dark_wood, false, &"matte_wood")
+	map.box("Bennett folded repair rag", Vector3(9.52, 1.08, -12.08), Vector3(0.32, 0.035, 0.22), Color("#647b78"), false, &"fabric")
+	map.box("Bennett pencilled repair card", Vector3(10.175, 1.53, -13.65), Vector3(0.035, 0.32, 0.48), Color("#eadab2"), false, &"matte_plaster")
+	map.sign_text("BIKE / SAT", Vector3(10.14, 1.53, -13.65) + Vector3.LEFT * 0.025, -PI / 2.0,
+		0.0016, false, &"dark")
 	# Small work lamp and hardware on the bench.
 	map.box("Bennett bench vise base", Vector3(9.18, 1.08, -12.76), Vector3(0.34, 0.12, 0.25), metal, false)
 	map.box("Bennett bench vise jaws", Vector3(9.18, 1.2, -12.76), Vector3(0.28, 0.12, 0.12), metal, false)
@@ -44,6 +73,13 @@ static func build(map, street_coupe: MeshInstance3D) -> void:
 	map.box("Bennett garage paint tin green", Vector3(9.95, 1.65, -19.35), Vector3(0.27, 0.3, 0.28), green, false)
 	map.box("Bennett garage broom shaft", Vector3(10.13, 1.25, -21.0), Vector3(0.09, 1.45, 0.09), timber, false)
 	map.box("Bennett garage broom head", Vector3(10.12, 0.5, -21.0), Vector3(0.2, 0.15, 0.38), Color("#ad9a65"), false)
+	# The shelves are stocked for the coupe and the family, not a showroom display.
+	Details.cylinder(map, "Bennett tin of polishing wax", Vector3(10.07, 1.62, -19.00), 0.15, 0.22, Color("#d0b568"))
+	map.box("Bennett upper garage shelf", Vector3(10.12, 1.85, -19.5), Vector3(0.48, 0.08, 1.4), timber, false, &"matte_wood")
+	map.box("Bennett folded road atlas", Vector3(10.09, 1.92, -19.02), Vector3(0.38, 0.06, 0.30), Color("#7e986e"), false, &"fabric")
+	map.box("Bennett coupe service manual", Vector3(10.09, 2.00, -19.02), Vector3(0.34, 0.10, 0.28), Color("#9b4935"), false, &"fabric")
+	map.box("Bennett garage work stool", Vector3(8.93, 0.34, -12.44), Vector3(0.42, 0.08, 0.40), Color("#7d5d40"), true, &"matte_wood")
+	map.box("Bennett stool legs", Vector3(8.93, 0.18, -12.44), Vector3(0.32, 0.30, 0.32), dark_wood, false, &"matte_wood")
 	# Mudroom essentials sit against the east side, leaving the inner door approach clear.
 	map.box("Bennett mudroom boot mat", Vector3(3.75, 0.02, -22.3), Vector3(1.25, 0.04, 0.85), Color("#55493d"), false)
 	map.box("Bennett mudroom left boot", Vector3(3.5, 0.18, -22.2), Vector3(0.24, 0.32, 0.43), dark_wood, false)
@@ -78,6 +114,8 @@ static func _household_rooms(map) -> void:
 	var cloth := Color("#827954")
 	map.box("Bennett family room woven rug", Vector3(2.28, 0.025, -10.1), Vector3(3.4, 0.022, 2.85),
 		Color("#a08b69"), false, &"carpet")
+	map.box("Bennett rug sun-faded center", Vector3(2.3, 0.038, -10.08), Vector3(1.86, 0.009, 1.2),
+		Color("#b19d7a"), false, &"carpet")
 	Furniture.lounge(map, "Bennett family settee", Vector3(2.3, 0.41, -11.25), Vector3(2.38, 0.80, 0.87),
 		3, cloth, oak, PI)
 	Casework.table(map, "Bennett low tea table", Vector3(2.3, 0.01, -9.90), Vector3(1.38, 0.43, 0.62), oak, oak)
@@ -92,6 +130,9 @@ static func _household_rooms(map) -> void:
 	Domestic.framed_print(map, "Bennett framed river print", Vector3(0.0, 1.65, -9.15), PI * 0.5,
 		Vector2(0.65, 0.47), RIVER_PRINT)
 	Domestic.lamp(map, "Bennett reading floor lamp", Vector3(3.96, 0.01, -11.3), Color("#dbcea0"), 1.46)
+	Domestic.framed_print(map, "Bennett school keepsake", Vector3(5.145, 1.48, -9.92), -PI * 0.5,
+		Vector2(0.58, 0.43), preload("res://assets/college/wall_art/elm_residence.png"))
+	map.box("Bennett school ribbon", Vector3(4.65, 0.888, -8.65), Vector3(0.14, 0.035, 0.18), Color("#a34b3d"), false, &"fabric")
 
 	map.box("Bennett kitchen linoleum", Vector3(0.72, 0.018, -22.34), Vector3(3.88, 0.012, 2.31),
 		Color("#aca17d"), false, &"linoleum")

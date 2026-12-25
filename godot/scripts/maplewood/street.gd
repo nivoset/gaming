@@ -2,22 +2,36 @@ extends RefCounted
 
 const ORIGINAL_STREET := preload("res://assets/maplewood/review80_street.glb")
 const VehicleFinish := preload("res://scripts/maplewood/vehicle_finish.gd")
+const Surfaces := preload("res://scripts/maplewood/street_surfaces.gd")
+const CurbDetails := preload("res://scripts/maplewood/curb_details.gd")
 const GRAVEL := Color("#b2a38b")
 const HEDGE := Color("#5d763b")
 const WOOD := Color("#d9cbac")
 
 
-static func build(map) -> MeshInstance3D:
+static func build(map, surfaces: Surfaces) -> MeshInstance3D:
 	var street := ORIGINAL_STREET.instantiate() as Node3D
 	street.name = "Maplewood Review 80 street"
 	map.add_child(street)
 	var vehicle_materials: Dictionary[Material, StandardMaterial3D] = {}
 	for item: Node in street.find_children("*", "MeshInstance3D", true, false):
 		var mesh := item as MeshInstance3D
-		if item.name in [&"Coupe", &"GoldCar", &"Patrol"]:
+		if item.name == &"Street details":
+			_trim_street_mesh(mesh, false)
+		if item.name == &"Arthur Market" and map.after_dark:
+			_trim_street_mesh(mesh, true)
+		if map.after_dark and item.name.begins_with("Enamel ") and "c" in item.name:
+			mesh.hide()
+		if item.name.begins_with("Enamel ARTHUR"):
+			# Move the enamel lettering onto a real fascia clear of the gable vent.
+			mesh.position += Vector3(0, -0.12, 0.54)
+		surfaces.imported(mesh, map.after_dark)
+		if item.name in [&"Coupe", &"GoldCar", &"Patrol", &"Cherry", &"Spruce", &"Honey"]:
 			VehicleFinish.apply_to(mesh, vehicle_materials)
 		if item.name == &"Crescent":
 			_add_tree_collision(mesh)
+		elif item.name == &"Arthur Market":
+			_market_collision(mesh)
 		elif not item.name.begins_with("Enamel"):
 			mesh.create_trimesh_collision()
 	# Shared flat walkable grade. The imported Crescent includes a distant backdrop.
@@ -60,10 +74,12 @@ static func build(map) -> MeshInstance3D:
 	_address(map, "03", Vector3(22.56, 1.65, -10.89), 1.0, Color("#4d4337"), &"engraved")
 	_address(map, "05", Vector3(3.12, 1.65, 7.64), -1.0, Color("#e2d5b5"), &"dark")
 	_market_state(map)
-	for x in [-41.0, -18.0, 11.0, 34.0]:
-		if map.after_dark:
-			map.practical("Street lamp pool", Vector3(x, 4.1, -5.0), Color("#ffd492"), 1.35, 9.5)
-			map.practical("Street lamp pool", Vector3(x + 3, 4.1, 5.0), Color("#ffd492"), 1.25, 9.0)
+	CurbDetails.build(map)
+	if map.after_dark:
+		# Centers of the eight glass globes in the imported Crescent mesh.
+		for x in [-36.0, -12.0, 12.0, 36.0]:
+			for z in [-6.0, 6.0]:
+				map.practical("Street lamp pool", Vector3(x, 4.87, z), Color("#ffd492"), 2.3, 10.8)
 	return street.get_node("Coupe") as MeshInstance3D
 
 
@@ -125,6 +141,12 @@ static func _address(map, number: String, wall: Vector3, outward: float, enamel:
 
 
 static func _market_state(map) -> void:
+	map.box("Shop sign surround", Vector3(-42, 3.83, -14.25), Vector3(6.51, 0.76, 0.30), Color("#d5b686"), false)
+	map.box("Market painted nameboard", Vector3(-42, 3.83, -14.08), Vector3(6.38, 0.63, 0.052), Color("#265447"), false)
+	if map.after_dark:
+		for x in [-45.5, -38.5]:
+			map.box("Market bin cover", Vector3(x, 0.87, -12.83), Vector3(4.85, 0.10, 1.19), Color("#60533d"), false)
+			map.box("Market canvas apron", Vector3(x, 0.56, -12.17), Vector3(4.85, 0.66, 0.05), Color("#756650"), false)
 	var board := Vector3(-44.5, 0.89, -6.25)
 	var stain := Color("#604836")
 	for side: float in [-1.0, 1.0]:
@@ -144,3 +166,52 @@ static func _market_state(map) -> void:
 	if not map.after_dark:
 		for x in [-46.75, -46.15, -45.55]:
 			map.box("Market delivery crate", Vector3(x, 0.21, -6.7), Vector3(0.50, 0.42, 0.42), Color("#a0784d"))
+
+
+# Trim only this instance before creating the collider. Old side windows at
+# x=13.5 and -7.5 belonged to the Review 80 shells. The market's mixed
+# enamel surfaces contain the price cards and the ends of the rolled papers.
+static func _trim_street_mesh(source: MeshInstance3D, closing: bool) -> void:
+	var kept := ArrayMesh.new()
+	for i in source.mesh.get_surface_count():
+		var material := source.mesh.surface_get_material(i)
+		if closing and material.resource_name.get_slice(" • ", 1) in ["d74b31", "f4ad30", "89ad44", "b8322a", "fff0d3", "b44330", "c4aa83"]:
+			continue
+		var arrays := source.mesh.surface_get_arrays(i)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		var remaining := PackedInt32Array()
+		for j in range(0, indices.size(), 3):
+			var v := (vertices[indices[j]] + vertices[indices[j + 1]] + vertices[indices[j + 2]]) / 3.0
+			if closing:
+				var papers := v.z > -10.46 and v.z < -9.51 and v.y > 1.07 and v.y < 1.71
+				var price_card := v.z > -12.235 and v.z < -12.15 and v.y > 0.38 and v.y < 0.92
+				if papers or price_card:
+					continue
+			elif (absf(v.x - 13.5) < 0.14 and v.z < -15.8) or (absf(v.x + 7.5) < 0.14 and v.z > 15.8):
+				continue
+			remaining.append_array(indices.slice(j, j + 3))
+		if remaining.is_empty():
+			continue
+		arrays[Mesh.ARRAY_INDEX] = remaining
+		kept.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		kept.surface_set_material(kept.get_surface_count() - 1, source.mesh.surface_get_material(i))
+	source.mesh = kept
+
+
+# The GLB includes grout strips only a few millimetres high. Their triangle
+# edges snagged the shopper's capsule. Use the existing shared grade under
+# the forecourt, retaining the counters, newspaper box, glass and awnings.
+static func _market_collision(shop: MeshInstance3D) -> void:
+	var solid := ArrayMesh.new()
+	for i in shop.mesh.get_surface_count():
+		var mat := shop.mesh.surface_get_material(i)
+		if mat.resource_name in ["Enamel • d8b690", "Walnut • b29172"]:
+			continue
+		solid.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, shop.mesh.surface_get_arrays(i))
+	var body := StaticBody3D.new()
+	body.name = "Shop and stalls"
+	var shape := CollisionShape3D.new()
+	shape.shape = solid.create_trimesh_shape()
+	body.add_child(shape)
+	shop.add_child(body)

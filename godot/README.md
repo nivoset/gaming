@@ -5,6 +5,7 @@ Import `project.godot` in Godot 4 and press **F5**. To launch from a terminal in
 ## Play
 
 - **WASD** or **arrow keys** move, **mouse** looks, and **Shift** crouches.
+- In Maplewood and Bellwether, you walk by default. Hold **Space** to run. Footsteps and camera movement follow the distance you cover.
 - **E** interacts, **Q** throws a coin, and **Tab** shows inventory.
 - **Esc** pauses. The pause menu can resume, restart the route, or return to the mission board.
 
@@ -26,13 +27,15 @@ For the pressure tray, bring the matched ballast from the back of the potting ro
 
 Choose **Scout Maplewood Crescent** and select **Morning** or **After dark**. From Arthur's Market, scout the upper floors of Bennett No. 02, Whitmore No. 03, and Viewing House No. 05, then return to the market. The garage bay and public viewing close after dark. Use the sides and rear lanes, and watch for Collins's changed rounds and Margaret at Whitmore's balcony. Restart restores the selected schedule, door positions, and props.
 
+Bennett’s garage extension and bicycle repairs, Whitmore’s older veranda and garden supplies, and the Viewing House’s half-packed bedroom give each property a different history. The market puts out produce and newspapers for the morning schedule and covers its bins for the evening schedule.
+
 The market, neighboring lots, trees, and parked cars come from `Maplewood-Night-80.blend`. The three playable shells and their rooms were built in Godot around the source lot layout. Bennett has a side garage door from the lane, Whitmore has a west garden entrance, and No. 05 has a rear exterior stair to the office. See the [Maplewood house review](docs/maplewood-house-review.md) for the interior layouts and route checks.
 
 ### Bellwether College
 
 Choose **Brief Bellwether College** and start either job at the south bus stop. The residence hall is west of the quad, the auditorium is east, and Academic Hall is north. Leave by the bus stop or the marked service-lane exit.
 
-In **Final Papers**, identify History 204 using the course notice in Academic Hall or the print-room job sheet. Take a packet through the rear service entrance before collection, or use the public stair to reach the upstairs faculty copy. The upstairs copy stays available after the print-room pickup ends.
+In **Final Papers**, identify History 204 using the course notice in Academic Hall or the print-room job sheet. Take a packet through the rear service entrance before collection, or use the public stair to reach the upstairs faculty copy. If you take the long east service road, hold **Space** to reach the print room before collection. The upstairs copy stays available after the print-room pickup ends.
 
 In **Dean for a Day**, pick up the mock diploma and cardboard owl in the residence. Use the auditorium foyer and central aisle or go around to the north loading door. The owl slows movement and requires standing. The backstage prop table lets you set it down and pick it up again. Place both props at the awards podium and leave.
 
@@ -50,7 +53,10 @@ Run the headless check from this folder to verify all four starts, patrol naviga
 godot --headless --path . --fixed-fps 60 --script res://tests/world_collision.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/maplewood_access.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/college_routes.gd
+godot --headless --path . --fixed-fps 60 --script res://tests/neighborhood_patrols.gd
 ```
+
+The patrol check runs both Maplewood schedules and both Bellwether jobs. It checks each guard and visitor for missed stops and overlaps with solid scenery or glass at every physics tick.
 
 ## Project structure
 

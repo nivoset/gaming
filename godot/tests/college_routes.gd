@@ -65,7 +65,10 @@ func _exam_via_offices() -> void:
 
 func _exam_via_print_room() -> void:
 	await _start(College.EXAM)
+	# The long east road needs a run to make the first collection.
+	Input.action_press("run")
 	await _walk_path([Vector3(0, 0, 24), Vector3(37.4, 0, 24), Vector3(37.4, 0, -35), Vector3(8, 0, -35), Vector3(8.2, 0, -29.25)])
+	Input.action_release("run")
 	await _use("print_docket")
 	_check(_mission.college.course_known, "Print-room docket independently identifies the final")
 	await _walk(Vector3(7.65, 0, -28.55))
@@ -409,7 +412,8 @@ func _walk_path(points: Array) -> void:
 func _walk(to: Vector3) -> bool:
 	var actor := _mission.player
 	var start := actor.position
-	var budget := ceili(start.distance_to(to) * 28.0) + 120
+	var pace := LedgerPlayer.WALK_SPEED * (0.67 if actor.carrying_bulky else 1.0)
+	var budget := ceili(start.distance_to(to) * Engine.physics_ticks_per_second / pace) + 120
 	actor.camera.rotation.x = 0.0
 	Input.action_press("move_forward")
 	for frame in range(budget):

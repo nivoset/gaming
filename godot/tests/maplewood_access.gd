@@ -16,6 +16,7 @@ func _run() -> void:
 	await _check_doors(true)
 	await _check_glass_layers()
 	await _check_solid_sight_and_movement()
+	await _check_player_pace()
 	await _check_stairs()
 	await _check_house_approaches(false)
 	await _check_house_approaches(true)
@@ -143,6 +144,44 @@ func _check_solid_sight_and_movement() -> void:
 	guard.position.x = -6.5
 	await physics_frame
 	_check(not guard._has_sight(player), "Opaque exterior beside the clear window blocks NPC sight")
+	map.queue_free()
+	await physics_frame
+
+
+func _check_player_pace() -> void:
+	var map := await _new_map(false)
+	var player := Player.new()
+	player.walking_pace = true
+	player.position = Maplewood.START
+	map.add_child(player)
+	player.collision_mask |= Maplewood.GLASS
+	var steps: Array[Vector3] = []
+	player.footstep.connect(func(at: Vector3, _quiet: bool) -> void: steps.append(at))
+	await physics_frame
+	Input.action_press("move_forward")
+	for frame in range(60):
+		await physics_frame
+	_check(is_equal_approx(-player.velocity.z, Player.WALK_SPEED) and steps.size() == 2,
+		"Walking from Arthur's Market emits steps by distance after accelerating")
+	Input.action_press("run")
+	for frame in range(24):
+		await physics_frame
+	_check(is_equal_approx(-player.velocity.z, Player.RUN_SPEED), "Holding run reaches full speed")
+	Input.action_press("crouch")
+	for frame in range(24):
+		await physics_frame
+	_check(player.crouched and is_equal_approx(-player.velocity.z, Player.CROUCH_SPEED),
+		"Crouching overrides running")
+	Input.action_release("crouch")
+	Input.action_release("run")
+	player.position = Vector3(-6.5, 0.01, -6.0)
+	for frame in range(45):
+		await physics_frame
+	var at_wall := steps.size()
+	for frame in range(60):
+		await physics_frame
+	Input.action_release("move_forward")
+	_check(player.is_on_wall() and steps.size() == at_wall, "Pushing against Bennett's wall makes no footsteps")
 	map.queue_free()
 	await physics_frame
 

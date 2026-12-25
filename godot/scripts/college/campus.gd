@@ -57,6 +57,28 @@ static func build(map) -> void:
 	for x: float in [-2.42, 2.42]:
 		map.box("Gate wayfinding brass hanger", Vector3(x, 2.435, 21.035), Vector3(0.045, 0.045, 0.16), BRASS, false, &"painted_metal")
 	map.sign_text("←  RESIDENCE     ACADEMIC HALL  ↑     AUDITORIUM  →", Vector3(0, 2.25, 21.116), 0.0, 0.0035, false, &"cream")
+	# An enamel plan stands beside the gate.
+	map.box("Gate campus map left leg", Vector3(-6.01, 0.76, 19.55), Vector3(0.12, 1.52, 0.13), Color("#62645d"), true, &"painted_metal")
+	map.box("Gate campus map right leg", Vector3(-4.89, 0.76, 19.55), Vector3(0.12, 1.52, 0.13), Color("#62645d"), true, &"painted_metal")
+	map.box("Gate campus map cabinet", Vector3(-5.45, 1.58, 19.55), Vector3(1.28, 1.72, 0.16), Color("#55493c"), true, &"oak")
+	map.box("Gate campus map enamel", Vector3(-5.45, 1.58, 19.645), Vector3(1.12, 1.48, 0.025), Color("#d5c9a9"), false, &"painted_metal")
+	map.box("Map green campus field", Vector3(-5.45, 1.48, 19.665), Vector3(0.80, 0.78, 0.012), Color("#9b9c7a"), false)
+	# The red square marks the south gate at the foot of the main walk.
+	map.box("Map center walk", Vector3(-5.45, 1.48, 19.676), Vector3(0.12, 0.72, 0.01), Color("#e0d6bd"), false)
+	map.box("Map cross walk", Vector3(-5.45, 1.42, 19.677), Vector3(0.68, 0.10, 0.01), Color("#e0d6bd"), false)
+	map.box("Map academic hall mark", Vector3(-5.45, 1.75, 19.678), Vector3(0.24, 0.18, 0.01), Color("#965b43"), false)
+	map.box("Map residence", Vector3(-5.73, 1.46, 19.68), Vector3(0.15, 0.28, 0.01), Color("#506351"), false)
+	map.box("Map auditorium", Vector3(-5.17, 1.46, 19.68), Vector3(0.17, 0.30, 0.01), Color("#88603e"), false)
+	map.box("Map south gate marker", Vector3(-5.45, 1.145, 19.69), Vector3(0.08, 0.08, 0.01), Color("#983525"), false)
+	map.sign_text("NORTH", Vector3(-5.45, 1.96, 19.68), 0.0, 0.0016, false, &"dark")
+	map.sign_text("YOU ARE HERE", Vector3(-5.45, 0.99, 19.68), 0.0, 0.0016, false, &"dark")
+	map.sign_text("CAMPUS MAP", Vector3(-5.45, 2.12, 19.68), 0.0, 0.0026, false, &"dark")
+	# A freestanding maintenance notice sits beyond the road edge, with two steel legs.
+	map.box("Grounds notice left leg", Vector3(41.26, 0.78, -22.6), Vector3(0.09, 1.56, 0.10), Color("#62645d"), true, &"painted_metal")
+	map.box("Grounds notice right leg", Vector3(41.26, 0.78, -20.55), Vector3(0.09, 1.56, 0.10), Color("#62645d"), true, &"painted_metal")
+	map.box("Grounds service notice board", Vector3(41.26, 1.52, -21.58), Vector3(0.16, 1.20, 2.28), TRIM, true, &"oak")
+	map.box("Grounds service notice field", Vector3(41.16, 1.52, -21.58), Vector3(0.025, 0.98, 2.04), Color("#d5c9a9"), false)
+	map.sign_text("GROUNDS\nROAD CLEAR", Vector3(41.14, 1.52, -21.58), -PI / 2.0, 0.0028, false, &"dark")
 	_bus_stop(map)
 	TownBlocks.build(map)
 	for boundary in [
@@ -130,7 +152,10 @@ static func _path(map, label: String, at: Vector3, size: Vector3, finish: Color)
 	for column in range(columns):
 		for row in range(rows):
 			var offset := Vector3((column + 0.5) * tile.x - size.x * 0.5, 0, (row + 0.5) * tile.z - size.z * 0.5)
-			map.box(label, at + offset, tile, finish, false)
+			# Adjacent pours age differently. The tiled lights still affect individual panels.
+			var age := 0.036 * (1.0 + sin(column * 17.5 + row * 29.1 + at.z))
+			var material := &"" if finish == GRASS else &"concrete"
+			map.box(label, at + offset, tile, finish.darkened(age), false, material)
 
 
 static func _bus_stop(map) -> void:

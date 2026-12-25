@@ -76,7 +76,8 @@ func show_hud(mission: Mission) -> void:
 	_prompt = _add_label(footer, "", 17, PAPER)
 	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_prompt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var controls := _add_label(footer, "WASD Move   Shift Crouch   Q Coin   Tab Inventory   Esc Pause", 13, MUTED, _mono)
+	var movement := "WASD Walk   Space Run" if mission.player.walking_pace else "WASD Move"
+	var controls := _add_label(footer, movement + "   Shift Crouch   Q Coin   Tab Inventory   Esc Pause", 13, MUTED, _mono)
 	controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	update_hud(mission)
 

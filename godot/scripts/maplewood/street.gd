@@ -1,17 +1,21 @@
 extends RefCounted
 
 const ORIGINAL_STREET := preload("res://assets/maplewood/review80_street.glb")
+const VehicleFinish := preload("res://scripts/maplewood/vehicle_finish.gd")
 const GRAVEL := Color("#b2a38b")
 const HEDGE := Color("#5d763b")
 const WOOD := Color("#d9cbac")
 
 
-static func build(map) -> void:
+static func build(map) -> MeshInstance3D:
 	var street := ORIGINAL_STREET.instantiate() as Node3D
 	street.name = "Maplewood Review 80 street"
 	map.add_child(street)
+	var vehicle_materials: Dictionary[Material, StandardMaterial3D] = {}
 	for item: Node in street.find_children("*", "MeshInstance3D", true, false):
 		var mesh := item as MeshInstance3D
+		if item.name in [&"Coupe", &"GoldCar", &"Patrol"]:
+			VehicleFinish.apply_to(mesh, vehicle_materials)
 		if item.name == &"Crescent":
 			_add_tree_collision(mesh)
 		elif not item.name.begins_with("Enamel"):
@@ -32,6 +36,10 @@ static func build(map) -> void:
 	_lane(map, "North rear lane", Vector3(0, 0.016, -26), 92.0)
 	_lane(map, "South rear lane", Vector3(4, 0.016, 26), 92.0)
 	_path(map, "Bennett rear path", Vector3(-2, 0.022, -25.0), Vector3(1.7, 0.018, 3.0))
+	_path(map, "Bennett side door pad", Vector3(11.41, 0.022, -21.85), Vector3(1.65, 0.018, 1.30))
+	_path(map, "Bennett side lane path", Vector3(12.16, 0.022, -23.43), Vector3(1.18, 0.018, 3.4))
+	_path(map, "Whitmore west garden walk", Vector3(16.55, 0.022, -11.35), Vector3(1.18, 0.018, 10.88))
+	_path(map, "Whitmore west threshold", Vector3(17.23, 0.022, -16.31), Vector3(1.42, 0.018, 1.25))
 	_path(map, "Whitmore side path", Vector3(28.45, 0.022, -16.4), Vector3(1.8, 0.018, 19.0))
 	_path(map, "Whitmore rear garden path", Vector3(24, 0.022, -23.5), Vector3(1.65, 0.018, 7.0))
 	_path(map, "Viewing house side path", Vector3(7.2, 0.022, 16.15), Vector3(1.5, 0.018, 20.2))
@@ -40,7 +48,8 @@ static func build(map) -> void:
 	_path(map, "Whitmore approach", Vector3(21.55, 0.022, -7.7), Vector3(1.8, 0.018, 6.6))
 
 	_hedge(map, Vector3(-8.7, 0.53, -11.1), Vector3(0.56, 1.06, 6.3))
-	_hedge(map, Vector3(11.25, 0.52, -19.8), Vector3(0.55, 1.04, 8.5))
+	_hedge(map, Vector3(11.25, 0.52, -23.35), Vector3(0.55, 1.04, 1.4))
+	_hedge(map, Vector3(11.25, 0.52, -18.30), Vector3(0.55, 1.04, 5.5))
 	_hedge(map, Vector3(30.5, 0.57, -16.9), Vector3(0.64, 1.14, 10.4))
 	_hedge(map, Vector3(-9.25, 0.53, 16.7), Vector3(0.60, 1.06, 8.1))
 	_fence(map, Vector3(-7.0, 0, -24.25), 5.7)
@@ -55,6 +64,7 @@ static func build(map) -> void:
 		if map.after_dark:
 			map.practical("Street lamp pool", Vector3(x, 4.1, -5.0), Color("#ffd492"), 1.35, 9.5)
 			map.practical("Street lamp pool", Vector3(x + 3, 4.1, 5.0), Color("#ffd492"), 1.25, 9.0)
+	return street.get_node("Coupe") as MeshInstance3D
 
 
 static func _add_tree_collision(street: MeshInstance3D) -> void:

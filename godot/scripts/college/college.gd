@@ -102,10 +102,10 @@ func door(label: String, center: Vector3, size: Vector3, morning_open: bool, dar
 
 
 func facade(label: String, center: Vector3, size: Vector3, color: Color, doors: Array,
-		casements: Dictionary, outside: Vector3) -> void:
+		casements: Dictionary, outside: Vector3, interior_finish: StringName = &"") -> void:
 	var front_facing := absf(outside.z) > 0.5
 	var plaster := Color("#c9bda6").lerp(color, 0.17)
-	for section in wall(label, center, size, plaster, doors + casements.keys()):
+	for section in wall(label, center, size, plaster, doors + casements.keys(), 0, interior_finish):
 		var bounds := (section.get_child(0).shape as BoxShape3D).size
 		var width := bounds.x if front_facing else bounds.z
 		var depth := bounds.z if front_facing else bounds.x

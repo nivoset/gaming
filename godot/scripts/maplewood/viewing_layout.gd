@@ -42,12 +42,46 @@ static func build(map) -> void:
 		[Rect2(-6.3, 4.17, 1.5, 1.4), Rect2(-0.12, 4.17, 1.5, 1.4), Rect2(3.2, 4.17, 1.5, 1.4)], -1)
 	for x in [-5.55, 0.63, 3.95]:
 		map.window("Viewing upper street window", Vector3(x, 4.87, 7.8), Vector3(1.5, 1.4, 0.16))
-	map.wall("Upper rear exterior wall", Vector3(-1.45, 4.75, 21.4), Vector3(14.3, 3.1, 0.32), wall, [])
+	map.wall("Upper rear exterior wall", Vector3(-1.45, 4.75, 21.4), Vector3(14.3, 3.1, 0.32), wall,
+		[Rect2(-7.12, 3.2, 1.16, 2.10)], 1)
+	map.door("viewing_upper_service", Vector3(-6.54, 4.25, 21.4), Vector3(1.16, 2.1, 0.18), false, false)
 	map.wall("Upper west room partition", Vector3(-3.0, 4.75, 14.6), Vector3(0.24, 3.1, 13.6), wall, [Rect2(10.6, 3.2, 1.0, 2.0)])
 	map.wall("Upper east domestic partition", Vector3(3.0, 4.75, 14.6), Vector3(0.24, 3.1, 13.6), wall, [Rect2(10.6, 3.2, 1.0, 2.1)])
 	map.wall("Upper bath partition", Vector3(4.35, 4.75, 17.3), Vector3(2.7, 3.1, 0.24), wall, [Rect2(4.06, 3.2, 0.95, 2.1)])
 	map.door("viewing_office", Vector3(-3.0, 4.2, 11.1), Vector3(0.18, 2.0, 1.0), true, true)
 	map.door("viewing_bedroom", Vector3(3.0, 4.25, 11.1), Vector3(0.18, 2.1, 1.0), true, true)
+	map.door("viewing_bath", Vector3(4.535, 4.25, 17.3), Vector3(0.95, 2.1, 0.16), false, false)
 	var roof := Color("#52685a")
 	map.box("Viewing house cap", Vector3(-1.45, 6.36, 14.6), Vector3(14.65, 0.22, 13.95), roof)
 	map.gable("Viewing upper roof", Vector3(-1.45, 6.46, 14.6), 14.65, 13.95, 2.25, roof)
+	_service_stair(map)
+
+
+static func _service_stair(map) -> void:
+	var concrete := Color("#89877a")
+	var iron := Color("#434c44")
+	var lower := Vector3(0.10, 0.015, 22.60)
+	var upper := Vector3(-5.88, 3.20, 22.60)
+	map.box("Upper office service landing", Vector3(-6.66, 3.09, 22.36), Vector3(1.58, 0.22, 1.81), concrete)
+	map.box("Upper office landing rear rail", Vector3(-6.66, 3.67, 23.23), Vector3(1.58, 0.94, 0.07), iron)
+	map.box("Upper office landing west rail", Vector3(-7.42, 3.67, 22.36), Vector3(0.07, 0.94, 1.81), iron)
+	for x: float in [-7.26, -6.04]:
+		map.box("Office landing support", Vector3(x, 1.51, 22.92), Vector3(0.12, 3.02, 0.12), iron)
+	map.stair("Rear office stair", lower, upper, 1.26, concrete, &"concrete")
+	var rise := upper.y - lower.y
+	var run := lower.x - upper.x
+	var slope := atan2(-rise, run)
+	var length := Vector2(run, rise).length()
+	for side: float in [-1.0, 1.0]:
+		var edge := Vector3(0.0, 0.0, side * 0.63)
+		var center := (lower + upper) * 0.5 + edge
+		var rail: StaticBody3D = map.box("Office stair handrail", center + Vector3.UP * 0.90,
+			Vector3(length, 0.075, 0.060), iron)
+		rail.rotation.z = slope
+		var stringer: StaticBody3D = map.box("Office stair stringer", center - Vector3.UP * 0.105,
+			Vector3(length, 0.235, 0.080), iron)
+		stringer.rotation.z = slope
+		for peg in range(12):
+			var at := lower.lerp(upper, float(peg) / 11.0) + edge
+			map.box("Office stair baluster", at + Vector3.UP * 0.46, Vector3(0.055, 0.92, 0.055), iron)
+	map.box("Rear office stair foot pad", Vector3(0.10, 0.008, 23.72), Vector3(1.25, 0.016, 1.38), concrete, false)

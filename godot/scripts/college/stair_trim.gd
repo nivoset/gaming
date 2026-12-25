@@ -30,7 +30,7 @@ static func residence_store(map, color: Color) -> void:
 	_store_side(map, "Residence stair store door header", right, opening_start, opening_end, door_height, color)
 	_store_side(map, "Residence stair store east return", right, opening_end, last, 0.0, color)
 	map.box("Residence stair store rear wall", Vector3(-27.0, 1.46, last), Vector3(1.26, 2.92, 0.13),
-		color, true, &"plaster")
+		color, true, &"matte_plaster")
 	map.door("dorm_under_stair_store", Vector3(right, door_height * 0.5, (opening_start + opening_end) * 0.5),
 		Vector3(0.115, door_height, opening_end - opening_start), false, false)
 	map.box("Linen cupboard brass plate", Vector3(right + 0.074, 1.69, 4.64),
@@ -73,7 +73,7 @@ static func _store_side(map, label: String, x: float, start: float, end: float, 
 	body.add_child(collider)
 	var panel := MeshInstance3D.new()
 	panel.mesh = surface.commit()
-	panel.material_override = map.finish_material(&"plaster", color)
+	panel.material_override = map.finish_material(&"matte_plaster", color)
 	body.add_child(panel)
 	map.add_child(body, true)
 

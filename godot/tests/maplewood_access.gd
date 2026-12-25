@@ -17,6 +17,8 @@ func _run() -> void:
 	await _check_glass_layers()
 	await _check_solid_sight_and_movement()
 	await _check_stairs()
+	await _check_house_approaches(false)
+	await _check_house_approaches(true)
 	quit(0 if _failures == 0 else 1)
 
 
@@ -34,11 +36,14 @@ func _check_doors(after_dark: bool) -> void:
 	var map := await _new_map(after_dark)
 	var expected := {
 		"bennett_garage_bay": [true, false],
+		"bennett_garage_side": [false, false],
 		"bennett_rear": [true, true],
 		"whitmore_balcony": [true, true],
+		"whitmore_garden": [false, false],
 		"viewing_front": [true, false],
 		"viewing_rear_kitchen": [true, true],
 		"viewing_side_service": [false, true],
+		"viewing_upper_service": [false, false],
 	}
 	for label: String in expected:
 		if not map.doors.has(label):
@@ -140,6 +145,76 @@ func _check_solid_sight_and_movement() -> void:
 	_check(not guard._has_sight(player), "Opaque exterior beside the clear window blocks NPC sight")
 	map.queue_free()
 	await physics_frame
+
+
+func _check_house_approaches(after_dark: bool) -> void:
+	var map := await _new_map(after_dark)
+	var player := Player.new()
+	map.add_child(player)
+	player.set_physics_process(false)
+	player.collision_mask |= Maplewood.GLASS
+	var state := "after dark" if after_dark else "in the morning"
+	player.position = Vector3(12.16, 0.04, -24.8)
+	var approach := await _walk_route(player, [Vector3(12.16, 0.02, -21.85), Vector3(11.22, 0.02, -21.85)])
+	_check(approach and _open_from_player(map, player, "bennett_garage_side"),
+		"Bennett’s lane path leads to an operable garage side door %s" % state)
+	_check(await _walk_route(player, [Vector3(9.72, 0.02, -21.85), Vector3(8.10, 0.02, -21.85),
+		Vector3(8.1, 0.02, -20.1), Vector3(4.62, 0.02, -20.1), Vector3(-2.42, 0.02, -20.1),
+		Vector3(-2.42, 0.02, -12.48), Vector3(-5.0, 0.02, -12.48), Vector3(-5.0, 3.2, -20.60)]),
+		"Bennett’s side door, garage aisle and mudroom connect to the west stair %s" % state)
+
+	player.position = Vector3(16.55, 0.04, -10.5)
+	player.velocity = Vector3.ZERO
+	approach = await _walk_route(player, [Vector3(16.55, 0.02, -16.31), Vector3(17.22, 0.02, -16.31)])
+	_check(approach and _open_from_player(map, player, "whitmore_garden"),
+		"Whitmore’s west walk reaches the garden door %s" % state)
+	_check(await _walk_route(player, [Vector3(19.05, 0.02, -16.31), Vector3(24.45, 0.02, -16.31),
+		Vector3(24.45, 0.02, -12.5), Vector3(25.9, 0.02, -12.5), Vector3(25.9, 3.2, -17.7)]),
+		"Whitmore’s garden door connects through the sitting room to the east stair %s" % state)
+
+	player.position = Vector3(0.82, 0.04, 25.5)
+	player.velocity = Vector3.ZERO
+	approach = await _walk_route(player, [Vector3(0.82, 0.02, 22.60), Vector3(-6.54, 3.20, 22.60)])
+	_check(approach and map.visit_upper_floor(player.position).is_empty(),
+		"Viewing House rear stair is walkable and the landing stays outside the survey %s" % state)
+	_check(_open_from_player(map, player, "viewing_upper_service"),
+		"Viewing House has an operable office door from the rear landing %s" % state)
+	var inside := await _walk_route(player, [Vector3(-6.54, 3.2, 20.72)])
+	_check(inside and map.visit_upper_floor(player.position) == "Viewing House No. 05",
+		"Viewing House survey registers after crossing the office threshold %s" % state)
+	_check(await _walk_route(player, [Vector3(-6.54, 3.2, 22.60), Vector3(0.82, 0.02, 22.60),
+		Vector3(0.82, 0.02, 25.5)]), "Viewing House service stair also works as an exit %s" % state)
+	map.queue_free()
+	await physics_frame
+
+
+func _open_from_player(map: Maplewood, player: Player, id: String) -> bool:
+	var door: StaticBody3D = map.doors[id]
+	player.camera.look_at(door.global_position)
+	if map.door_target(player) != door:
+		return false
+	map.operate(door)
+	return door.collision_layer == 0
+
+
+func _walk_route(player: Player, targets: Array[Vector3]) -> bool:
+	for target: Vector3 in targets:
+		var arrived := false
+		for frame in range(1 + ceili(player.position.distance_to(target) * 35.0) + 65):
+			var gap := target - player.position
+			if Vector2(gap.x, gap.z).length() < 0.09 and absf(gap.y) < 0.27:
+				arrived = true
+				break
+			var walk := Vector3(gap.x, 0.0, gap.z).limit_length(0.08) * 48.0
+			player.velocity.x = walk.x
+			player.velocity.z = walk.z
+			player.velocity.y = -1.5 if player.is_on_floor() else player.velocity.y - 20.0 / 60.0
+			player.move_and_slide()
+			await physics_frame
+		if not arrived:
+			print("Route stopped at ", player.position, " approaching ", target)
+			return false
+	return true
 
 
 func _check(passes: bool, description: String) -> void:

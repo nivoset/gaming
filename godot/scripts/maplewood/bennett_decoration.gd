@@ -1,6 +1,11 @@
 extends RefCounted
 
-static func build(map) -> void:
+const Domestic := preload("res://scripts/maplewood/domestic_fixtures.gd")
+const Furniture := preload("res://scripts/college/furniture_models.gd")
+const Casework := preload("res://scripts/college/casework.gd")
+const RIVER_PRINT := preload("res://assets/college/wall_art/river_etching.png")
+
+static func build(map, street_coupe: MeshInstance3D) -> void:
 	var timber := Color("#684b36")
 	var dark_wood := Color("#43352c")
 	var metal := Color("#555b5a")
@@ -10,36 +15,27 @@ static func build(map) -> void:
 	var green := Color("#66745a")
 	var cloth := Color("#c5b49a")
 	# Garage work area is kept along the east wall; the middle lane at x=7.8 stays open.
-	map.box("Bennett garage workbench frame", Vector3(9.65, 0.48, -16.0), Vector3(1.25, 0.9, 0.55), timber, true)
-	map.box("Bennett garage bench top", Vector3(9.55, 0.98, -16.0), Vector3(1.55, 0.12, 0.85), Color("#876545"), true)
-	map.box("Bennett bench lower shelf", Vector3(9.55, 0.34, -16.0), Vector3(1.35, 0.08, 0.62), dark_wood, false)
-	map.box("Bennett pegboard", Vector3(10.24, 1.92, -16.0), Vector3(0.08, 1.35, 2.25), Color("#a78157"), false)
+	map.box("Bennett garage workbench frame", Vector3(9.65, 0.48, -12.50), Vector3(1.25, 0.9, 0.55), timber, true)
+	map.box("Bennett garage bench top", Vector3(9.55, 0.98, -12.50), Vector3(1.55, 0.12, 0.85), Color("#876545"), true)
+	map.box("Bennett bench lower shelf", Vector3(9.55, 0.34, -12.50), Vector3(1.35, 0.08, 0.62), dark_wood, false)
+	map.box("Bennett pegboard", Vector3(10.24, 1.92, -12.50), Vector3(0.08, 1.35, 2.25), Color("#a78157"), false)
 	# Neat hanging tools, intentionally shallow against the board.
-	map.box("Bennett hanging spanner", Vector3(10.17, 2.18, -16.72), Vector3(0.06, 0.42, 0.09), metal, false)
-	map.box("Bennett hanging mallet handle", Vector3(10.16, 1.92, -16.38), Vector3(0.06, 0.52, 0.08), timber, false)
-	map.box("Bennett mallet head", Vector3(10.15, 2.19, -16.38), Vector3(0.1, 0.12, 0.34), dark_wood, false)
-	map.box("Bennett screwdriver", Vector3(10.16, 1.83, -15.96), Vector3(0.06, 0.4, 0.07), red, false)
-	map.box("Bennett pegboard tin", Vector3(10.14, 1.53, -15.47), Vector3(0.16, 0.28, 0.43), Color("#8c8c7c"), false)
+	map.box("Bennett hanging spanner", Vector3(10.17, 2.18, -13.22), Vector3(0.06, 0.42, 0.09), metal, false)
+	map.box("Bennett hanging mallet handle", Vector3(10.16, 1.92, -12.88), Vector3(0.06, 0.52, 0.08), timber, false)
+	map.box("Bennett mallet head", Vector3(10.15, 2.19, -12.88), Vector3(0.1, 0.12, 0.34), dark_wood, false)
+	map.box("Bennett screwdriver", Vector3(10.16, 1.83, -12.46), Vector3(0.06, 0.4, 0.07), red, false)
+	map.box("Bennett pegboard tin", Vector3(10.14, 1.53, -11.97), Vector3(0.16, 0.28, 0.43), Color("#8c8c7c"), false)
 	# Small work lamp and hardware on the bench.
-	map.box("Bennett bench vise base", Vector3(9.18, 1.08, -16.26), Vector3(0.34, 0.12, 0.25), metal, false)
-	map.box("Bennett bench vise jaws", Vector3(9.18, 1.2, -16.26), Vector3(0.28, 0.12, 0.12), metal, false)
-	map.box("Bennett garage toolbox", Vector3(9.72, 1.2, -15.69), Vector3(0.52, 0.38, 0.42), red, false)
+	map.box("Bennett bench vise base", Vector3(9.18, 1.08, -12.76), Vector3(0.34, 0.12, 0.25), metal, false)
+	map.box("Bennett bench vise jaws", Vector3(9.18, 1.2, -12.76), Vector3(0.28, 0.12, 0.12), metal, false)
+	map.box("Bennett garage toolbox", Vector3(9.72, 1.2, -12.19), Vector3(0.52, 0.38, 0.42), red, false)
 	if map.after_dark:
-		map.box("Bennett toolbox lid", Vector3(9.72, 1.42, -15.69), Vector3(0.55, 0.08, 0.45), red, false)
+		map.box("Bennett toolbox lid", Vector3(9.72, 1.42, -12.19), Vector3(0.55, 0.08, 0.45), red, false)
 	else:
-		map.box("Bennett raised toolbox lid", Vector3(9.72, 1.59, -15.88), Vector3(0.55, 0.38, 0.08), red, false)
-		map.box("Bennett toolbox tray", Vector3(9.72, 1.40, -15.65), Vector3(0.46, 0.04, 0.29), dark_wood, false)
-	map.box("Bennett toolbox latch", Vector3(9.72, 1.37, -15.45), Vector3(0.1, 0.09, 0.035), Color("#d1b66c"), false)
-	# Parked compact car at the west edge, clear of the center patrol and all thresholds.
-	map.box("Bennett parked car body", Vector3(6.36, 0.63, -13.4), Vector3(1.55, 0.72, 3.15), blue, true)
-	map.box("Bennett car roof", Vector3(6.36, 1.15, -13.4), Vector3(1.3, 0.42, 1.52), Color("#71828a"), true)
-	map.box("Bennett car windscreen", Vector3(6.36, 1.16, -12.58), Vector3(1.12, 0.32, 0.07), Color("#a8b8b5"), false)
-	map.box("Bennett car rear glass", Vector3(6.36, 1.16, -14.22), Vector3(1.12, 0.32, 0.07), Color("#a8b8b5"), false)
-	map.box("Bennett car front bumper", Vector3(6.36, 0.46, -11.79), Vector3(1.62, 0.16, 0.12), metal, false)
-	map.box("Bennett car rear bumper", Vector3(6.36, 0.46, -15.01), Vector3(1.62, 0.16, 0.12), metal, false)
-	for z in [-14.45, -12.35]:
-		map.box("Bennett car near tire", Vector3(5.53, 0.38, z), Vector3(0.16, 0.48, 0.48), Color("#292a29"), false)
-		map.box("Bennett car far tire", Vector3(7.19, 0.38, z), Vector3(0.16, 0.48, 0.48), Color("#292a29"), false)
+		map.box("Bennett raised toolbox lid", Vector3(9.72, 1.59, -12.38), Vector3(0.55, 0.38, 0.08), red, false)
+		map.box("Bennett toolbox tray", Vector3(9.72, 1.40, -12.15), Vector3(0.46, 0.04, 0.29), dark_wood, false)
+	map.box("Bennett toolbox latch", Vector3(9.72, 1.37, -11.95), Vector3(0.1, 0.09, 0.035), Color("#d1b66c"), false)
+	_garage_coupe(map, street_coupe)
 	map.box("Bennett garage service mat", Vector3(8.0, 0.015, -16.0), Vector3(1.25, 0.03, 1.5), Color("#4b4b45"), false)
 	map.box("Bennett garage oil can", Vector3(8.95, 0.36, -18.3), Vector3(0.32, 0.55, 0.32), Color("#8e6233"), false)
 	map.box("Bennett garage oil can spout", Vector3(8.95, 0.68, -18.3), Vector3(0.08, 0.13, 0.22), metal, false)
@@ -71,6 +67,52 @@ static func build(map) -> void:
 	map.box("Bennett upstairs rear quilt", Vector3(0.55, 3.84, -21.8), Vector3(2.12, 0.12, 1.92), green, false)
 	map.box("Bennett upstairs rear folded throw", Vector3(0.55, 3.92, -20.95), Vector3(2.12, 0.08, 0.32), red, false)
 	map.box("Bennett upstairs rear pillow", Vector3(0.55, 3.86, -20.55), Vector3(1.25, 0.15, 0.5), cream, false)
-	map.box("Bennett upstairs rear chest", Vector3(3.45, 3.57, -22.85), Vector3(1.0, 0.58, 0.58), dark_wood, true)
-	map.box("Bennett upstairs rear chest lid", Vector3(3.45, 3.89, -22.85), Vector3(1.04, 0.08, 0.62), timber, false)
+	map.box("Bennett upstairs rear chest", Vector3(-1.18, 3.57, -23.04), Vector3(0.98, 0.58, 0.56), dark_wood, true)
+	map.box("Bennett upstairs rear chest lid", Vector3(-1.18, 3.89, -23.04), Vector3(1.02, 0.08, 0.59), timber, false)
 	map.box("Bennett upstairs rear rug", Vector3(0.5, 3.23, -19.95), Vector3(2.35, 0.035, 1.25), Color("#78634b"), false)
+	_household_rooms(map)
+
+
+static func _household_rooms(map) -> void:
+	var oak := Color("#775139")
+	var cloth := Color("#827954")
+	map.box("Bennett family room woven rug", Vector3(2.28, 0.025, -10.1), Vector3(3.4, 0.022, 2.85),
+		Color("#a08b69"), false, &"carpet")
+	Furniture.lounge(map, "Bennett family settee", Vector3(2.3, 0.41, -11.25), Vector3(2.38, 0.80, 0.87),
+		3, cloth, oak, PI)
+	Casework.table(map, "Bennett low tea table", Vector3(2.3, 0.01, -9.90), Vector3(1.38, 0.43, 0.62), oak, oak)
+	map.box("Folded evening paper", Vector3(2.08, 0.447, -9.94), Vector3(0.38, 0.022, 0.27),
+		Color("#e1d5b8"), false, &"matte_plaster")
+	map.box("Bennett walnut radio cabinet", Vector3(4.65, 0.44, -8.65), Vector3(0.55, 0.86, 1.10),
+		oak, true, &"matte_wood")
+	map.box("Radio cloth grille", Vector3(4.36, 0.53, -8.65), Vector3(0.026, 0.34, 0.89),
+		Color("#aaa07c"), false, &"fabric")
+	map.box("Radio tuning scale", Vector3(4.35, 0.77, -8.65), Vector3(0.030, 0.095, 0.76),
+		Color("#cec18b"), false, &"painted_metal")
+	Domestic.framed_print(map, "Bennett framed river print", Vector3(0.0, 1.65, -9.15), PI * 0.5,
+		Vector2(0.65, 0.47), RIVER_PRINT)
+	Domestic.lamp(map, "Bennett reading floor lamp", Vector3(3.96, 0.01, -11.3), Color("#dbcea0"), 1.46)
+
+	map.box("Bennett kitchen linoleum", Vector3(0.72, 0.018, -22.34), Vector3(3.88, 0.012, 2.31),
+		Color("#aca17d"), false, &"linoleum")
+	Domestic.kitchen(map, "Bennett painted kitchen", Vector3(0.86, 0.01, -23.36),
+		Color("#b2b09a"), Color("#d6c9a1"), 0.0)
+	Domestic.bathroom(map, "Bennett upstairs bath", Vector3(3.93, 3.20, -23.31),
+		Vector3(4.68, 3.20, -21.18), Vector3(2.56, 3.20, -22.42), 5.12, Color("#83a29a"))
+	Domestic.ceiling_light(map, "Bennett kitchen ceiling fixture", Vector3(0.85, 2.95, -22.15), 1.10, 3.75)
+	Domestic.entry_trim(map, "Bennett side garage door casing", Vector3(10.654, 0.0, -21.85), Vector3.RIGHT,
+		Vector2(1.20, 2.12), Color("#9a9f82"))
+	Domestic.door_light(map, "Bennett garage side bulkhead", Vector3(10.652, 2.29, -21.85), Vector3.RIGHT)
+
+
+static func _garage_coupe(map, source: MeshInstance3D) -> void:
+	var coupe := MeshInstance3D.new()
+	coupe.name = "Bennett garage coupe"
+	coupe.mesh = source.mesh
+	coupe.position = Vector3(6.38, 0.012, -13.4)
+	coupe.rotation.y = -PI * 0.5
+	coupe.scale = Vector3.ONE * 0.92
+	for surface in range(coupe.mesh.get_surface_count()):
+		coupe.set_surface_override_material(surface, source.get_active_material(surface))
+	map.add_child(coupe)
+	coupe.create_trimesh_collision()

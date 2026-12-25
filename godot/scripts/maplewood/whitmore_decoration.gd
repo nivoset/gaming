@@ -1,5 +1,10 @@
 extends RefCounted
 
+const Domestic := preload("res://scripts/maplewood/domestic_fixtures.gd")
+const Furniture := preload("res://scripts/college/furniture_models.gd")
+const Casework := preload("res://scripts/college/casework.gd")
+const AUTUMN_PRINT := preload("res://assets/college/wall_art/autumn_sky.png")
+
 # Lived-in furnishings for Whitmore No. 03. Keep the stair, hall and balcony
 # threshold open so Margaret can make her circuit without clipping props.
 static func build(map) -> void:
@@ -10,6 +15,7 @@ static func build(map) -> void:
 	var green := Color("#64704d")
 	var brass := Color("#b18a4d")
 	var paper := Color("#e4d9bd")
+	_household_rooms(map)
 
 	# Front porch: a small, worn mat beside the entry, clear of the approach.
 	map.box("Whitmore worn porch mat", Vector3(21.55, 0.025, -9.55), Vector3(0.85, 0.04, 0.55), Color("#78634b"), false)
@@ -65,3 +71,32 @@ static func build(map) -> void:
 		map.box("Margaret balcony watch chair seat", Vector3(23.62, 3.62, -10.35), Vector3(0.72, 0.18, 0.68), fabric)
 		map.box("Margaret balcony watch chair back", Vector3(23.62, 4.0, -10.65), Vector3(0.72, 0.75, 0.16), fabric)
 		map.box("Margaret morning watch notebook", Vector3(23.62, 3.74, -10.35), Vector3(0.3, 0.035, 0.22), paper, false)
+
+
+static func _household_rooms(map) -> void:
+	var walnut := Color("#704738")
+	map.box("Whitmore garden-room wool rug", Vector3(19.46, 0.022, -17.58), Vector3(2.48, 0.018, 2.10),
+		Color("#96745e"), false, &"carpet")
+	Furniture.lounge(map, "Whitmore garden-room settee", Vector3(19.48, 0.43, -18.37), Vector3(2.30, 0.84, 0.90),
+		2, Color("#944f43"), walnut, PI)
+	Casework.table(map, "Whitmore side tea table", Vector3(20.36, 0.01, -17.49), Vector3(0.53, 0.52, 0.55), walnut, walnut)
+	map.box("Whitmore tea tray", Vector3(20.35, 0.545, -17.49), Vector3(0.39, 0.022, 0.28),
+		Color("#a7905d"), false, &"painted_metal")
+	map.box("Whitmore tea cup", Vector3(20.30, 0.591, -17.53), Vector3(0.095, 0.075, 0.092),
+		Color("#e3d9c0"), false, &"painted_metal")
+	Domestic.framed_print(map, "Whitmore framed autumn sky", Vector3(18.115, 1.69, -14.60), PI * 0.5,
+		Vector2(0.64, 0.49), AUTUMN_PRINT)
+	Domestic.lamp(map, "Whitmore garden-room standard lamp", Vector3(18.29, 0.01, -17.53), Color("#e0be92"), 1.52)
+
+	map.box("Whitmore patterned kitchen linoleum", Vector3(25.93, 0.020, -18.97), Vector3(1.97, 0.012, 1.74),
+		Color("#a9a48c"), false, &"linoleum")
+	Domestic.kitchen(map, "Whitmore enamel kitchen", Vector3(25.64, 0.01, -19.52),
+		Color("#9ba48c"), Color("#dac6a0"), 0.0, 0.79)
+	Domestic.entry_trim(map, "Whitmore garden door casing", Vector3(17.884, 0.0, -16.31), Vector3.LEFT,
+		Vector2(1.18, 2.10), Color("#d5b28f"))
+	Domestic.door_light(map, "Whitmore garden door lamp", Vector3(17.885, 2.29, -16.31), Vector3.LEFT)
+	Casework.table(map, "Margaret walnut dressing table", Vector3(19.42, 3.2, -13.12),
+		Vector3(1.35, 0.75, 0.52), walnut, walnut)
+	map.box("Margaret dressing-table hand mirror", Vector3(19.55, 4.0, -13.19), Vector3(0.35, 0.093, 0.18),
+		Color("#8c9795"), false, &"painted_metal")
+	Domestic.lamp(map, "Margaret dressing lamp", Vector3(19.04, 3.95, -13.23), Color("#e1c79d"), 0.37)

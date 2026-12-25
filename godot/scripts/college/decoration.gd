@@ -3,6 +3,7 @@ extends RefCounted
 const Furniture := preload("res://scripts/college/furniture_models.gd")
 const Casework := preload("res://scripts/college/casework.gd")
 const Auditorium := preload("res://scripts/college/auditorium_layout.gd")
+const ResidenceDetails := preload("res://scripts/college/residence_details.gd")
 
 ## Period dressing for residence, theater, and academic halls.
 static func build(map) -> void:
@@ -61,6 +62,8 @@ static func build(map) -> void:
 	map.box("Dorm hall runner", Vector3(-23.3, 3.217, 5.0), Vector3(1.5, 0.03, 17.0), cloth, false, &"carpet")
 
 	Casework.table(map, "Laundry folding table", Vector3(-26.5, 0, -7.82), Vector3(2.05, 0.88, 0.64), paper, dark, true)
+
+	ResidenceDetails.build(map)
 
 	# Stagger the fixed seats so a viewer looks between the heads in the previous row.
 	var velvet := Color("#71303d")

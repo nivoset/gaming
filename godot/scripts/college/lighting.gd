@@ -111,8 +111,8 @@ static func _residence(map) -> void:
 	map.light_controls.add_switch("ResidenceNorthSwitch", hall, Vector3(-19.68, 1.30, -8.85), Vector3.BACK)
 
 	var lounge := Controls.Circuit.new("common room ceiling lights", true)
-	_opal_globe(map, lounge, "Common room globe", Vector3(-20.8, 2.92, 10.0), 0.21, 0.17, 1.9, 5.4)
-	_opal_globe(map, lounge, "Common room reading globe", Vector3(-22.2, 2.92, 13.1), 0.21, 0.15, 1.4, 4.7)
+	_opal_globe(map, lounge, "Common room globe", Vector3(-20.8, 2.92, 10.0), 0.21, 0.17, 1.72, 5.4)
+	_opal_globe(map, lounge, "Common room reading globe", Vector3(-22.2, 2.92, 13.1), 0.21, 0.15, 1.30, 4.7)
 	map.light_controls.add_switch("LoungeEastSwitch", lounge, Vector3(-17.11, 1.30, 10.30), Vector3.LEFT)
 	map.light_controls.add_switch("LoungeNorthSwitch", lounge, Vector3(-22.05, 1.30, 5.91), Vector3.BACK)
 	_desk_lamp(map, "LoungeDeskSwitch", "common room desk lamp", Vector3(-22.91, 0.744, 10.28), Vector3.BACK, map.after_dark)
@@ -140,12 +140,12 @@ static func _residence(map) -> void:
 	for room in [
 		["Bedroom201Switch", "room 201 ceiling light", Vector3(-28.1, 6.16, -5.0), Vector3(-24.91, 4.50, -5.30), Vector3.LEFT, map.after_dark],
 		["Bedroom202Switch", "room 202 ceiling light", Vector3(-16.8, 6.16, -4.3), Vector3(-21.69, 4.50, -5.07), Vector3.RIGHT, false],
-		["Bedroom203Switch", "room 203 ceiling light", Vector3(-16.8, 6.16, 4.1), Vector3(-21.69, 4.50, 3.32), Vector3.RIGHT, true],
+		["Bedroom203Switch", "room 203 ceiling light", Vector3(-16.8, 6.16, 3.15), Vector3(-21.69, 4.50, 3.32), Vector3.RIGHT, true],
 		["Bedroom204Switch", "room 204 ceiling light", Vector3(-27.20, 6.16, 11.6), Vector3(-24.91, 4.50, 9.79), Vector3.LEFT, map.after_dark],
 		["Bedroom205Switch", "room 205 ceiling light", Vector3(-16.65, 6.16, 11.4), Vector3(-21.69, 4.50, 10.71), Vector3.RIGHT, false],
 	]:
 		var circuit := Controls.Circuit.new(room[1], room[5])
-		_opal_globe(map, circuit, "Bedroom opal globe", room[2], 0.15, 0.14, 1.75, 5.2)
+		_opal_globe(map, circuit, "Bedroom opal globe", room[2], 0.15, 0.14, 1.56, 5.2)
 		map.light_controls.add_switch(room[0], circuit, room[3], room[4])
 	_desk_lamp(map, "WestDeskSwitch", "room 201 desk lamp", Vector3(-29.08, 3.944, -3.02), Vector3.BACK, false)
 	_desk_lamp(map, "ElmDeskSwitch", "room 205 desk lamp", Vector3(-15.57, 3.944, 14.34), Vector3.FORWARD, true)
@@ -153,8 +153,8 @@ static func _residence(map) -> void:
 
 static func _academic(map) -> void:
 	var lobby := Controls.Circuit.new("Academic Hall lobby lights", true)
-	_counter_strip(map, lobby, "Registrar counter strip", Vector3(-7.82, 2.91, -16.44), 2.0, 5.05)
-	_counter_strip(map, lobby, "Registrar queue strip", Vector3(-9.66, 2.91, -19.6), 1.65, 4.65)
+	_counter_strip(map, lobby, "Registrar counter strip", Vector3(-7.82, 2.91, -16.44), 1.78, 5.05)
+	_counter_strip(map, lobby, "Registrar queue strip", Vector3(-9.66, 2.91, -19.6), 1.48, 4.65)
 	_ceiling(map, lobby, "Lobby ceiling strip", Vector3(0.1, 2.89, -17.95), FLUORESCENT, 2.05, 5.6)
 	_ceiling(map, lobby, "East lobby ceiling strip", Vector3(7.0, 2.89, -19.9), FLUORESCENT, 1.55, 5.1)
 	_ceiling(map, lobby, "Ground staff hall strip", Vector3(-5.8, 2.89, -27.7), FLUORESCENT, 1.5, 5.0)
@@ -179,7 +179,7 @@ static func _academic(map) -> void:
 		["FacultySwitch", "faculty office ceiling light", Vector3(8.75, 6.15, -16.8), Vector3(5.52, 4.5, -16.38), Vector3.RIGHT, not map.after_dark],
 	]:
 		var circuit := Controls.Circuit.new(office[1], office[5])
-		_ceiling(map, circuit, "Office ceiling strip", office[2], FLUORESCENT, 2.05, 5.35)
+		_ceiling(map, circuit, "Office ceiling strip", office[2], FLUORESCENT, 1.80, 5.35)
 		map.light_controls.add_switch(office[0], circuit, office[3], office[4])
 	_desk_lamp(map, "FacultyDeskSwitch", "faculty desk lamp", Vector3(10.32, 3.964, -17.95), Vector3.BACK, true)
 
@@ -188,7 +188,7 @@ static func _academic(map) -> void:
 	_ceiling(map, printroom, "Duplicator strip", Vector3(9.72, 2.89, -30.58), FLUORESCENT, 1.9, 4.6)
 	map.light_controls.add_switch("PrintRoomSwitch", printroom, Vector3(9.38, 1.30, -31.85), Vector3.BACK)
 	var records := Controls.Circuit.new("records office lights", not map.after_dark)
-	_ceiling(map, records, "Records counter strip", Vector3(6.2, 6.15, -24.8), FLUORESCENT, 2.2, 5.4)
+	_ceiling(map, records, "Records counter strip", Vector3(6.2, 6.15, -24.8), FLUORESCENT, 1.95, 5.4)
 	_ceiling(map, records, "Records files strip", Vector3(6.4, 6.15, -28.7), FLUORESCENT, 1.85, 5.0)
 	map.light_controls.add_switch("RecordsSwitch", records, Vector3(4.22, 4.5, -22.78), Vector3.RIGHT)
 	_desk_lamp(map, "RecordsDeskSwitch", "records sorting lamp", Vector3(7.91, 3.974, -30.18), Vector3.BACK, map.after_dark)
@@ -198,7 +198,7 @@ static func _auditorium(map) -> void:
 	var foyer := Controls.Circuit.new("auditorium foyer lights", true)
 	for at: Vector3 in [Vector3(14.92, 2.92, 6.04), Vector3(19.12, 2.92, 6.34),
 			Vector3(14.90, 2.92, 10.42), Vector3(19.36, 2.92, 10.82)]:
-		_opal_globe(map, foyer, "Foyer opal globe", at, 0.22, 0.17, 2.15, 5.1)
+		_opal_globe(map, foyer, "Foyer opal globe", at, 0.22, 0.17, 1.68, 5.1)
 	map.light_controls.add_switch("FoyerSwitch", foyer, Vector3(12.16, 1.30, 10.22), Vector3.RIGHT)
 
 	var house := Controls.Circuit.new("auditorium house lights", true)
@@ -227,7 +227,8 @@ static func _auditorium(map) -> void:
 	_ceiling(map, stairs, "Upper stair globe", Vector3(16.5, 6.19, -8.22), TUNGSTEN, 2.15, 5.6, false)
 	_opal_globe(map, stairs, "Balcony landing opal globe", Vector3(16.50, 6.27, -9.23), 0.21, 0.14, 1.62, 4.2)
 	_ceiling(map, stairs, "Balcony exit globe", Vector3(32.51, 6.19, 11.15), TUNGSTEN, 2.15, 5.6, false)
-	_opal_globe(map, stairs, "Balcony playbill gallery globe", Vector3(26.44, 6.27, 14.83), 0.30, 0.18, 1.55, 5.1)
+	for x: float in [24.24, 28.60]:
+		_opal_globe(map, stairs, "Balcony playbill gallery globe", Vector3(x, 6.27, 13.68), 0.24, 0.15, 1.10, 5.4)
 	_opal_globe(map, stairs, "Balcony stair pendant", Vector3(16.50, 6.27, -4.79), 1.86, 0.17, 2.12, 5.25)
 	_flight_lights(map, stairs, "Balcony tread light", Vector3(16.5, 0.0, -2.0), Vector3(16.5, 3.2, -8.5), 2.4)
 	map.light_controls.add_switch("BalconySwitch", stairs, Vector3(33.84, 4.5, 9.52), Vector3.LEFT)

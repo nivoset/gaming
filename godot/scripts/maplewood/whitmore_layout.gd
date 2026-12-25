@@ -13,7 +13,9 @@ static func build(map) -> void:
 	map.window("Whitmore sitting room window", Vector3(19.55, 1.65, -11.0), Vector3(1.5, 1.3, 0.16))
 	map.window("Whitmore hall street window", Vector3(24.2, 1.65, -11.0), Vector3(2.2, 1.35, 0.16))
 	map.door("whitmore_front", Vector3(21.55, 1.05, -11.0), Vector3(1.1, 2.1, 0.16), true, false)
-	map.box("Whitmore west wall", Vector3(18.0, 1.6, -15.5), Vector3(0.22, 3.2, 9.0), siding)
+	map.wall("Whitmore west wall", Vector3(18.0, 1.6, -15.5), Vector3(0.22, 3.2, 9.0), siding,
+		[Rect2(-16.90, 0.0, 1.18, 2.1)], -1)
+	map.door("whitmore_garden", Vector3(18.0, 1.05, -16.31), Vector3(0.16, 2.1, 1.18), false, false)
 	map.wall("Whitmore east wall", Vector3(27.0, 1.6, -15.5), Vector3(0.22, 3.2, 9.0), siding,
 		[Rect2(-16.55, 0.0, 1.1, 2.1)])
 	map.door("whitmore_kitchen_rear", Vector3(27.0, 1.05, -16.0), Vector3(0.16, 2.1, 1.1), true, true)
@@ -40,7 +42,9 @@ static func build(map) -> void:
 	map.wall("Whitmore upper rear wall", Vector3(22.5, 4.8, -20.0), Vector3(9.0, 3.2, 0.22), siding,
 		[Rect2(23.25, 4.2, 1.5, 1.3)])
 	map.window("Whitmore upstairs lane window", Vector3(24.0, 4.85, -20.0), Vector3(1.5, 1.3, 0.16))
-	map.box("Margaret room partition", Vector3(22.0, 4.7, -15.45), Vector3(0.18, 3.0, 5.0), interior)
+	map.wall("Margaret room partition", Vector3(22.0, 4.8, -14.55), Vector3(0.18, 3.2, 7.1), interior,
+		[Rect2(-12.68, 3.2, 1.32, 2.10)])
+	map.door("whitmore_margaret_room", Vector3(22.0, 4.25, -12.02), Vector3(0.14, 2.1, 1.32), true, true)
 	map.box("Whitmore balcony deck", Vector3(24.8, 3.08, -9.8), Vector3(4.2, 0.24, 2.4), floor)
 	map.box("Whitmore balcony parapet", Vector3(24.8, 3.65, -8.62), Vector3(4.2, 0.90, 0.16), cream)
 	for x in [22.8, 26.8]:

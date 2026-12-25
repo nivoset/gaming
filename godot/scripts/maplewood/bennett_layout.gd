@@ -31,7 +31,9 @@ static func build(map) -> void:
 	map.box("Bennett mudroom divider", Vector3(3.55, 1.5, -21.55), Vector3(3.5, 3.0, 0.22), inner)
 
 	map.box("Bennett garage slab", Vector3(7.9, -0.16, -14.35), Vector3(5.2, 0.34, 18.3), concrete)
-	map.box("Bennett garage east wall", Vector3(10.5, 1.55, -14.35), Vector3(0.30, 3.1, 18.3), siding)
+	map.wall("Bennett garage east wall", Vector3(10.5, 1.55, -14.35), Vector3(0.30, 3.1, 18.3), siding,
+		[Rect2(-22.45, 0.0, 1.20, 2.12)], 1)
+	map.door("bennett_garage_side", Vector3(10.5, 1.06, -21.85), Vector3(0.18, 2.12, 1.20), false, false)
 	map.box("Bennett garage west return", Vector3(5.3, 1.55, -6.20), Vector3(0.30, 3.1, 2.0), siding)
 	map.box("Bennett garage rear wall", Vector3(7.9, 1.55, -23.5), Vector3(5.2, 3.1, 0.30), siding)
 	map.wall("Bennett garage frontage", Vector3(7.9, 1.55, -5.2), Vector3(5.2, 3.1, 0.30), siding,
@@ -49,7 +51,13 @@ static func build(map) -> void:
 		map.box("Bennett stair rail", Vector3(x, 3.68, -16.5), Vector3(0.12, 0.96, 7.0), rail)
 	map.box("Bennett stair foot rail", Vector3(-5.0, 3.68, -12.97), Vector3(1.7, 0.96, 0.10), rail)
 	map.box("Bennett upper bedroom divider", Vector3(-1.0, 4.7, -14.4), Vector3(0.22, 3.0, 5.3), inner)
-	map.box("Bennett upper bath divider", Vector3(2.8, 4.7, -20.4), Vector3(4.8, 3.0, 0.22), inner)
+	map.wall("Bennett front bedroom partition", Vector3(-4.65, 4.75, -12.82), Vector3(7.3, 3.1, 0.16), inner,
+		[Rect2(-3.21, 3.2, 1.22, 2.10)])
+	map.door("bennett_front_bedroom", Vector3(-2.6, 4.25, -12.82), Vector3(1.22, 2.1, 0.13), true, true)
+	map.box("Bennett bath west partition", Vector3(2.10, 4.75, -22.15), Vector3(0.16, 3.1, 3.5), inner)
+	map.wall("Bennett bath hall partition", Vector3(3.72, 4.75, -20.4), Vector3(3.24, 3.1, 0.16), inner,
+		[Rect2(2.83, 3.2, 1.02, 2.1)])
+	map.door("bennett_bath", Vector3(3.34, 4.25, -20.4), Vector3(1.02, 2.1, 0.13), false, false)
 	map.wall("Bennett upper west wall", Vector3(-8.3, 4.75, -15.55), Vector3(0.30, 3.1, 16.7), siding, [], -1)
 	map.box("Bennett upper east wall", Vector3(5.3, 4.75, -15.55), Vector3(0.30, 3.1, 16.7), siding)
 	map.wall("Bennett upper north wall", Vector3(-1.5, 4.75, -23.9), Vector3(13.6, 3.1, 0.30), siding,

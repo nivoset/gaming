@@ -16,18 +16,13 @@ static func build(map) -> void:
 	# A shaded showroom pendant sits over the folio and seating area. It is kept
 	# low enough in reach to leave the screened stair and rear rooms distinct.
 	map.box("Showroom pendant shade", Vector3(-5.1, 2.78, 10.3), Vector3(0.52, 0.12, 0.40), brass, false)
-	if map.after_dark:
-		map.practical("Showroom pendant", Vector3(-5.1, 2.55, 10.3), Color("#ffe0ae"), 0.82, 4.8)
+	if not map.after_dark:
+		map.practical("Showroom pendant", Vector3(-5.1, 2.55, 10.3), Color("#ffe0ae"), 0.88, 4.2)
 
 	# A modest landing lamp picks out the first stair flight and upper landing.
 	map.box("Stair landing sconce", Vector3(2.15, 4.55, 13.0), Vector3(0.14, 0.34, 0.24), brass, false)
 	if map.after_dark:
 		map.practical("Stair landing light", Vector3(1.95, 4.4, 13.0), warm, 0.58, 3.8)
-
-	# Private office task light is deliberately localized around the desk.
-	map.box("Office desk lamp shade", Vector3(-6.2, 4.30, 13.1), Vector3(0.32, 0.12, 0.28), brass, false)
-	if map.after_dark:
-		map.practical("Private office desk lamp", Vector3(-6.2, 4.50, 13.1), Color("#ffcf83"), 0.55, 3.2)
 
 	# A rear door lantern helps find the kitchen exit and the start of its path.
 	map.box("Rear kitchen lantern", Vector3(1.25, 2.18, 21.63), Vector3(0.20, 0.34, 0.14), brass, false)

@@ -25,21 +25,22 @@ const _ROUGHNESS := {
 	&"concrete": 0.94, &"tile": 0.52,
 }
 
-const _MATTE_FLOORS := {
+const _MATTE_FINISHES := {
 	&"theater_carpet": &"carpet", &"stage_timber": &"oak", &"auditorium_terrazzo": &"terrazzo",
-	&"backstage_linoleum": &"linoleum",
+	&"backstage_linoleum": &"linoleum", &"matte_wood": &"oak",
+	&"matte_plaster": &"plaster",
 }
 
 
 static func make_finish(finish: StringName, tint: Color) -> StandardMaterial3D:
-	var key: StringName = _MATTE_FLOORS.get(finish, finish)
+	var key: StringName = _MATTE_FINISHES.get(finish, finish)
 	if not _TEXTURES.has(key):
 		key = &"plaster"
 	var material := StandardMaterial3D.new()
 	material.albedo_color = tint
 	material.albedo_texture = _TEXTURES[key]
 	material.roughness = _ROUGHNESS[key]
-	if _MATTE_FLOORS.has(finish):
+	if _MATTE_FINISHES.has(finish):
 		material.roughness = 1.0
 		material.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 	material.uv1_triplanar = true

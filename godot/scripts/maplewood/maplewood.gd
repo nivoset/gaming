@@ -10,23 +10,25 @@ const BennettLighting := preload("res://scripts/maplewood/bennett_lighting.gd")
 const WhitmoreLighting := preload("res://scripts/maplewood/whitmore_lighting.gd")
 const ViewingLighting := preload("res://scripts/maplewood/viewing_lighting.gd")
 const Street := preload("res://scripts/maplewood/street.gd")
+const SurfaceMaterials := preload("res://scripts/college/surface_materials.gd")
 
 const START := Vector3(-43.0, 0.035, -4.35)
 const UPSTAIRS := {
 	"Bennett No. 02": Rect2(-8.3, -23.9, 13.6, 16.7),
 	"Whitmore No. 03": Rect2(12.7, -23.9, 18.9, 17.4),
-	"Viewing House No. 05": Rect2(-10.6, 6.5, 18.9, 17.4),
+	"Viewing House No. 05": Rect2(-8.44, 7.96, 13.98, 13.27),
 }
 
 var visited: Array[String] = []
+var _room_finishes: Dictionary = {}
 
 
 func build() -> void:
-	Street.build(self)
+	var street_coupe := Street.build(self)
 	BennettLayout.build(self)
 	WhitmoreLayout.build(self)
 	ViewingLayout.build(self)
-	BennettDecoration.build(self)
+	BennettDecoration.build(self, street_coupe)
 	WhitmoreDecoration.build(self)
 	ViewingDecoration.build(self)
 	_build_lighting()
@@ -53,6 +55,15 @@ func restricted(at: Vector3) -> bool:
 		or Rect2(-8.3, -23.9, 18.8, 18.7).has_point(point)
 		or Rect2(12.7, -23.9, 18.9, 17.4).has_point(point)
 		or (Rect2(-10.6, 6.5, 18.9, 17.4).has_point(point) and (after_dark or at.z > 12.5)))
+
+
+func finish_material(finish: StringName, tint: Color) -> StandardMaterial3D:
+	if finish not in [&"matte_wood", &"matte_plaster", &"fabric", &"carpet", &"tile", &"linoleum"]:
+		return super.finish_material(finish, tint)
+	var key := [finish, tint]
+	if not _room_finishes.has(key):
+		_room_finishes[key] = SurfaceMaterials.make_finish(finish, tint)
+	return _room_finishes[key]
 
 
 func _build_lighting() -> void:

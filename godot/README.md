@@ -26,7 +26,7 @@ For the pressure tray, bring the matched ballast from the back of the potting ro
 
 Choose **Scout Maplewood Crescent** and select **Morning** or **After dark**. From Arthur's Market, scout the upper floors of Bennett No. 02, Whitmore No. 03, and Viewing House No. 05, then return to the market. The garage bay and public viewing close after dark. Use the sides and rear lanes, and watch for Collins's changed rounds and Margaret at Whitmore's balcony. Restart restores the selected schedule, door positions, and props.
 
-The market, neighboring lots, trees, and parked cars come from `Maplewood-Night-80.blend`. The three playable shells and their rooms were built in Godot around the source lot layout.
+The market, neighboring lots, trees, and parked cars come from `Maplewood-Night-80.blend`. The three playable shells and their rooms were built in Godot around the source lot layout. Bennett has a side garage door from the lane, Whitmore has a west garden entrance, and No. 05 has a rear exterior stair to the office. See the [Maplewood house review](docs/maplewood-house-review.md) for the interior layouts and route checks.
 
 ### Bellwether College
 

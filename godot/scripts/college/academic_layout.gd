@@ -3,6 +3,7 @@ extends RefCounted
 const Furniture := preload("res://scripts/college/furniture_models.gd")
 const Trim := preload("res://scripts/college/stair_trim.gd")
 const Casework := preload("res://scripts/college/casework.gd")
+const WALL_FINISH := &"matte_plaster"
 
 
 static func build(map) -> void:
@@ -19,30 +20,30 @@ static func build(map) -> void:
 		[Rect2(-1.0, 0, 2.0, 2.2)], {
 			Rect2(-9.3, 0.85, 1.8, 1.93): "", Rect2(-4.9, 0.85, 1.8, 1.93): "",
 			Rect2(3.1, 0.85, 1.8, 1.93): "", Rect2(7.5, 0.85, 1.8, 1.93): ""
-		}, Vector3.BACK)
+		}, Vector3.BACK, WALL_FINISH)
 	map.door("academic_front", Vector3(0, 1.1, -14), Vector3(2.0, 2.2, 0.22), true, false)
 	map.facade("Academic north facade", Vector3(0, 1.55, -32), Vector3(24, 3.1, 0.30), brick,
-		[Rect2(7.0, 0, 2.0, 2.2)], {Rect2(-10.9, 0.85, 1.8, 1.93): "", Rect2(-2.5, 0.85, 1.8, 1.93): ""}, Vector3.FORWARD)
+		[Rect2(7.0, 0, 2.0, 2.2)], {Rect2(-10.9, 0.85, 1.8, 1.93): "", Rect2(-2.5, 0.85, 1.8, 1.93): ""}, Vector3.FORWARD, WALL_FINISH)
 	map.door("academic_service", Vector3(8, 1.1, -32), Vector3(2.0, 2.2, 0.22), true, true)
 	map.facade("Academic west wall", Vector3(-12, 1.55, -23), Vector3(0.30, 3.1, 18), brick,
-		[], {Rect2(-30.9, 0.85, 1.8, 1.93): "", Rect2(-26.9, 0.85, 1.8, 1.93): ""}, Vector3.LEFT)
+		[], {Rect2(-30.9, 0.85, 1.8, 1.93): "", Rect2(-26.9, 0.85, 1.8, 1.93): ""}, Vector3.LEFT, WALL_FINISH)
 	map.box("Academic east wall", Vector3(12, 1.55, -23), Vector3(0.30, 3.1, 18), brick)
 
 	# Front lobby stays open to both the public stair and the rear service route.
 	# Advising and faculty rooms sit off a west-side corridor beyond the lobby.
 	map.wall("Academic advising corridor west wall", Vector3(-8.0, 1.5, -25.9), Vector3(0.22, 3.0, 11.8), interior,
-		[Rect2(-26.8, 0, 1.2, 2.1), Rect2(-30.6, 0, 1.2, 2.1)])
+		[Rect2(-26.8, 0, 1.2, 2.1), Rect2(-30.6, 0, 1.2, 2.1)], 0, WALL_FINISH)
 	map.door("academic_advising", Vector3(-8.0, 1.05, -26.2), Vector3(0.22, 2.1, 1.2), true, true)
 	map.door("academic_faculty", Vector3(-8.0, 1.05, -30.0), Vector3(0.22, 2.1, 1.2), true, true)
-	map.wall("Academic advising office divider", Vector3(-10.0, 1.5, -24.2), Vector3(4.0, 3.0, 0.22), interior, [])
-	map.wall("Academic faculty office divider", Vector3(-10.0, 1.5, -28.1), Vector3(4.0, 3.0, 0.22), interior, [])
+	map.wall("Academic advising office divider", Vector3(-10.0, 1.5, -24.2), Vector3(4.0, 3.0, 0.22), interior, [], 0, WALL_FINISH)
+	map.wall("Academic faculty office divider", Vector3(-10.0, 1.5, -28.1), Vector3(4.0, 3.0, 0.22), interior, [], 0, WALL_FINISH)
 
 	# Lobby, noticeboard zone, and clear east-west route to the rear printroom.
 	Casework.counter(map, "Academic information desk", Vector3(0, 0, -17.7), Vector3(3.0, 1.04, 0.65), Casework.Counter.INFORMATION)
-	map.box("Academic printroom south partition", Vector3(8.75, 1.5, -25.5), Vector3(5.5, 3.0, 0.22), interior, true, &"plaster")
-	map.box("Academic printroom east partition", Vector3(11.5, 1.5, -28.65), Vector3(0.22, 3.0, 6.3), interior, true, &"plaster")
+	map.box("Academic printroom south partition", Vector3(8.75, 1.5, -25.5), Vector3(5.5, 3.0, 0.22), interior, true, WALL_FINISH)
+	map.box("Academic printroom east partition", Vector3(11.5, 1.5, -28.65), Vector3(0.22, 3.0, 6.3), interior, true, WALL_FINISH)
 	map.wall("Academic printroom west partition", Vector3(6.0, 1.5, -28.65), Vector3(0.22, 3.0, 6.3), interior,
-		[Rect2(-27.7, 0, 1.4, 2.1)])
+		[Rect2(-27.7, 0, 1.4, 2.1)], 0, WALL_FINISH)
 	map.door("academic_printroom", Vector3(6.0, 1.05, -27.0), Vector3(0.22, 2.1, 1.4), true, true)
 
 	# Two separated stair runs. Their slab voids match the 1.6 m stair width and run extents.
@@ -76,33 +77,33 @@ static func build(map) -> void:
 	Casework.table(map, "Academic records table", Vector3(6.0, 3.2, -25.2), Vector3(3.0, 1.10, 1.20),
 		Color("#c2b9a1"), Color("#6e766c"), true)
 	map.facade("Academic upper west wall", Vector3(-12, 4.75, -23), Vector3(0.30, 3.1, 18), brick,
-		[], {Rect2(-30.9, 4.05, 1.8, 2.08): "", Rect2(-26.9, 4.05, 1.8, 2.08): ""}, Vector3.LEFT)
+		[], {Rect2(-30.9, 4.05, 1.8, 2.08): "", Rect2(-26.9, 4.05, 1.8, 2.08): ""}, Vector3.LEFT, WALL_FINISH)
 	map.facade("Academic upper east wall", Vector3(12, 4.75, -23), Vector3(0.30, 3.1, 18), brick,
-		[], {Rect2(-18.2, 4.05, 1.8, 2.08): ""}, Vector3.RIGHT)
+		[], {Rect2(-18.2, 4.05, 1.8, 2.08): ""}, Vector3.RIGHT, WALL_FINISH)
 	map.facade("Academic upper south wall", Vector3(0, 4.75, -14), Vector3(24, 3.1, 0.30), brick,
 		[], {
 			Rect2(-9.3, 4.05, 1.8, 2.08): "", Rect2(-4.9, 4.05, 1.8, 2.08): "",
 			Rect2(3.1, 4.05, 1.8, 2.08): "", Rect2(7.5, 4.05, 1.8, 2.08): "Academic office window"
-		}, Vector3.BACK)
+		}, Vector3.BACK, WALL_FINISH)
 	map.facade("Academic upper north wall", Vector3(0, 4.75, -32), Vector3(24, 3.1, 0.30), brick,
-		[], {Rect2(-10.9, 4.05, 1.8, 2.08): "", Rect2(-2.5, 4.05, 1.8, 2.08): ""}, Vector3.FORWARD)
+		[], {Rect2(-10.9, 4.05, 1.8, 2.08): "", Rect2(-2.5, 4.05, 1.8, 2.08): ""}, Vector3.FORWARD, WALL_FINISH)
 	# Upper staff corridor connects both stairs and the tested records approach.
 	map.wall("Academic upper office corridor west wall", Vector3(-8.0, 4.75, -25.85), Vector3(0.24, 3.1, 10.7), interior,
-		[Rect2(-22.6, 3.2, 1.4, 2.1), Rect2(-30.65, 3.2, 1.4, 2.1)])
+		[Rect2(-22.6, 3.2, 1.4, 2.1), Rect2(-30.65, 3.2, 1.4, 2.1)], 0, WALL_FINISH)
 	map.door("academic_upper_advising", Vector3(-8.0, 4.25, -21.9), Vector3(0.24, 2.1, 1.4), true, true)
 	map.door("academic_upper_faculty", Vector3(-8.0, 4.25, -29.95), Vector3(0.24, 2.1, 1.4), true, true)
-	map.wall("Academic upper advising divider", Vector3(-10.0, 4.75, -24.2), Vector3(4.0, 3.1, 0.24), interior, [])
-	map.wall("Academic upper faculty divider", Vector3(-10.0, 4.75, -28.1), Vector3(4.0, 3.1, 0.24), interior, [])
+	map.wall("Academic upper advising divider", Vector3(-10.0, 4.75, -24.2), Vector3(4.0, 3.1, 0.24), interior, [], 0, WALL_FINISH)
+	map.wall("Academic upper faculty divider", Vector3(-10.0, 4.75, -28.1), Vector3(4.0, 3.1, 0.24), interior, [], 0, WALL_FINISH)
 	# Records room bounded on three sides; its controlled door faces the corridor at x=4.1.
 	map.wall("Records office west partition", Vector3(4.1, 4.75, -25.85), Vector3(0.24, 3.1, 10.7), interior,
-		[Rect2(-22.35, 3.2, 1.5, 2.1)])
+		[Rect2(-22.35, 3.2, 1.5, 2.1)], 0, WALL_FINISH)
 	map.door("academic_records", Vector3(4.1, 4.25, -21.6), Vector3(0.24, 2.1, 1.5), true, true)
-	map.wall("Records office south partition", Vector3(6.4, 4.75, -20.5), Vector3(4.6, 3.1, 0.24), interior, [])
-	map.wall("Records office north partition", Vector3(6.4, 4.75, -31.8), Vector3(4.6, 3.1, 0.24), interior, [])
-	map.wall("Records office east partition", Vector3(8.7, 4.75, -26.15), Vector3(0.24, 3.1, 11.3), interior, [])
-	map.wall("Faculty office rear partition", Vector3(8.7, 4.75, -19.0), Vector3(6.6, 3.1, 0.24), interior, [])
+	map.wall("Records office south partition", Vector3(6.4, 4.75, -20.5), Vector3(4.6, 3.1, 0.24), interior, [], 0, WALL_FINISH)
+	map.wall("Records office north partition", Vector3(6.4, 4.75, -31.8), Vector3(4.6, 3.1, 0.24), interior, [], 0, WALL_FINISH)
+	map.wall("Records office east partition", Vector3(8.7, 4.75, -26.15), Vector3(0.24, 3.1, 11.3), interior, [], 0, WALL_FINISH)
+	map.wall("Faculty office rear partition", Vector3(8.7, 4.75, -19.0), Vector3(6.6, 3.1, 0.24), interior, [], 0, WALL_FINISH)
 	map.wall("Faculty office corridor partition", Vector3(5.4, 4.75, -16.5), Vector3(0.24, 3.1, 5.0), interior,
-		[Rect2(-18.2, 3.2, 1.4, 2.1)])
+		[Rect2(-18.2, 3.2, 1.4, 2.1)], 0, WALL_FINISH)
 	map.door("academic_faculty_office", Vector3(5.4, 4.25, -17.5), Vector3(0.18, 2.1, 1.4), false, false)
 	_staff_furniture(map)
 	map.box("Academic entrance fascia", Vector3(0, 2.57, -13.77), Vector3(4.1, 0.53, 0.20), Color("#535a51"), false)

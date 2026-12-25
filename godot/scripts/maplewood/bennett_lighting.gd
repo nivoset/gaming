@@ -25,8 +25,8 @@ static func build(map) -> void:
 	map.practical("Bennett stair practical", Vector3(-5.2, 2.65, -17.0), warm, energy * 0.9, reach)
 
 	# Garage task light lands on the existing east-wall workbench at x=9.55.
-	map.box("Bennett garage task lamp", Vector3(9.15, 2.8, -16.0), Vector3(0.38, 0.1, 0.32), brass, false)
-	map.practical("Bennett workbench practical", Vector3(9.15, 2.62, -16.0), warm, energy * 1.05, 3.8 if map.after_dark else 3.0)
+	map.box("Bennett garage task lamp", Vector3(9.15, 2.8, -12.5), Vector3(0.38, 0.1, 0.32), brass, false)
+	map.practical("Bennett workbench practical", Vector3(9.15, 2.62, -12.5), warm, energy * 1.05, 3.8 if map.after_dark else 3.0)
 
 	# Rear threshold pool supports the back door approach without reaching the kitchen.
 	map.box("Bennett rear threshold ceiling lamp", Vector3(-2.0, 2.82, -22.7), Vector3(0.32, 0.07, 0.3), brass, false)

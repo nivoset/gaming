@@ -155,7 +155,7 @@ static func _shop(map, name: String, at: Vector3, size: Vector3, facade: Color, 
 	map._mesh_box("Painted storefront fascia", Vector3(0, 3.14, front + 0.13),
 		Vector3(size.x - 0.44, 0.56, 0.28), trim, store, &"painted_metal")
 	map._mesh_box("Storefront sill", Vector3(0, 0.30, front + 0.21), Vector3(size.x - 0.65, 0.13, 0.52), MORTAR, store, &"concrete")
-	map.sign_text(name.to_upper(), store.to_global(Vector3(0, 3.15, front + 0.288)), PI, 0.010)
+	map.sign_text(name.to_upper(), store.to_global(Vector3(0, 3.15, front + 0.288)), PI, 0.010, false, &"painted")
 	map._mesh_box("Shop forecourt", Vector3(0, 0.025, front + 1.45), Vector3(size.x, 0.042, 2.95),
 		PAVEMENT, store, &"concrete")
 

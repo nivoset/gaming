@@ -118,7 +118,7 @@ static func _service_lane(map, circuit) -> void:
 	map.box(label + " head mount", post + Vector3(-0.055, 3.41, 0), Vector3(0.12, 0.32, 0.18), METAL, false, &"painted_metal")
 	map.box("Service exit enamel sign", post + Vector3(0, 1.84, 0.077), Vector3(1.27, 0.25, 0.056),
 		Color("#4c5d56"), false, &"painted_metal")
-	map.sign_text("SERVICE EXIT", post + Vector3(0, 1.84, 0.108), 0.0, 0.0029)
+	map.sign_text("SERVICE EXIT", post + Vector3(0, 1.84, 0.108), 0.0, 0.0029, false, &"cream")
 	_single(map, circuit, label, post + Vector3(-0.124, 3.41, 0), Vector3.LEFT, 2.55, 7.0)
 
 

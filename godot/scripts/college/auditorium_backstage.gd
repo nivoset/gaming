@@ -57,7 +57,7 @@ static func _room_label(map, title: String, at: Vector3, yaw: float) -> void:
 	var plaque := Furniture._model(map, title + " plaque", at, yaw)
 	map._mesh_box("Enameled door plaque", Vector3.ZERO, Vector3(0.91, 0.20, 0.024),
 		Color("#475243"), plaque, &"painted_metal")
-	map.sign_text(title, at + Vector3(sin(yaw), 0, cos(yaw)) * 0.020, yaw, 0.0031)
+	map.sign_text(title, at + Vector3(sin(yaw), 0, cos(yaw)) * 0.020, yaw, 0.0031, false, &"engraved")
 
 
 static func _dress_green_room(map) -> void:
@@ -138,4 +138,4 @@ static func _callboard(map) -> void:
 		for line in range(4):
 			map._mesh_box("Call sheet typed rule", paper + Vector3(0.0, 0.061 - line * 0.052, 0.006),
 				Vector3(0.15, 0.009, 0.003), Color("#62584c"), board, &"painted_metal")
-	map.sign_text("CALL BOARD", Vector3(24.23, 1.76, -12.65), -PI / 2, 0.0035)
+	map.sign_text("CALL BOARD", Vector3(24.23, 1.76, -12.65), -PI / 2, 0.0035, false, &"cream")

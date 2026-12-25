@@ -24,7 +24,7 @@ static func build(map) -> void:
 		Color("#bbb094"), Color("#707268"), true)
 	Furniture.chair(map, "Dorm desk chair", Vector3(-22.8, 0.45, 11.25), Vector3(0.55, 0.9, 0.55), wood, cloth)
 	map.box("Dorm lounge rug", Vector3(-21.0, 0.015, 11.7), Vector3(3.8, 0.03, 2.6), cloth, false, &"carpet")
-	map.sign_text("COMMON ROOM", Vector3(-16.87, 2.38, 9.1), PI / 2.0, 0.004)
+	map.sign_text("COMMON ROOM", Vector3(-16.87, 2.38, 9.1), PI / 2.0, 0.004, true, &"cream")
 
 	# Five single rooms share college stock with different generations of furniture and bedding.
 	var ochre := Color("#9c7944")
@@ -119,7 +119,7 @@ static func build(map) -> void:
 		[paper, green, pale_wood], PI / 2.0, true)
 	map.box("Registrar counter nameplate", Vector3(-7.8, 0.81, -17.313), Vector3(0.69, 0.145, 0.039),
 		Color("#4c4a3c"), false, &"painted_metal")
-	map.sign_text("REGISTRAR", Vector3(-7.8, 0.81, -17.289), 0.0, 0.0022)
+	map.sign_text("REGISTRAR", Vector3(-7.8, 0.81, -17.289), 0.0, 0.0022, false, &"engraved")
 
 
 

@@ -208,17 +208,68 @@ func stair(label: String, lower: Vector3, upper: Vector3, width: float, color: C
 	add_child(ramp)
 
 
-func sign_text(label: String, center: Vector3, facing: float, pixel_size := 0.004) -> void:
+func sign_text(label: String, center: Vector3, facing: float, pixel_size := 0.004,
+		mounted := true, lettering: StringName = &"legacy") -> void:
+	# A Label3D by itself reads like floating UI in the world. Give every
+	# architectural label a small, period-appropriate mounted plaque. Callers
+	# with a larger backing (store fascias, noticeboards, exit plates) still get
+	# a shallow raised face so the lettering has a physical edge and shadow.
+	var parent: Node3D = self
+	var text_position := center
+	var text_facing := facing
+	if mounted:
+		var plaque := Node3D.new()
+		plaque.name = label.to_pascal_case().replace(" ", "") + " sign mount"
+		plaque.position = center
+		plaque.rotation.y = facing
+		add_child(plaque)
+		var width := maxf(0.24, label.length() * 40.0 * pixel_size * 0.60 + 0.10)
+		var height := maxf(0.18, 40.0 * pixel_size * 1.40 + 0.055)
+		var mount := MeshInstance3D.new()
+		mount.name = "Dark stained timber plaque"
+		var mount_mesh := BoxMesh.new()
+		mount_mesh.size = Vector3(width, height, 0.034)
+		mount.mesh = mount_mesh
+		mount.position.z = -0.026
+		mount.material_override = finish_material(&"oak", Color("#59483a"))
+		plaque.add_child(mount)
+		var face := MeshInstance3D.new()
+		face.name = "Enamel sign face"
+		var face_mesh := BoxMesh.new()
+		face_mesh.size = Vector3(width - 0.026, height - 0.026, 0.008)
+		face.mesh = face_mesh
+		face.position.z = -0.006
+		face.material_override = finish_material(&"painted_metal", Color("#46544a"))
+		plaque.add_child(face)
+		parent = plaque
+		text_position = Vector3.ZERO
+		text_facing = 0.0
 	var sign := Label3D.new()
 	sign.text = label
-	sign.position = center
-	sign.rotation.y = facing
+	sign.position = text_position
+	sign.rotation.y = text_facing
 	sign.font_size = 40
 	sign.pixel_size = pixel_size
 	sign.modulate = Color("#f3e4c3")
 	sign.outline_modulate = Color("#333025")
-	sign.outline_size = 6
-	add_child(sign)
+	if lettering == &"legacy":
+		sign.outline_size = 6
+	else:
+		sign.outline_size = 0
+	if lettering == &"exit":
+		sign.shaded = false
+		sign.set_meta("self_lit_exit", true)
+	if lettering == &"engraved":
+		sign.modulate = Color("#b69a5e")
+	elif lettering == &"cream":
+		sign.modulate = Color("#f0e2c2")
+	elif lettering == &"painted":
+		sign.modulate = Color("#e8d7b3")
+	elif lettering == &"dark":
+		sign.modulate = Color("#18231d")
+	elif lettering == &"exit":
+		sign.modulate = Color("#893f35")
+	parent.add_child(sign)
 
 
 func practical(label: String, center: Vector3, tint: Color, energy: float, reach: float) -> void:

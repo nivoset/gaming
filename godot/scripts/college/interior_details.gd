@@ -43,7 +43,7 @@ static func _registrar_noticeboard(map) -> void:
 				Color("#736a53"), board, &"plaster")
 		var pin := Vector3(center.x, center.y + size.y * 0.5 - 0.014, 0.060)
 		map._mesh_box("Brass drawing pin", pin, Vector3(0.014, 0.013, 0.008), Color("#755442"), board, &"painted_metal")
-	map.sign_text("REGISTRATION NOTICES", board.position + Vector3(0.063, 0.28, 0), PI / 2.0, 0.0018)
+	map.sign_text("REGISTRATION NOTICES", board.position + Vector3(0.063, 0.28, 0), PI / 2.0, 0.0018, false, &"cream")
 
 
 static func stair_handrails(map, label: String, lower: Vector3, upper: Vector3, width: float) -> void:
@@ -76,4 +76,4 @@ static func _plaque(map, title: String, center: Vector3, facing: float, width :=
 	var normal := Vector3.BACK.rotated(Vector3.UP, facing)
 	var board: Vector3 = Vector3(0.035, 0.15, width) if absf(normal.x) > 0.5 else Vector3(width, 0.15, 0.035)
 	map.box(title + " plate", center, board, DARK_WOOD, false, &"oak")
-	map.sign_text(title, center + normal * 0.022, facing, 0.0024)
+	map.sign_text(title, center + normal * 0.022, facing, 0.0024, false, &"engraved")

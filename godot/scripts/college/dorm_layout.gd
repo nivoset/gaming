@@ -96,4 +96,4 @@ static func build(map) -> void:
 	map.slab_with_ceiling("West dorm upper ceiling", Vector3(-21.0, 6.38, 3.0), Vector3(18.0, 0.24, 24.0), roof_color, &"concrete")
 	map.box("Residence entry canopy", Vector3(-11.35, 2.55, 9), Vector3(1.8, 0.18, 3.5), roof_color, false)
 	map.box("Residence fascia", Vector3(-11.06, 2.77, 9), Vector3(0.15, 0.42, 3.3), roof_color, false)
-	map.sign_text("RESIDENCE", Vector3(-10.97, 2.77, 9), PI / 2.0, 0.007)
+	map.sign_text("RESIDENCE", Vector3(-10.97, 2.77, 9), PI / 2.0, 0.007, false, &"cream")

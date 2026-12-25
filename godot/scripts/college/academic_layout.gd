@@ -106,7 +106,7 @@ static func build(map) -> void:
 	map.door("academic_faculty_office", Vector3(5.4, 4.25, -17.5), Vector3(0.18, 2.1, 1.4), false, false)
 	_staff_furniture(map)
 	map.box("Academic entrance fascia", Vector3(0, 2.57, -13.77), Vector3(4.1, 0.53, 0.20), Color("#535a51"), false)
-	map.sign_text("ACADEMIC HALL", Vector3(0, 2.57, -13.65), 0.0, 0.007)
+	map.sign_text("ACADEMIC HALL", Vector3(0, 2.57, -13.65), 0.0, 0.007, false, &"cream")
 	map.slab_with_ceiling("Academic roof", Vector3(0, 6.35, -23), Vector3(24.4, 0.24, 18.4), roof, &"concrete")
 	map.box("Academic front approach", Vector3(0, -0.08, -12.9), Vector3(4.0, 0.16, 2.0), concrete)
 	map.box("Academic service approach", Vector3(8, -0.08, -33.1), Vector3(4.0, 0.16, 2.0), concrete)

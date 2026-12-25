@@ -37,22 +37,22 @@ static func build(map) -> void:
 	map.door("auditorium_front", Vector3(12.0, 1.1, 9.0), Vector3(0.18, 2.2, 1.5), true, true)
 	map.box("Auditorium marquee", Vector3(11.25, 2.77, 9.0), Vector3(1.8, 0.29, 4.2), Color("#7d5036"), false)
 	map.box("Auditorium marquee fascia", Vector3(10.37, 3.02, 9.0), Vector3(0.16, 0.45, 4.1), Color("#553331"), false)
-	map.sign_text("AUDITORIUM", Vector3(10.275, 3.02, 9.0), -PI / 2.0, 0.008)
+	map.sign_text("AUDITORIUM", Vector3(10.275, 3.02, 9.0), -PI / 2.0, 0.008, false, &"painted")
 	map.wall("Auditorium east exterior", Vector3(34.0, 3.2, 3.0), Vector3(0.32, 6.4, 26.0), masonry,
 		[Rect2(7.9, 0.0, 2.2, 2.4), Rect2(10.0, 3.2, 2.0, 2.1)])
 	map.door("auditorium_side_exit", Vector3(34.0, 1.2, 9.0), Vector3(0.18, 2.4, 2.2), true, true)
+	_exit_case(map, 34.0, 2.55, 9.0)
 	map.wall("Auditorium north exterior", Vector3(23.0, 3.2, -10.0), Vector3(22.0, 6.4, 0.32), masonry,
 		[Rect2(26.1, 0.0, 1.8, 2.4), Rect2(21.52, 0.0, 1.34, 2.14)])
 	map.door("auditorium_loading", Vector3(27.0, 1.2, -10.0), Vector3(1.8, 2.4, 0.18), true, true)
 	map.wall("Auditorium south exterior", Vector3(23.0, 3.2, 16.0), Vector3(22.0, 6.4, 0.32), masonry)
-	map.sign_text("EXIT", Vector3(33.72, 2.35, 9.0), -PI / 2.0, 0.006)
-	map.sign_text("EXIT", Vector3(12.28, 2.35, 9.0), PI / 2.0, 0.006)
+	_exit_case(map, 12.0, 2.55, 9.0)
 
 	# Public foyer west of the chamber, enclosed and connected to the stalls through a closable throat.
 	map.wall("Foyer north divider", Vector3(17.0, 1.55, 4.0), Vector3(10.0, 3.1, 0.24), interior,
 		[Rect2(16.4, 0.0, 1.8, 2.2)])
 	map.door("auditorium_balcony_stair", Vector3(17.3, 1.1, 4.0), Vector3(1.8, 2.2, 0.18), true, true)
-	map.sign_text("BALCONY", Vector3(17.3, 2.42, 4.14), 0.0, 0.004)
+	map.sign_text("BALCONY", Vector3(17.3, 2.42, 4.14), 0.0, 0.004, false, &"engraved")
 	map.wall("Foyer south divider", Vector3(17.0, 1.55, 13.5), Vector3(9.5, 3.1, 0.24), interior)
 	map.wall("Foyer to stalls", Vector3(21.75, 1.55, 8.75), Vector3(0.24, 3.1, 9.5), interior,
 		[Rect2(7.65, 0.0, 2.2, 3.1)])
@@ -91,6 +91,7 @@ static func build(map) -> void:
 		0.0, Trim.Style.AUDITORIUM)
 	# Independent upper escape stair from balcony to the east exterior walk.
 	map.door("auditorium_balcony_exit", Vector3(34.0, 4.25, 11.0), Vector3(0.18, 2.1, 2.0), true, true)
+	_exit_case(map, 34.0, 5.45, 11.0)
 	map.box("Balcony exterior escape landing", Vector3(35.06, 3.12, 11.1), Vector3(2.12, 0.16, 2.4), floor)
 	map.stair("Auditorium exterior balcony escape", Vector3(35.05, 0.0, 19.7), Vector3(35.05, 3.2, 12.25), 1.65, rail, &"painted_metal")
 	map.box("Balcony escape landing guardrail", Vector3(36.08, 3.69, 11.1), Vector3(0.10, 1.0, 2.4), rail, true, &"painted_metal")
@@ -101,7 +102,6 @@ static func build(map) -> void:
 		for z in [12.35, 15.96, 19.55]:
 			var height: float = 3.2 * (19.7 - z) / 7.45
 			map.box("Balcony escape guardrail post", Vector3(x, height + 0.47, z), Vector3(0.10, 0.94, 0.10), rail, true, &"painted_metal")
-	map.sign_text("EXIT", Vector3(33.72, 5.25, 11.0), -PI / 2.0, 0.006)
 	map.box("Balcony void west rail", Vector3(21.94, 3.7, 2.88), Vector3(0.12, 1.0, 17.76), rail)
 	map.box("Balcony void east rail", Vector3(31.06, 3.7, 2.88), Vector3(0.12, 1.0, 17.76), rail)
 	map.box("Balcony void north rail", Vector3(26.5, 3.7, -6.1), Vector3(9.0, 1.0, 0.12), rail)
@@ -179,3 +179,29 @@ static func _stage(map, interior: Color) -> void:
 		interior.darkened(0.26), [Rect2(24.8, 0.0, 2.4, 3.1)])
 	for x: float in [21.4, 31.6]:
 		map.wall("Stage wing wall", Vector3(x, 1.55, -3.1), Vector3(0.24, 3.1, 5.8), interior.darkened(0.26))
+
+
+static func _exit_case(map, wall_x: float, center_y: float, z: float) -> void:
+	# Compact red enamel case with a low-output opal lens, attached above the opening.
+	var normal := -1.0 if wall_x > 23.0 else 1.0
+	var case_center := Vector3(wall_x + normal * 0.22, center_y, z)
+	map.box("Red enamel EXIT case", case_center, Vector3(0.12, 0.25, 0.96),
+		Color("#8d4138"), false, &"painted_metal")
+	var lens_center := case_center + Vector3(normal * 0.067, 0.0, 0.0)
+	var lens := MeshInstance3D.new()
+	lens.name = "Warm opal EXIT lens"
+	var lens_mesh := BoxMesh.new()
+	lens_mesh.size = Vector3(0.014, 0.19, 0.82)
+	lens.mesh = lens_mesh
+	lens.position = lens_center
+	var lens_finish := StandardMaterial3D.new()
+	lens_finish.albedo_color = Color("#e7d5aa")
+	lens_finish.roughness = 0.78
+	lens_finish.emission_enabled = true
+	lens_finish.emission = Color("#cfb982")
+	lens_finish.emission_energy_multiplier = 0.32
+	lens.material_override = lens_finish
+	map.add_child(lens)
+	var facing := -PI / 2.0 if normal < 0.0 else PI / 2.0
+	map.sign_text("EXIT", lens_center + Vector3(normal * 0.018, 0.0, 0.0), facing,
+		0.004, false, &"exit")

@@ -139,7 +139,7 @@ static func _activity_board(map) -> void:
 	map._mesh_box("Oak noticeboard case", Vector3(0, 0, 0.027), Vector3(2.18, 1.15, 0.058), WALNUT, board, &"oak")
 	map._mesh_box("Cork face", Vector3(0, 0, 0.061), Vector3(2.09, 1.06, 0.014),
 		Color("#a3825d"), board, &"fabric")
-	map.sign_text("BELLWETHER PLAYERS", Vector3(15.15, 2.165, 13.282), PI, 0.0037)
+	map.sign_text("BELLWETHER PLAYERS", Vector3(15.15, 2.165, 13.282), PI, 0.0037, false, &"cream")
 	_pinned_flyer(map, board, QUAD, Vector2(-0.70, -0.09), 0.53, -0.105)
 	_pinned_flyer(map, board, NIGHT_WATCH, Vector2(-0.03, -0.075), 0.47, 0.065)
 	_pinned_flyer(map, board, LOW_TIDE, Vector2(0.61, -0.135), 0.41, -0.045)

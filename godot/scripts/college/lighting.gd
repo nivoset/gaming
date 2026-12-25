@@ -26,7 +26,8 @@ static func build(map) -> void:
 	_backstage_annex(map)
 	if map.after_dark:
 		for sign: Label3D in map.find_children("*", "Label3D", true, false):
-			sign.shaded = true
+			if not sign.has_meta("self_lit_exit"):
+				sign.shaded = true
 
 
 static func _sky(map) -> void:

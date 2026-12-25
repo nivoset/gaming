@@ -52,8 +52,11 @@ static func build(map) -> void:
 	_grounds_planting(map)
 	map.box("Campus gate beam", Vector3(0, 2.54, 21), Vector3(9.0, 0.18, 0.22), TRIM)
 	map.box("College name board", Vector3(0, 2.73, 21), Vector3(5.15, 0.42, 0.13), TRIM, false)
-	map.sign_text("BELLWETHER COLLEGE", Vector3(0, 2.72, 21.081), 0.0, 0.006)
-	map.sign_text("←  RESIDENCE     ACADEMIC HALL  ↑     AUDITORIUM  →", Vector3(0, 2.25, 21.095), 0.0, 0.0035)
+	map.sign_text("BELLWETHER COLLEGE", Vector3(0, 2.72, 21.081), 0.0, 0.006, false, &"cream")
+	map.box("Gate wayfinding timber board", Vector3(0, 2.25, 21.035), Vector3(5.25, 0.36, 0.13), TRIM, false, &"oak")
+	for x: float in [-2.42, 2.42]:
+		map.box("Gate wayfinding brass hanger", Vector3(x, 2.435, 21.035), Vector3(0.045, 0.045, 0.16), BRASS, false, &"painted_metal")
+	map.sign_text("←  RESIDENCE     ACADEMIC HALL  ↑     AUDITORIUM  →", Vector3(0, 2.25, 21.116), 0.0, 0.0035, false, &"cream")
 	_bus_stop(map)
 	TownBlocks.build(map)
 	for boundary in [
@@ -139,9 +142,16 @@ static func _bus_stop(map) -> void:
 		map.box("Bus shelter steel post", Vector3(x + edge, 1.14, z - 0.61), Vector3(0.12, 2.28, 0.12), TRIM)
 	Furniture.outdoor_bench(map, "Bus shelter bench", Vector3(x, 0, z + 0.27), 0.0, false)
 	map.box("Bus stop pole", Vector3(-0.95, 1.31, z), Vector3(0.11, 2.62, 0.11), BRASS)
-	map.box("Bus stop plate", Vector3(-0.95, 2.46, z), Vector3(0.95, 0.62, 0.12), Color("#435c5c"), false)
-	map.sign_text("COLLEGE ROAD", Vector3(-0.95, 2.49, z + 0.07), 0.0, 0.0035)
-	map.sign_text("BUS STOP", Vector3(-0.95, 2.49, z - 0.07), PI, 0.004)
+	map.box("Bus stop two-tone enamel plate", Vector3(-0.95, 2.46, z), Vector3(0.95, 0.62, 0.12), Color("#40554d"), false, &"painted_metal")
+	for face: float in [-1.0, 1.0]:
+		map.box("Bus stop cream enamel field", Vector3(-0.95, 2.48, z + face * 0.066), Vector3(0.82, 0.48, 0.012), Color("#f1e6cc"), false, &"painted_metal")
+		map.box("Bus stop green enamel rule", Vector3(-0.95, 2.265, z + face * 0.074), Vector3(0.82, 0.045, 0.012), Color("#40554d"), false, &"painted_metal")
+	for side: float in [-1.0, 1.0]:
+		for face: float in [-1.0, 1.0]:
+			map.box("Bus plate retaining clamp", Vector3(-0.95 + side * 0.37, 2.46, z + face * 0.080),
+				Vector3(0.055, 0.50, 0.027), Color("#9d9a83"), false, &"painted_metal")
+	map.sign_text("COLLEGE ROAD", Vector3(-0.95, 2.49, z + 0.077), 0.0, 0.0020, false, &"dark")
+	map.sign_text("BUS STOP", Vector3(-0.95, 2.49, z - 0.077), PI, 0.0032, false, &"dark")
 
 
 static func _grounds_planting(map) -> void:

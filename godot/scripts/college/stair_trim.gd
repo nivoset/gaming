@@ -35,7 +35,7 @@ static func residence_store(map, color: Color) -> void:
 		Vector3(0.115, door_height, opening_end - opening_start), false, false)
 	map.box("Linen cupboard brass plate", Vector3(right + 0.074, 1.69, 4.64),
 		Vector3(0.019, 0.12, 0.28), DARK_METAL, false, &"painted_metal")
-	map.sign_text("LINEN", Vector3(right + 0.093, 1.69, 4.64), PI / 2.0, 0.0027)
+	map.sign_text("LINEN", Vector3(right + 0.093, 1.69, 4.64), PI / 2.0, 0.0027, false, &"cream")
 	var wood := Color("#746049")
 	map.box("Linen store upper shelf", Vector3(-27.05, 1.65, 4.69), Vector3(0.98, 0.048, 0.42), wood, true, &"oak")
 	map.box("Linen store lower shelf", Vector3(-27.05, 1.13, 4.69), Vector3(0.98, 0.048, 0.42), wood, true, &"oak")

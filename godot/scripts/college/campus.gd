@@ -2,6 +2,7 @@ extends RefCounted
 
 const Furniture := preload("res://scripts/college/furniture_models.gd")
 const Vegetation := preload("res://scripts/college/vegetation.gd")
+const TownBlocks := preload("res://scripts/college/town_blocks.gd")
 const START := Vector3(0, 0.035, 29)
 const SERVICE_EXIT := Vector3(37.5, 0.035, -36)
 const STONE := Color("#b9ab91")
@@ -13,7 +14,6 @@ const OUTDOOR_RENDER_LAYER := 1 << 1
 
 
 static func build(map) -> void:
-	map.box("Distant campus lawns", Vector3(1, -0.85, -3), Vector3(220, 0.20, 210), GRASS.darkened(0.06), false)
 	var grade: StaticBody3D = map.box("Campus grade", Vector3(1, -0.3, -3), Vector3(86, 0.6, 79), GRASS)
 	(grade.get_node("Surface") as MeshInstance3D).hide()
 	# Local render surfaces let the compatibility renderer select lights near each patch.
@@ -55,6 +55,7 @@ static func build(map) -> void:
 	map.sign_text("BELLWETHER COLLEGE", Vector3(0, 2.72, 21.081), 0.0, 0.006)
 	map.sign_text("←  RESIDENCE     ACADEMIC HALL  ↑     AUDITORIUM  →", Vector3(0, 2.25, 21.095), 0.0, 0.0035)
 	_bus_stop(map)
+	TownBlocks.build(map)
 	for boundary in [
 		[Vector3(-42, 1.5, -3), Vector3(0.3, 3, 78)],
 		[Vector3(44, 1.5, -3), Vector3(0.3, 3, 78)],

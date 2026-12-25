@@ -12,6 +12,10 @@ static func build(map, circuit) -> void:
 	_fixture(map, circuit, "Bus stop post", Vector3(-5.18, 2.83, 28.2), 2.54, Vector2(1.25, 0))
 	_fixture(map, circuit, "South pavement post", Vector3(2.58, 3.07, 26.28), 2.74, Vector2(-1.28, -0.23))
 
+	# Street-side pools anchor the edge of College Road after dark.
+	for x: float in [-20.5, -1.4, 15.1]:
+		_fixture(map, circuit, "College Road curb lantern", Vector3(x, 3.35, 38.96), 3.01, Vector2(0.0, -1.5))
+
 	# Gate piers mark the entrance, while the central opening stays unobstructed.
 	for x: float in [-4.4, 4.4]:
 		var arm := Vector3(x - signf(x) * 0.21, 2.54, 21.0)

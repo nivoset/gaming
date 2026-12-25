@@ -1,6 +1,8 @@
 extends RefCounted
 
 const Auditorium := preload("res://scripts/college/auditorium_layout.gd")
+const CAMPUS_SKY := preload("res://assets/college/sky/bellwether_sky.gdshader")
+const CAMPUS_CLOUDS := preload("res://assets/college/sky/bellwether_clouds.png")
 
 const Controls := preload("res://scripts/college/light_controls.gd")
 const ExteriorPaths := preload("res://scripts/college/exterior_path_lights.gd")
@@ -35,36 +37,35 @@ static func _sky(map) -> void:
 	world.environment = environment
 	map.add_child(world)
 
+	var sky := Sky.new()
+	var backdrop := ShaderMaterial.new()
+	backdrop.shader = CAMPUS_SKY
+	backdrop.set_shader_parameter("after_dark", map.after_dark)
+	backdrop.set_shader_parameter("cloud_field", CAMPUS_CLOUDS)
+	sky.sky_material = backdrop
+	sky.radiance_size = Sky.RADIANCE_SIZE_64
+	environment.sky = sky
+	environment.background_mode = Environment.BG_SKY
+
 	if map.after_dark:
-		environment.background_mode = Environment.BG_COLOR
-		environment.background_color = Color("#010204")
 		environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 		environment.ambient_light_color = Color("#aeb8cb")
 		environment.ambient_light_energy = 0.035
 		environment.fog_enabled = false
 		return
 
-	var sky := Sky.new()
-	var gradient := ProceduralSkyMaterial.new()
-	gradient.sky_top_color = Color("#5d83a4")
-	gradient.sky_horizon_color = Color("#decbb0")
-	gradient.ground_horizon_color = Color("#c5b69d")
-	gradient.ground_bottom_color = Color("#837b6d")
-	gradient.sky_curve = 0.29
-	gradient.ground_curve = 0.19
-	sky.sky_material = gradient
-	environment.sky = sky
-	environment.background_mode = Environment.BG_SKY
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color("#d8d8c9")
 	environment.ambient_light_energy = 0.27
 	environment.fog_enabled = true
 	environment.fog_light_color = Color("#d5c7ac")
 	environment.fog_density = 0.0009
+	environment.fog_sky_affect = 0.0
 
 	var sky_light := DirectionalLight3D.new()
 	sky_light.name = "Late afternoon sun"
 	sky_light.rotation_degrees = Vector3(-34, -42, 0)
+	backdrop.set_shader_parameter("sunlight_direction", sky_light.transform.basis.z)
 	sky_light.light_color = Color("#ffe1b4")
 	sky_light.light_energy = 1.09
 	sky_light.shadow_enabled = true

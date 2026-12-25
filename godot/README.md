@@ -40,6 +40,8 @@ Each building has one open upstairs casement among its glazed windows. Stand ben
 
 Aim at a wall switch or the small toggle on a desk lamp and press **E**. Ceiling fixtures and desk lamps are separate, and the auditorium has independent house and stage controls. The campus exterior switch is just inside the Academic Hall service entrance.
 
+See the [signage review](docs/signage-review.md) for the locations checked in Bellwether College and Maplewood Crescent and the findings from both passes.
+
 ## Collision checks
 
 Run the headless check from this folder to verify all four starts, patrol navigation around solid cover, player collision, sight and interaction blocking, alternate Conservatory access, both orchid interlocks, and the imported NPC meshes and costume overrides.

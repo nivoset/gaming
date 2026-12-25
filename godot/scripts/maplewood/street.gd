@@ -47,9 +47,9 @@ static func build(map) -> void:
 	_fence(map, Vector3(20.6, 0, -24.2), 4.4)
 	_fence(map, Vector3(-4.4, 0, 23.5), 7.1)
 	_fence(map, Vector3(4.5, 0, 23.5), 3.5)
-	_address(map, "02", Vector3(-3.15, 1.65, -7.06), 0.0)
-	_address(map, "03", Vector3(20.45, 1.65, -10.86), 0.0)
-	_address(map, "05", Vector3(3.12, 1.65, 7.64), PI)
+	_address(map, "02", Vector3(-3.15, 1.65, -7.05), 1.0, Color("#52675d"), &"cream")
+	_address(map, "03", Vector3(22.56, 1.65, -10.89), 1.0, Color("#4d4337"), &"engraved")
+	_address(map, "05", Vector3(3.12, 1.65, 7.64), -1.0, Color("#e2d5b5"), &"dark")
 	_market_state(map)
 	for x in [-41.0, -18.0, 11.0, 34.0]:
 		if map.after_dark:
@@ -103,15 +103,34 @@ static func _fence(map, at: Vector3, length: float) -> void:
 		map.box("Garden fence picket", at + Vector3(x, 0.47, 0.065), Vector3(0.10, 0.94, 0.065), WOOD, false)
 
 
-static func _address(map, number: String, at: Vector3, facing: float) -> void:
-	map.box("House number plaque", at, Vector3(0.38, 0.25, 0.06), Color("#344745"), false)
-	map.sign_text(number, at + Vector3(0, 0, 0.036 * cos(facing)), facing, 0.0046)
+static func _address(map, number: String, wall: Vector3, outward: float, enamel: Color, lettering: StringName) -> void:
+	var face := Vector3(0, 0, outward)
+	map.box("Screwed house number plate " + number, wall + face * 0.012, Vector3(0.34, 0.19, 0.028),
+		enamel, false, &"painted_metal")
+	for x: float in [-0.137, 0.137]:
+		map.box("House number fastener", wall + Vector3(x, 0, outward * 0.029), Vector3(0.015, 0.015, 0.009),
+			Color("#b29d70"), false, &"painted_metal")
+	var facing := 0.0 if outward > 0.0 else PI
+	map.sign_text(number, wall + face * 0.030, facing, 0.0032, false, lettering)
 
 
 static func _market_state(map) -> void:
-	var board := Vector3(-44.5, 1.20, -6.25)
-	map.box("Market hours board", board, Vector3(1.5, 0.58, 0.12), Color("#563e2c"), false)
-	map.sign_text("MARKET CLOSED" if map.after_dark else "MARKET OPEN", board + Vector3(0, 0, 0.074), 0.0, 0.0032)
+	var board := Vector3(-44.5, 0.89, -6.25)
+	var stain := Color("#604836")
+	for side: float in [-1.0, 1.0]:
+		map.box("Market sign upright", Vector3(board.x + side * 0.60, 0.50, board.z),
+			Vector3(0.09, 1.00, 0.09), stain, false, &"oak")
+		map.box("Market sign foot", Vector3(board.x + side * 0.60, 0.045, board.z),
+			Vector3(0.15, 0.09, 0.53), stain, false, &"oak")
+	map.box("Market hours sign frame", board, Vector3(1.40, 0.43, 0.10), stain, true, &"oak")
+	var card := Color("#d8be9e") if map.after_dark else Color("#e4d6ae")
+	map.box("Market hours card", board + Vector3.BACK * 0.054, Vector3(1.26, 0.31, 0.012),
+		card, false, &"plaster")
+	for x: float in [-0.58, 0.58]:
+		map.box("Market hours card clip", board + Vector3(x, 0.14, 0.063), Vector3(0.045, 0.06, 0.013),
+			Color("#9f8c63"), false, &"painted_metal")
+	var hours := "MARKET CLOSED" if map.after_dark else "MARKET OPEN"
+	map.sign_text(hours, board + Vector3.BACK * 0.064, 0.0, 0.0030, false, &"dark")
 	if not map.after_dark:
 		for x in [-46.75, -46.15, -45.55]:
 			map.box("Market delivery crate", Vector3(x, 0.21, -6.7), Vector3(0.50, 0.42, 0.42), Color("#a0784d"))

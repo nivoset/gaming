@@ -9,10 +9,7 @@ static func build(map) -> void:
 	var brass := Color(0.68, 0.49, 0.20)
 	var green := Color(0.22, 0.38, 0.24)
 	var red := Color(0.48, 0.16, 0.12)
-	var closed_text := "CLOSED" if map.after_dark else "OPEN"
-
-	# The street-facing card states the same access state as the front door.
-	map.sign_text("VIEWING " + closed_text, Vector3(2.0, 2.35, 7.57), PI)
+	_signs(map)
 	map.box("Showroom welcome mat", Vector3(2.0, 0.025, 8.65), Vector3(1.7, 0.05, 1.1), fabric, false)
 
 	# The public showroom occupies the front west side; keep the doorway and
@@ -59,3 +56,23 @@ static func build(map) -> void:
 	map.box("Bedroom pillow", Vector3(4.35, 3.79, 14.95), Vector3(0.68, 0.12, 0.38), paper, false)
 	map.box("Bedside stool", Vector3(3.55, 3.48, 15.05), Vector3(0.5, 0.42, 0.5), wood_light)
 	map.box("Bedside keepsake", Vector3(3.55, 3.74, 15.05), Vector3(0.22, 0.22, 0.22), brass, false)
+
+
+static func _signs(map) -> void:
+	# The broker changes the card in the shallow frame above the porch door.
+	var header := Vector3(2.0, 2.36, 7.617)
+	var stain := Color("#604a34")
+	map.box("Viewing card frame", header, Vector3(1.49, 0.34, 0.05), stain, false, &"oak")
+	var card := Color("#d9b79e") if map.after_dark else Color("#e4d4ae")
+	map.box("Printed viewing card", header + Vector3.FORWARD * 0.030, Vector3(1.35, 0.25, 0.012),
+		card, false, &"plaster")
+	for x: float in [-0.63, 0.63]:
+		map.box("Viewing card brass clip", header + Vector3(x, 0.106, -0.039), Vector3(0.04, 0.06, 0.018),
+			Color("#9f8452"), false, &"painted_metal")
+	var state := "VIEWING CLOSED" if map.after_dark else "VIEWING OPEN"
+	map.sign_text(state, header + Vector3.FORWARD * 0.039, PI, 0.0032, false, &"dark")
+
+	# A small plaque on the public side of the stair screen marks the private rooms.
+	var screen := Vector3(-0.588, 1.55, 12.16)
+	map.box("Private stair plaque", screen, Vector3(0.022, 0.18, 0.44), stain, false, &"oak")
+	map.sign_text("PRIVATE", screen + Vector3.LEFT * 0.015, -PI / 2.0, 0.00225, false, &"cream")

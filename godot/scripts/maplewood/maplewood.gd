@@ -33,6 +33,8 @@ func build() -> void:
 	BennettLighting.build(self)
 	WhitmoreLighting.build(self)
 	ViewingLighting.build(self)
+	for sign: Label3D in find_children("*", "Label3D", true, false):
+		sign.shaded = true
 
 
 func visit_upper_floor(at: Vector3) -> String:

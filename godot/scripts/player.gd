@@ -12,6 +12,7 @@ const MOUSE_SENSITIVITY := 0.0022
 var camera := Camera3D.new()
 var crouched := false
 var on_wet_walkway := false
+var carrying_bulky := false
 var _capsule := CapsuleShape3D.new()
 var _shape := CollisionShape3D.new()
 var _step_timer := 0.0
@@ -42,7 +43,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	var wants_crouch := Input.is_action_pressed("crouch")
+	var wants_crouch := not carrying_bulky and Input.is_action_pressed("crouch")
 	var height := CROUCH_HEIGHT if wants_crouch else STANDING_HEIGHT
 	if wants_crouch or _can_stand():
 		_set_height(move_toward(_capsule.height, height, 4.0 * delta))
@@ -51,6 +52,8 @@ func _physics_process(delta: float) -> void:
 	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var movement := transform.basis * Vector3(input.x, 0.0, input.y)
 	var speed := CROUCH_SPEED if crouched else WALK_SPEED
+	if carrying_bulky:
+		speed *= 0.67
 	if on_wet_walkway and not crouched:
 		speed *= 0.92
 	velocity.x = movement.x * speed

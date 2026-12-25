@@ -37,6 +37,7 @@ func show_board() -> void:
 	_button("Brief the Museum Gallery", mission_chosen.emit.bind(Mission.Job.GALLERY)).grab_focus()
 	_button("Brief the Conservatory", mission_chosen.emit.bind(Mission.Job.CONSERVATORY))
 	_button("Scout Maplewood Crescent", mission_chosen.emit.bind(Mission.Job.MAPLEWOOD))
+	_button("Brief Bellwether College", mission_chosen.emit.bind(Mission.Job.COLLEGE))
 
 
 func show_briefing(job: Mission.Job) -> void:
@@ -82,7 +83,9 @@ func show_hud(mission: Mission) -> void:
 
 func update_hud(mission: Mission) -> void:
 	var goal: String = Mission.TARGETS[mission.job]
-	if mission.job == Mission.Job.MAPLEWOOD:
+	if mission.job == Mission.Job.COLLEGE:
+		goal = mission.college.objective_text()
+	elif mission.job == Mission.Job.MAPLEWOOD:
 		var visited := mission.maplewood.visited
 		goal = "Return to Arthur’s Market" if mission.primary_secured else "Scout the upper floors   %d / 3" % visited.size()
 		for house: String in Mission.Maplewood.UPSTAIRS:
@@ -98,6 +101,8 @@ func update_hud(mission: Mission) -> void:
 	elif mission.job == Mission.Job.MAPLEWOOD:
 		state += "\n" + Mission.ROUTES[mission.job][mission.route]
 		state += "   /   Private" if mission.maplewood.restricted(mission.player.position) else "   /   Public"
+	elif mission.job == Mission.Job.COLLEGE:
+		state += "\n" + ("Staff or residents only" if mission.college.restricted(mission.player.position) else "Public campus")
 	else:
 		state += "\n" + ("STAFF ONLY" if mission.is_staff_area() else "Public grounds")
 		if mission.visitor_pass and not mission.foyer_open:
@@ -130,6 +135,10 @@ func show_debrief(mission: Mission) -> void:
 	_heading("JOB DEBRIEF", "Ghost eligible" if mission.ghost_eligible() else "Recovery")
 	_copy(Mission.TITLES[mission.job])
 	var result := "Three houses scouted" if mission.job == Mission.Job.MAPLEWOOD else "%s secured" % Mission.TARGETS[mission.job]
+	if mission.job == Mission.Job.COLLEGE:
+		result = "Final paper secured" if mission.route == Mission.College.EXAM else "Prank set on stage"
+	if mission.window_caught:
+		result = "Caught making a window entry"
 	_copy("%s   /   %s" % [result, _clock(mission.elapsed)])
 	var notice := "No confirmed notice" if mission.notice.is_empty() else "Confirmed notice   " + mission.notice
 	_copy(notice)

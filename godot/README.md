@@ -28,6 +28,18 @@ Choose **Scout Maplewood Crescent** and select **Morning** or **After dark**. Fr
 
 The market, neighboring lots, trees, and parked cars come from `Maplewood-Night-80.blend`. The three playable shells and their rooms were built in Godot around the source lot layout.
 
+### Bellwether College
+
+Choose **Brief Bellwether College** and start either job at the south bus stop. The residence hall is west of the quad, the auditorium is east, and Academic Hall is north. Leave by the bus stop or the marked service-lane exit.
+
+In **Final Papers**, identify History 204 using the course notice in Academic Hall or the print-room job sheet. Take a packet through the rear service entrance before collection, or use the public stair to reach the upstairs faculty copy. The upstairs copy stays available after the print-room pickup ends.
+
+In **Dean for a Day**, pick up the mock diploma and cardboard owl in the residence. Use the auditorium foyer and central aisle or go around to the north loading door. The owl slows movement and requires standing. The backstage prop table lets you set it down and pick it up again. Place both props at the awards podium and leave.
+
+Each building has one open upstairs casement among its glazed windows. Stand beneath the open leaves, look up, and press **E** to spend your one silk line. The residence elm offers a slower climb to the same bedroom window without using the line. Stand beside the trunk and look up at the low bough. If anyone sees you climbing, the attempt ends. Both climbs require free hands.
+
+Aim at a wall switch or the small toggle on a desk lamp and press **E**. Ceiling fixtures and desk lamps are separate, and the auditorium has independent house and stage controls. The campus exterior switch is just inside the Academic Hall service entrance.
+
 ## Collision checks
 
 Run the headless check from this folder to verify all four starts, patrol navigation around solid cover, player collision, sight and interaction blocking, alternate Conservatory access, both orchid interlocks, and the imported NPC meshes and costume overrides.
@@ -35,6 +47,7 @@ Run the headless check from this folder to verify all four starts, patrol naviga
 ```sh
 godot --headless --path . --fixed-fps 60 --script res://tests/world_collision.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/maplewood_access.gd
+godot --headless --path . --fixed-fps 60 --script res://tests/college_routes.gd
 ```
 
 ## Project structure
@@ -43,6 +56,7 @@ godot --headless --path . --fixed-fps 60 --script res://tests/maplewood_access.g
 - `scripts/mission.gd` launches the maps and manages tools, interactions, and attempt state.
 - `scripts/conservatory_grounds.gd` builds Aster Conservatory's exterior, foyer, and delivery court.
 - `scripts/maplewood/` builds the neighborhood from the original street asset and separates each playable house's layout, decoration, and lighting.
+- `scripts/college/` builds the two college scenarios, with independent building layouts, dressing, lighting, item models, and cast routes.
 - `scripts/player.gd` implements first-person controls, collision, and footsteps.
 - `scripts/guard.gd` implements patrols, sight, suspicion, and sound investigation.
 - `assets/characters/` contains the Collins, Harold, Margaret, and Connie meshes from the Maplewood Crescent street scene in `Maplewood-Night-80.blend`. The Gallery uses Collins's original uniform. The Conservatory reuses the street meshes with alternate garment colors over the original textures. [Maplewood Crescent Unity review 80](https://drive.google.com/drive/folders/1G-yEpbzy52YUmssl5IHEeKWUs9WW3haM)

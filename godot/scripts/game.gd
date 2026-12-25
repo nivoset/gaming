@@ -63,6 +63,7 @@ func _start(selection: int) -> void:
 	mission.job = job
 	mission.route = route
 	mission.extracted.connect(_debrief)
+	mission.attempt_failed.connect(_debrief)
 	add_child(mission)
 	_set_screen(Screen.PLAYING)
 	_ui.show_hud(mission)

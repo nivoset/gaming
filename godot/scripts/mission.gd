@@ -6,28 +6,33 @@ const Guard := preload("res://scripts/guard.gd")
 const ConservatoryGrounds := preload("res://scripts/conservatory_grounds.gd")
 const Maplewood := preload("res://scripts/maplewood/maplewood.gd")
 const MaplewoodCast := preload("res://scripts/maplewood/cast.gd")
+const College := preload("res://scripts/college/college.gd")
+const CollegeCast := preload("res://scripts/college/cast.gd")
 
 signal extracted
+signal attempt_failed
 
-enum Job { GALLERY, CONSERVATORY, MAPLEWOOD }
+enum Job { GALLERY, CONSERVATORY, MAPLEWOOD, COLLEGE }
 enum Interaction {
 	PRIMARY, EXIT, VALVE, OPTIONAL, RECEPTION, FOYER_DOOR,
 	INVITATION, SHIFT_TAG, DELIVERY_DOOR, EXHIBIT_KEY, CASE_RELEASE,
 	SHOW_ORDERS, CASE_BALLAST, TRAY_RELAY, KEY_SIGN_OUT, TRAY_INSPECTION_REQUEST
 }
 
-const TITLES := ["The Museum Gallery", "The Conservatory", "Maplewood Crescent"]
-const TARGETS := ["Glass Moth", "Moon Orchid", "Neighborhood survey"]
-const ROUTES := [["Service route", "Skylight route"], ["Arrival drive", "Garden road"], ["Morning", "After dark"]]
+const TITLES := ["The Museum Gallery", "The Conservatory", "Maplewood Crescent", "Bellwether College"]
+const TARGETS := ["Glass Moth", "Moon Orchid", "Neighborhood survey", "Campus job"]
+const ROUTES := [["Service route", "Skylight route"], ["Arrival drive", "Garden road"], ["Morning", "After dark"], ["Final Papers", "Dean for a Day"]]
 const BRIEFINGS := [
 	"Recover the Glass Moth and extract through the south gate. A pressure sensor surrounds the display.",
 	"Recover the Moon Orchid and leave from the south gate. Scout how guests and staff get inside. The case has a locked latch and a separate pressure tray. Look for show orders and watch the collection guard’s rounds.",
-	"Start at Arthur’s Market. Scout the upper floors at Bennett No. 02, Whitmore No. 03, and Viewing House No. 05, then return to the market. Watch the street and follow the rear lanes if a front entrance is busy."
+	"Start at Arthur’s Market. Scout the upper floors at Bennett No. 02, Whitmore No. 03, and Viewing House No. 05, then return to the market. Watch the street and follow the rear lanes if a front entrance is busy.",
+	"Start at the south bus stop. The residence is west, the auditorium is east, and Academic Hall is across the quad. Use a silk line or the residence elm to reach an open upstairs window. Being seen climbing ends the job. Leave by the bus stop or the north service lane."
 ]
 const ROUTE_NOTES := [
 	["Enter from the west service side.", "Enter at the north landing using one silk line."],
 	["Walk through the South Gate to the public terrace.", "Follow the garden service entrance to the delivery court."],
-	["Deliveries are underway, the garage bay is up, and the viewing is open.", "Shops are closed, Collins changes his rounds, and the rear lanes stay open."]
+	["Deliveries are underway, the garage bay is up, and the viewing is open.", "Shops are closed, Collins changes his rounds, and the rear lanes stay open."],
+	["Find the History 204 final in the print room or upstairs in Academic Hall.", "Take the cardboard owl and mock diploma from the residence to the auditorium podium."]
 ]
 const WALKWAY := Rect2(-1.5, -5.5, 5.0, 11.0)
 const MIST_REACH := Rect2(-1.5, -4.5, 7.0, 9.0)
@@ -49,6 +54,7 @@ var coins := 3
 var silk_lines := 1
 var elapsed := 0.0
 var primary_secured := false
+var window_caught := false
 var optional_secured := false
 var sensor_triggered := false
 var valve_used := false
@@ -70,6 +76,7 @@ var notice := ""
 var events: Array[String] = []
 var prompt := ""
 var maplewood: Maplewood
+var college: College
 
 var _guards: Array[Guard] = []
 var _visitors: Array[Guard] = []
@@ -113,7 +120,9 @@ func _ready() -> void:
 	_build_world()
 	player = Player.new()
 	player.name = "Burglar"
-	if job == Job.MAPLEWOOD:
+	if job == Job.COLLEGE:
+		player.position = College.Campus.START
+	elif job == Job.MAPLEWOOD:
 		player.position = Maplewood.START
 		player.rotation.y = -PI * 0.5
 	elif job == Job.CONSERVATORY:
@@ -126,8 +135,8 @@ func _ready() -> void:
 		player.rotation_degrees.y = -24.0
 	player.footstep.connect(_hear_footstep)
 	add_child(player)
-	if job == Job.MAPLEWOOD:
-		player.collision_mask |= Maplewood.GLASS
+	if job in [Job.MAPLEWOOD, Job.COLLEGE]:
+		player.collision_mask |= College.GLASS
 
 	_log("Attempt started • " + ROUTES[job][route])
 	if job == Job.GALLERY and route == 1:
@@ -148,6 +157,9 @@ func _physics_process(delta: float) -> void:
 	elapsed += delta
 	if job == Job.MAPLEWOOD:
 		_update_maplewood(delta)
+		return
+	if job == Job.COLLEGE:
+		_update_college(delta)
 		return
 	var floor_position := Vector2(player.position.x, player.position.z)
 	player.on_wet_walkway = valve_used and WALKWAY.has_point(floor_position)
@@ -211,11 +223,109 @@ func _update_maplewood(delta: float) -> void:
 		prompt = maplewood.door_prompt(door) if door != null else _nearby_cue()
 
 
+func _update_college(delta: float) -> void:
+	if window_caught:
+		return
+	if college.update_schedule(elapsed):
+		_log("The print-room collection has ended. A faculty copy is still in Records.")
+	var restricted := college.restricted(player.position)
+	for guard in _guards:
+		guard.tick(delta, player, false, restricted)
+	for visitor in _visitors:
+		visitor.tick(delta, player, false, false)
+	if college.windows.is_active():
+		_update_window_climb(delta)
+		return
+	if _coin_requested:
+		_coin_requested = false
+		_throw_coin()
+	var exit_ready := primary_secured and college.at_exit(player.position)
+	var light_switch := college.light_controls.target(player)
+	var station := college.station_target(player) if light_switch == null else null
+	var door := college.door_target(player) if light_switch == null and station == null else null
+	var window := college.windows.nearby(player)
+	var window_aimed := not window.is_empty() and college.windows.is_looking_at(window, player)
+	if _interact_requested:
+		_interact_requested = false
+		if exit_ready:
+			_log("Left college grounds")
+			extracted.emit()
+			return
+		if window_aimed:
+			_start_window_climb(window)
+		elif light_switch != null:
+			_say(college.light_controls.operate(light_switch), 0.85)
+		elif station != null:
+			_say(college.use_station(station, player))
+			if college.solved and not primary_secured:
+				primary_secured = true
+				_log("Final secured" if route == College.EXAM else "Prank set on stage")
+		elif door != null:
+			_say(college.operate(door))
+	if elapsed < _message_until and not _message.is_empty():
+		prompt = _message
+	elif exit_ready:
+		prompt = "E   Leave college grounds"
+	elif window_aimed:
+		prompt = "E   Climb %s • Stay unseen" % window.to_lower()
+	elif light_switch != null:
+		prompt = college.light_controls.prompt(light_switch)
+	elif station != null:
+		prompt = college.station_prompt(station)
+	elif door != null:
+		prompt = college.door_prompt(door)
+	elif not window.is_empty():
+		prompt = "Look up at the open window" if college.windows.approaches[window].uses_line else "Look up at the elm’s low bough"
+	else:
+		prompt = _nearby_cue()
+
+
+func _start_window_climb(window: String) -> void:
+	var uses_line := college.windows.approaches[window].uses_line
+	if uses_line and silk_lines == 0:
+		_say("You have already used your silk line.")
+	elif player.carrying_bulky:
+		_say("You need both hands to climb. Stage the owl before making a window entry.")
+	elif player.crouched:
+		_say("Stand up to climb.")
+	elif college.windows.begin(window, player):
+		if uses_line:
+			silk_lines -= 1
+			_log("Silk line used at the %s" % window.to_lower())
+		else:
+			_log("Climbed the residence elm toward the bedroom window")
+		_say("Climbing • Keep out of sight")
+	else:
+		_say("The approach is blocked. Move closer to the climb.")
+
+
+func _update_window_climb(delta: float) -> void:
+	_interact_requested = false
+	_coin_requested = false
+	var window := college.windows.active_label
+	var result := college.windows.advance(player, delta)
+	var observer := college.windows.witness(player, _guards + _visitors)
+	if observer != null:
+		window_caught = true
+		_confirm_notice(observer.patrol_name, "seen climbing at the " + window.to_lower())
+		attempt_failed.emit()
+		return
+	if not result.is_empty():
+		_say(result)
+		prompt = result
+	else:
+		prompt = "Climbing • Keep out of sight"
+
+
 func tools_text() -> String:
 	var coin_text := "1 coin" if coins == 1 else "%d coins" % coins
+	var line_text := "1 silk line" if silk_lines == 1 else "0 silk lines"
+	if job == Job.COLLEGE:
+		var carried_items := college.inventory_text()
+		var tools := "%s   /   %s" % [coin_text, line_text]
+		return tools if carried_items.is_empty() else tools + "   /   " + carried_items
 	if job == Job.MAPLEWOOD:
 		return coin_text
-	var line_text := "1 silk line" if silk_lines == 1 else "0 silk lines"
 	if job == Job.CONSERVATORY:
 		var carried := PackedStringArray([coin_text])
 		if visitor_pass:
@@ -585,6 +695,8 @@ func _throw_coin() -> void:
 func _hear_footstep(at: Vector3, crouched: bool) -> void:
 	if crouched or (job == Job.CONSERVATORY and not is_staff_area()) or (job == Job.MAPLEWOOD and not maplewood.restricted(at)):
 		return
+	if job == Job.COLLEGE and not college.restricted(at):
+		return
 	var listener := _nearest_guard(at, 7.0 if player.on_wet_walkway else 4.2)
 	if listener != null:
 		listener.investigate(at, "footsteps")
@@ -627,6 +739,16 @@ func _say(message: String, duration := 3.1) -> void:
 
 
 func _build_world() -> void:
+	if job == Job.COLLEGE:
+		college = College.new()
+		college.name = "College"
+		college.scenario = route
+		add_child(college)
+		college.build()
+		CollegeCast.build(self, route == College.PRANK)
+		for person in _guards + _visitors:
+			person.collision_mask |= College.GLASS
+		return
 	if job == Job.MAPLEWOOD:
 		maplewood = Maplewood.new()
 		maplewood.name = "Maplewood"

@@ -10,6 +10,9 @@ func run():
 		g.stage=i
 		g.reset_bout()
 		g.active=i!=0
+		if i==1:
+			g.hp=73
+			g.rival=48
 		if g.active:
 			g.ids=[0,1]
 			g.pos=[Vector2(185,542),Vector2(g.width-185,542)]

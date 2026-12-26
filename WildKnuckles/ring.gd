@@ -950,29 +950,41 @@ func ribbon(cx,y,title,subtitle,tint):
 	label(title,cx,y,45,tint)
 	label(subtitle,cx,y+34,25)
 
+func health_bar(x, fraction, color):
+	var top=100.0
+	var height=550.0
+	var fill=height*clampf(fraction,0,1)
+	var level=top+height-fill
+	draw_rect(Rect2(x-17,top-6,34,height+12),INK)
+	draw_rect(Rect2(x-11,top,22,height),Color("422749"))
+	if fill>0:
+		draw_rect(Rect2(x-11,level,22,fill),color)
+		draw_rect(Rect2(x-11,level,4,fill),color.lightened(.42))
+	for j in range(1,10):
+		draw_rect(Rect2(x-11,top+j*height/10-2,22,4),INK)
+	if fill>0:
+		draw_rect(Rect2(x-12,level,24,minf(4,fill)),MILK)
+
 func hud():
 	if bare:
 		return
 	var cx = width/2
 	for i in 2:
 		var d = i*2-1
-		var x = cx+d*(cx/2+65)
-		var w = cx-205
+		var edge = 32 if i==0 else width-32
 		var v = hp/100.0 if i==0 else rival/float(100+12*stage)
 		var color = MINT if i==0 else PINK
-		label("YOU" if i==0 else NAMES[stage],x,45,36)
-		draw_rect(Rect2(x-w/2-6,51,w+12,33),INK)
-		draw_rect(Rect2(x-w/2,57,w,21),Color("4b2b5f"))
-		draw_rect(Rect2(x-w/2+(w*(1-v) if i else 0),57,w*v,21),color)
-		for j in range(1,10):
-			draw_line(Vector2(x-w/2+j*w/10,57),Vector2(x-w/2+j*w/10,78),INK,3)
-		if i==0:
-			draw_rect(Rect2(x-w/2,85,w,8),INK)
-			draw_rect(Rect2(x-w/2,85,w*stamina/100,8),PINK if tired else SUN)
+		health_bar(edge,v,color)
+		var title = "YOU" if i==0 else NAMES[stage]
+		var half = FONT.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,36).x/2
+		label(title,edge-d*(half-9),51,36,color)
 		for j in 3:
-			var at = Vector2(x+d*(w/2-14-j*23),32)
+			var at = Vector2(edge-d*(half*2+16+j*23),39)
 			draw_circle(at,10,INK)
 			draw_circle(at,7,PINK if round_downs[i]>j else Color("635578"))
+		if i==0:
+			draw_rect(Rect2(18,63,146,16),INK)
+			draw_rect(Rect2(22,67,138*stamina/100,8),PINK if tired else SUN)
 	label("RD %d   %d:%02d"%[round_no,ceili(clock)/60,ceili(clock)%60],cx,51,45,SUN)
 	label(VENUES[stage],cx,82,23)
 	for j in 3:
@@ -988,7 +1000,8 @@ func hud():
 		return
 	for i in 2:
 		var x = 0.16*width if i==0 else width*0.84
-		var box = Rect2(x-width*0.127,220,width*0.254,440)
+		var radius = minf(width*.127,width*.16-69)
+		var box = Rect2(x-radius,220,radius*2,440)
 		if ids[i]<0:
 			for sx in [-1,1]:
 				for sy in [-1,1]:

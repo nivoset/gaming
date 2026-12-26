@@ -1,8 +1,10 @@
-# Wild Knuckles 0.6
+# Wild Knuckles 0.7
 
 A landscape, first-person arcade boxing ladder for Android 7 or newer with OpenGL ES 3, two simultaneous touches and an accelerometer. This is an offline debug build. The only permission requested is vibration. No accounts, network access or saved progress.
 
 ## In the ring
+
+Your health is the turquoise bar on the left edge. Your opponent’s health is the red bar on the right. Both empty from the top. The short yellow bar under YOU shows stamina.
 
 1. Hold the phone in a comfortable neutral landscape position. Put one thumb near the lower part of each bracket. Hold still for 0.35 seconds to set the two home dots and calibrate neutral tilt.
 2. Keep both thumbs down. Slide either thumb straight up for a jab or diagonally up toward the center for a cross. For an uppercut, trace the bottom of a J inward, then rise sharply. Mirror the motion on the right. Slide one thumb inward horizontally and hold briefly for a hook.
@@ -42,8 +44,8 @@ Open project.godot in Godot 4.7.2. Godot renders the player arms and all gloves 
 
 Configure the Godot Android SDK, Java and debug keystore paths in Editor Settings and install the matching official templates. This build used OpenJDK 21, Android build tools 35.0.0 and Godot 4.7.2 stable. Use your own Android debug key. A different signing key requires removing the prior debug install before installing its replacement.
 
-    godot --headless --export-debug Android ../WildKnuckles-v6-dev.apk
-    adb install -r ../WildKnuckles-v6-dev.apk
+    godot --headless --export-debug Android ../WildKnuckles-v7-dev.apk
+    adb install -r ../WildKnuckles-v7-dev.apk
 
 ## Replay tests
 

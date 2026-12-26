@@ -45,6 +45,14 @@ Aim at a wall switch or the small toggle on a desk lamp and press **E**. Ceiling
 
 See the [signage review](docs/signage-review.md) for the locations checked in Bellwether College and Maplewood Crescent and the findings from both passes.
 
+## Level plans and art direction
+
+See the [level index](docs/level-plans.md) for the design studies, [color chart](docs/design-studies/level-colors.svg), and proposed bank and museum scenarios.
+
+### Planned level · The Marlowe Hotel
+
+The fifth map is in preproduction. The [level brief](docs/hotel-level.md) explains the jobs, visual direction, staff routines and first playable test. Open the [illustrated plan](docs/hotel-plan.html) in a browser for the floor layouts, service overlays and route comparisons. The hotel is not on the mission board yet.
+
 ## Collision checks
 
 Run the headless check from this folder to verify all four starts, patrol navigation around solid cover, player collision, sight and interaction blocking, alternate Conservatory access, both orchid interlocks, and the imported NPC meshes and costume overrides.

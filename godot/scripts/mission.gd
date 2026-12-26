@@ -6,33 +6,36 @@ const Guard := preload("res://scripts/guard.gd")
 const ConservatoryGrounds := preload("res://scripts/conservatory_grounds.gd")
 const Maplewood := preload("res://scripts/maplewood/maplewood.gd")
 const MaplewoodCast := preload("res://scripts/maplewood/cast.gd")
+const Museum := preload("res://scripts/museum/museum.gd")
 const College := preload("res://scripts/college/college.gd")
 const CollegeCast := preload("res://scripts/college/cast.gd")
 
 signal extracted
 signal attempt_failed
 
-enum Job { GALLERY, CONSERVATORY, MAPLEWOOD, COLLEGE }
+enum Job { GALLERY, CONSERVATORY, MAPLEWOOD, COLLEGE, MUSEUM }
 enum Interaction {
 	PRIMARY, EXIT, VALVE, OPTIONAL, RECEPTION, FOYER_DOOR,
 	INVITATION, SHIFT_TAG, DELIVERY_DOOR, EXHIBIT_KEY, CASE_RELEASE,
 	SHOW_ORDERS, CASE_BALLAST, TRAY_RELAY, KEY_SIGN_OUT, TRAY_INSPECTION_REQUEST
 }
 
-const TITLES := ["The Museum Gallery", "The Conservatory", "Maplewood Crescent", "Bellwether College"]
-const TARGETS := ["Glass Moth", "Moon Orchid", "Neighborhood survey", "Campus job"]
-const ROUTES := [["Service route", "Skylight route"], ["Arrival drive", "Garden road"], ["Morning", "After dark"], ["Final Papers", "Dean for a Day"]]
+const TITLES := ["The Museum Gallery", "The Conservatory", "Maplewood Crescent", "Bellwether College", "Linden City Museum"]
+const TARGETS := ["Glass Moth", "Moon Orchid", "Neighborhood survey", "Campus job", "Museum job"]
+const ROUTES := [["Service route", "Skylight route"], ["Arrival drive", "Garden road"], ["Morning", "After dark"], ["Final Papers", "Dean for a Day"], ["The Second Casting", "Opening Night"]]
 const BRIEFINGS := [
 	"Recover the Glass Moth and extract through the south gate. A pressure sensor surrounds the display.",
 	"Recover the Moon Orchid and leave from the south gate. Scout how guests and staff get inside. The case has a locked latch and a separate pressure tray. Look for show orders and watch the collection guard’s rounds.",
 	"Start at Arthur’s Market. Scout the upper floors at Bennett No. 02, Whitmore No. 03, and Viewing House No. 05, then return to the market. Watch the street and follow the rear lanes if a front entrance is busy.",
-	"Start at the south bus stop. The residence is west, the auditorium is east, and Academic Hall is across the quad. Use a silk line or the residence elm to reach an open upstairs window. Being seen climbing ends the job. Leave by the bus stop or the north service lane."
+	"Start at the south bus stop. The residence is west, the auditorium is east, and Academic Hall is across the quad. Use a silk line or the residence elm to reach an open upstairs window. Being seen climbing ends the job. Leave by the bus stop or the north service lane.",
+	"Autumn 1972. Start at the fountain facing the old rotunda. The open garden connects the west galleries to the east lecture wing. Stairs along the north corridor reach the workshops below."
 ]
 const ROUTE_NOTES := [
 	["Enter from the west service side.", "Enter at the north landing using one silk line."],
 	["Walk through the South Gate to the public terrace.", "Follow the garden service entrance to the delivery court."],
 	["Deliveries are underway, the garage bay is up, and the viewing is open.", "Shops are closed, Collins changes his rounds, and the rear lanes stay open."],
-	["Find the History 204 final in the print room or upstairs in Academic Hall.", "Take the cardboard owl and mock diploma from the residence to the auditorium podium."]
+	["Find the History 204 final in the print room or upstairs in Academic Hall.", "Take the cardboard owl and mock diploma from the residence to the auditorium podium."],
+	["Tell two cups apart and leave with the original. Watch the porter and avoid witnesses.", "Return Ada Vale’s name to the exhibition. A visitor must learn who painted the picture."]
 ]
 const WALKWAY := Rect2(-1.5, -5.5, 5.0, 11.0)
 const MIST_REACH := Rect2(-1.5, -4.5, 7.0, 9.0)
@@ -77,6 +80,7 @@ var events: Array[String] = []
 var prompt := ""
 var maplewood: Maplewood
 var college: College
+var museum: Museum
 
 var _guards: Array[Guard] = []
 var _visitors: Array[Guard] = []
@@ -120,7 +124,9 @@ func _ready() -> void:
 	_build_world()
 	player = Player.new()
 	player.name = "Burglar"
-	if job == Job.COLLEGE:
+	if job == Job.MUSEUM:
+		player.position = Museum.START
+	elif job == Job.COLLEGE:
 		player.position = College.Campus.START
 	elif job == Job.MAPLEWOOD:
 		player.position = Maplewood.START
@@ -135,7 +141,7 @@ func _ready() -> void:
 		player.rotation_degrees.y = -24.0
 	player.footstep.connect(_hear_footstep)
 	add_child(player)
-	if job in [Job.MAPLEWOOD, Job.COLLEGE]:
+	if job in [Job.MAPLEWOOD, Job.COLLEGE, Job.MUSEUM]:
 		player.collision_mask |= College.GLASS
 		player.walking_pace = true
 
@@ -156,6 +162,20 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
 	elapsed += delta
+	if job == Job.MUSEUM:
+		var staff_only := museum.restricted(player.position) or player.carrying_bulky
+		for guard in _guards:
+			guard.tick(delta, player, false, staff_only)
+		for visitor in _visitors:
+			visitor.tick(delta, player, false, false)
+		if _coin_requested:
+			_coin_requested = false
+			if player.carrying_bulky:
+				_say("You need both hands for the case.")
+			else:
+				_throw_coin()
+		museum.tick(delta, self)
+		return
 	if job == Job.MAPLEWOOD:
 		_update_maplewood(delta)
 		return
@@ -321,6 +341,8 @@ func _update_window_climb(delta: float) -> void:
 func tools_text() -> String:
 	var coin_text := "1 coin" if coins == 1 else "%d coins" % coins
 	var line_text := "1 silk line" if silk_lines == 1 else "0 silk lines"
+	if job == Job.MUSEUM:
+		return coin_text + "   /   " + museum.inventory_text()
 	if job == Job.COLLEGE:
 		var carried_items := college.inventory_text()
 		var tools := "%s   /   %s" % [coin_text, line_text]
@@ -696,6 +718,8 @@ func _throw_coin() -> void:
 func _hear_footstep(at: Vector3, crouched: bool) -> void:
 	if crouched or (job == Job.CONSERVATORY and not is_staff_area()) or (job == Job.MAPLEWOOD and not maplewood.restricted(at)):
 		return
+	if job == Job.MUSEUM and not museum.restricted(at):
+		return
 	if job == Job.COLLEGE and not college.restricted(at):
 		return
 	var listener := _nearest_guard(at, 7.0 if player.on_wet_walkway else 4.2)
@@ -707,6 +731,8 @@ func _nearest_guard(at: Vector3, hearing_range: float) -> Guard:
 	var closest := hearing_range
 	var nearest: Guard
 	for guard in _guards:
+		if job == Job.MUSEUM and (absf(at.y - guard.position.y) > 2 or not guard._has_sight(player)):
+			continue
 		var distance := guard.position.distance_to(at)
 		if distance < closest:
 			nearest = guard
@@ -740,6 +766,16 @@ func _say(message: String, duration := 3.1) -> void:
 
 
 func _build_world() -> void:
+	if job == Job.MUSEUM:
+		museum = Museum.new()
+		museum.name = "Linden"
+		museum.scenario = route
+		add_child(museum)
+		museum.build(self)
+		for person in _guards + _visitors:
+			person.collision_mask |= Museum.GLASS
+			person.use_baked_navigation = false
+		return
 	if job == Job.COLLEGE:
 		college = College.new()
 		college.name = "College"

@@ -13,6 +13,7 @@ func _run() -> void:
 	for mode in [0, 1]:
 		await _check_schedule(Mission.Job.MAPLEWOOD, mode, 115)
 		await _check_schedule(Mission.Job.COLLEGE, mode, 60)
+		await _check_schedule(Mission.Job.MUSEUM, mode, 60)
 	quit(problems)
 
 

@@ -1,6 +1,6 @@
 # The Quiet Ledger · Level plans and art direction
 
-Four destinations are playable. The Marlowe is the next design study. The bank and city museum are proposed follow-ups with working names. Map numbers describe production order. Jobs can take place in different years.
+Five destinations are playable. The Marlowe is the next design study. The bank is a concept. The city museum has a playable first pass. Map numbers follow the design sequence. Jobs can take place in different years.
 
 | Map | Player question | Design record |
 |---|---|---|
@@ -10,7 +10,7 @@ Four destinations are playable. The Marlowe is the next design study. The bank a
 | 04 · Bellwether College | How far can an errand take me with my hands full? | [Room study](design-studies/bellwether-rooms.md) · [Chairs](design-studies/bellwether-chairs.md) · [Furniture and art](design-studies/bellwether-furniture.md) · [Signage](signage-review.md) |
 | 05 · Marlowe Hotel | Can I recognize where an item will be handed off next? | [Level brief and concept art](hotel-level.md) · [Interactive floor plans](hotel-plan.html) |
 | 06 · Union Mercantile Bank | Which customer owns the disputed item, and who can prove it? | [Payday and the founders’ exhibition](#06--union-mercantile-bank) |
-| 07 · Linden City Museum | Can I tell an original from a convincing exhibition copy? | [A collection in transit](#07--linden-city-museum) |
+| 07 · Linden City Museum | Can I tell an original from a convincing exhibition copy? | [Level brief](museum-level.md) · [Route atlas](museum-plan.html) |
 
 ## Shared direction
 
@@ -41,9 +41,11 @@ The first four rows are selected sRGB inputs from [mission materials](../scripts
 
 ## 07 · Linden City Museum
 
+[Read the museum plan](museum-level.md) or [trace all six routes and try the cup comparison](museum-plan.html).
+
 **Theme — Which version survives?** The same cup is on loan for an exhibition on local craft. The bank’s program shows it with the handles reversed. A press photograph could have been printed backwards. Find an independent detail before deciding which piece to take.
 
-Keep the existing Glass Moth gallery as the introductory mission. This larger museum is a separate proposal. Its central challenge is identifying a moving work as it passes between specialists. Players can start here without having visited the bank.
+Keep the existing Glass Moth gallery as the introductory mission. Linden is a separate destination on the mission board. Its central challenge is identifying a moving work as it passes between specialists. Players can start here without having visited the bank.
 
 **Look.** A 1908 stone museum has a roof-lit sculpture court, peacock walls and modest gilt labels. A concrete education wing opened in 1966. Its cork boards, plum curtains and stackable chairs feel different under fluorescent light. A pale rectangle on a gallery wall and abandoned screw holes show where a painting hung yesterday. In conservation, raking light reveals a repaired seam that the glossy catalog hides.
 

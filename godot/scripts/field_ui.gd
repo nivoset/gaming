@@ -38,6 +38,7 @@ func show_board() -> void:
 	_button("Brief the Conservatory", mission_chosen.emit.bind(Mission.Job.CONSERVATORY))
 	_button("Scout Maplewood Crescent", mission_chosen.emit.bind(Mission.Job.MAPLEWOOD))
 	_button("Brief Bellwether College", mission_chosen.emit.bind(Mission.Job.COLLEGE))
+	_button("Explore Linden City Museum", mission_chosen.emit.bind(Mission.Job.MUSEUM))
 
 
 func show_briefing(job: Mission.Job) -> void:
@@ -84,7 +85,9 @@ func show_hud(mission: Mission) -> void:
 
 func update_hud(mission: Mission) -> void:
 	var goal: String = Mission.TARGETS[mission.job]
-	if mission.job == Mission.Job.COLLEGE:
+	if mission.job == Mission.Job.MUSEUM:
+		goal = mission.museum.objective_text()
+	elif mission.job == Mission.Job.COLLEGE:
 		goal = mission.college.objective_text()
 	elif mission.job == Mission.Job.MAPLEWOOD:
 		var visited := mission.maplewood.visited
@@ -97,7 +100,9 @@ func update_hud(mission: Mission) -> void:
 		goal = "Recover the " + goal
 	_objective.text = goal + "\n" + mission.tools_text()
 	var state := "No confirmed notice" if mission.notice.is_empty() else "NOTICE CONFIRMED"
-	if mission.job == Mission.Job.GALLERY:
+	if mission.job == Mission.Job.MUSEUM:
+		state += "\n" + mission.museum.readout()
+	elif mission.job == Mission.Job.GALLERY:
 		state += "\nPressure sensor " + ("triggered" if mission.sensor_triggered else "quiet")
 	elif mission.job == Mission.Job.MAPLEWOOD:
 		state += "\n" + Mission.ROUTES[mission.job][mission.route]
@@ -136,7 +141,9 @@ func show_debrief(mission: Mission) -> void:
 	_heading("JOB DEBRIEF", "Ghost eligible" if mission.ghost_eligible() else "Recovery")
 	_copy(Mission.TITLES[mission.job])
 	var result := "Three houses scouted" if mission.job == Mission.Job.MAPLEWOOD else "%s secured" % Mission.TARGETS[mission.job]
-	if mission.job == Mission.Job.COLLEGE:
+	if mission.job == Mission.Job.MUSEUM:
+		result = mission.museum.method
+	elif mission.job == Mission.Job.COLLEGE:
 		result = "Final paper secured" if mission.route == Mission.College.EXAM else "Prank set on stage"
 	if mission.window_caught:
 		result = "Caught making a window entry"

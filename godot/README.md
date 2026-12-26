@@ -5,13 +5,13 @@ Import `project.godot` in Godot 4 and press **F5**. To launch from a terminal in
 ## Play
 
 - **WASD** or **arrow keys** move, **mouse** looks, and **Shift** crouches.
-- In Maplewood and Bellwether, you walk by default. Hold **Space** to run. Footsteps and camera movement follow the distance you cover.
+- In Maplewood, Bellwether and Linden, you walk by default. Hold **Space** to run. Footsteps and camera movement follow the distance you cover.
 - **E** interacts, **Q** throws a coin, and **Tab** shows inventory.
 - **Esc** pauses. The pause menu can resume, restart the route, or return to the mission board.
 
 Choose a destination on the mission board. In the Museum Gallery and Conservatory, recover the primary objective and reach the south gate. Both recovery missions also have an optional ledger page. A clean extraction earns **Ghost eligible** when the attempt has neither a confirmed person notice nor a pressure-sensor crossing.
 
-The museum's skylight route spends a silk line at the start. The Conservatory's irrigation valve thickens the mist and makes the marked walkway more audible. Crouching reduces the chance of being seen and keeps footsteps below the guards' hearing threshold.
+The Museum Gallery's skylight route spends a silk line at the start. The Conservatory's irrigation valve thickens the mist and makes the marked walkway more audible. Crouching reduces the chance of being seen and keeps footsteps below the guards' hearing threshold.
 
 ### The Conservatory
 
@@ -45,9 +45,18 @@ Aim at a wall switch or the small toggle on a desk lamp and press **E**. Ceiling
 
 See the [signage review](docs/signage-review.md) for the locations checked in Bellwether College and Maplewood Crescent and the findings from both passes.
 
+### Linden City Museum
+
+Select **Explore Linden City Museum**. Both visits start at the fountain facing the 1908 entrance. The garden and the school doors to the right are also open. The north passage links the wings on all three floors. Behind the stair doors, the left flight goes up and the right flight goes down. The public lift near the rotunda serves G and 2. Look at the desk, post or door you want to use and press **E**.
+
+- **The Second Casting** takes place during installation. Check a repair record at the registrar’s desk or visit conservation or photography on B1. Find the moving trolley on G. Aim at each cup and press **E** to inspect. Compare the mark and the foot, then press **E** on the inspected candidate to try the case. A witness can interrupt you. The tray makes another circuit. Carry the case to the garden or school pickup post outside.
+- **Opening Night** takes place at dusk. Restore Ada Vale’s credit through the label workshop, lecture projection or curator. Look for the name of the guest who recognizes the correction. Leave by the main steps, garden or school pickup.
+
+The [museum brief](docs/museum-level.md) records the playable scope and the longer-term design. The [route atlas](docs/museum-plan.html) shows the floor plan and evidence trails.
+
 ## Level plans and art direction
 
-See the [level index](docs/level-plans.md) for the design studies, [color chart](docs/design-studies/level-colors.svg), and proposed bank and museum scenarios.
+See the [level index](docs/level-plans.md) for the design studies, [color chart](docs/design-studies/level-colors.svg), and the bank proposal.
 
 ### Planned level · The Marlowe Hotel
 
@@ -55,16 +64,17 @@ The fifth map is in preproduction. The [level brief](docs/hotel-level.md) explai
 
 ## Collision checks
 
-Run the headless check from this folder to verify all four starts, patrol navigation around solid cover, player collision, sight and interaction blocking, alternate Conservatory access, both orchid interlocks, and the imported NPC meshes and costume overrides.
+Run the headless check from this folder to verify starts, patrol navigation around solid cover, player collision, sight and interaction blocking, alternate Conservatory access, both orchid interlocks, and the imported NPC meshes and costume overrides.
 
 ```sh
 godot --headless --path . --fixed-fps 60 --script res://tests/world_collision.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/maplewood_access.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/college_routes.gd
+godot --headless --path . --fixed-fps 60 --script res://tests/museum_routes.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/neighborhood_patrols.gd
 ```
 
-The patrol check runs both Maplewood schedules and both Bellwether jobs. It checks each guard and visitor for missed stops and overlaps with solid scenery or glass at every physics tick.
+The patrol check runs both Maplewood schedules, both Bellwether jobs and both museum visits. It checks each guard and visitor for missed stops and overlaps with solid scenery or glass at every physics tick.
 
 ## Project structure
 
@@ -73,6 +83,7 @@ The patrol check runs both Maplewood schedules and both Bellwether jobs. It chec
 - `scripts/conservatory_grounds.gd` builds Aster Conservatory's exterior, foyer, and delivery court.
 - `scripts/maplewood/` builds the neighborhood from the original street asset and separates each playable house's layout, decoration, and lighting.
 - `scripts/college/` builds the two college scenarios, with independent building layouts, dressing, lighting, item models, and cast routes.
+- `scripts/museum/` builds Linden from the room schedule, with separate exhibition, trolley, cast and mission scripts.
 - `scripts/player.gd` implements first-person controls, collision, and footsteps.
 - `scripts/guard.gd` implements patrols, sight, suspicion, and sound investigation.
 - `assets/characters/` contains the Collins, Harold, Margaret, and Connie meshes from the Maplewood Crescent street scene in `Maplewood-Night-80.blend`. The Gallery uses Collins's original uniform. The Conservatory reuses the street meshes with alternate garment colors over the original textures. [Maplewood Crescent Unity review 80](https://drive.google.com/drive/folders/1G-yEpbzy52YUmssl5IHEeKWUs9WW3haM)

@@ -1,5 +1,6 @@
 extends Control
 
+const BoardEffects = preload("res://game/board_effects.gd")
 const Rules = preload("res://game/rules.gd")
 const FIELD = Color("#101a2b")
 const WELL = Color("#223249")
@@ -8,6 +9,50 @@ var pieces := []
 var side := 10
 var preview := false
 var kind := 0
+var turn_effects := BoardEffects.new()
+
+func _ready() -> void:
+	set_process(false)
+
+func present_frame(frame: Dictionary, effects_enabled: bool) -> void:
+	if effects_enabled:
+		if frame.has("shift"):
+			turn_effects.slide(pieces, frame.pieces, frame.shift, frame.time)
+		match frame.cue:
+			"place":
+				var piece: Dictionary = frame.pieces.back()
+				turn_effects.place(frame.placed, frame.placed_id, Color(Rules.COLORS[piece.kind]))
+			"clear":
+				turn_effects.clear(frame.marks, pieces)
+		set_process(turn_effects.active())
+	else:
+		reset_effects()
+	pieces = frame.pieces
+	queue_redraw()
+
+func present_reduced_motion(frames: Array) -> void:
+	var cleared := {}
+	var occupied := Rules.occupancy(pieces)
+	for frame in frames:
+		if frame.cue == "clear":
+			for cell in frame.marks:
+				if not occupied.has(cell):
+					cleared[cell] = cleared.get(cell, 0) | frame.marks[cell]
+	reset_effects()
+	if not cleared.is_empty():
+		turn_effects.clear(cleared, [], true)
+		set_process(true)
+	queue_redraw()
+
+func reset_effects() -> void:
+	turn_effects.reset()
+	set_process(false)
+	queue_redraw()
+
+func _process(delta: float) -> void:
+	turn_effects.advance(delta)
+	set_process(turn_effects.active())
+	queue_redraw()
 
 func _draw() -> void:
 	if preview:
@@ -28,8 +73,12 @@ func _draw() -> void:
 		for x in side:
 			var square := Rect2(origin + Vector2(x, y) * cell_size, Vector2.ONE * cell_size)
 			draw_style_box(well, square.grow(-1.0))
+	turn_effects.draw_under_pieces(self, side, cell_size)
 	for piece in pieces:
-		_draw_piece(piece.cells, piece.kind, origin, cell_size)
+		var scale := turn_effects.spawn_scale(piece.id)
+		var offset := (turn_effects.placement_center * (1.0 - scale) + turn_effects.slide_offset(piece.id)) * cell_size
+		_draw_piece(piece.cells, piece.kind, origin + offset, cell_size * scale)
+	turn_effects.draw_over_pieces(self, cell_size)
 
 func _draw_preview() -> void:
 	if pieces.is_empty():

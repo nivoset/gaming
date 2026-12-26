@@ -2,35 +2,45 @@ extends Control
 
 const Rules = preload("res://game/rules.gd")
 const Storage = preload("res://game/storage.gd")
+const Soundtrack = preload("res://game/soundtrack.gd")
 const Board = preload("res://game/board.gd")
+const TouchExplorer = preload("res://game/touch_explorer.gd")
+const Speech = preload("res://game/spoken_phrases.gd")
 const REGULAR = preload("res://assets/OpenSans-Regular.ttf")
 const APP_MARK = preload("res://icon.svg")
+const SETTINGS_ICON = preload("res://assets/settings.png")
 const BOLD = preload("res://assets/OpenSans-Bold.ttf")
 const TEXT = Color("#f0f4fb")
 const MUTED = Color("#afc0d3")
-const MINT = Color("#6cebc5")
+const ACCENT = Color("#c2c9ff")
+const SCRIM = Color("#090f20")
 const INK = Color("#12243b")
 const PANEL = Color("#202f46")
 const BORDER = Color("#425875")
 const DIRECTIONS = [Vector2i.LEFT, Vector2i.UP, Vector2i.DOWN, Vector2i.RIGHT]
+const EFFECTS_BUS = "SlideTris Effects"
+const EFFECT_LEVELS = {"slide": -15.0, "place": -10.0, "clear": -3.0}
 const NAMES = ["Left", "Up", "Down", "Right"]
 
 var store := Storage.new()
+var explorer := TouchExplorer.new()
 var run: Dictionary
 var board: Control
 var preview: Control
 var status_line: Label
 var mode_label: Label
-var score_label: Label
-var best_button: Button
-var menu_button: Button
-var touch_dock: Panel
+var score_button: Button
+var settings_button: Button
+var info_button: Button
 var next_button: Button
-var next_caption: Label
-var rotate_label: Label
 var direction_buttons: Array[Button] = []
 var result_button: Button
 var dim: ColorRect
+var help_layer: Control
+var swipe_hint: Panel
+var rotate_hint: Panel
+var help_board_ring: StyleBoxFlat
+var help_preview_ring: StyleBoxFlat
 var dialog: Panel
 var dialog_scroll: ScrollContainer
 var scores_back: Button
@@ -43,15 +53,27 @@ var dialog_origins: Array[String] = []
 var gameplay_focus: Control
 var turn_feedback := ""
 var score_side := 10
+var reset_side := 10
 var locked := false
 var inspecting := false
 var save_failed := false
+var soundtrack: AudioStreamPlayer
+var effects := {}
+var audio_save_timer: Timer
+var audio_settings_dirty := false
+var score_reset_message := ""
+var volume_sliders: Array[HSlider] = []
+var touch_slider: HSlider
+var sliding_volume := false
+var effects_suspended := false
 
 var touches := {}
 var touch_owner := -1
 var start := Vector2.ZERO
 var touch_target: Button
 var swipe_armed := false
+var explore_drag := false
+var explored_board := false
 var scroll_target: ScrollContainer
 var scrolled := false
 var scroll_remainder := 0.0
@@ -62,7 +84,26 @@ func _ready() -> void:
 		_resize_android()
 		get_window().size_changed.connect(_resize_android)
 	run = store.data.run
+	add_child(explorer)
 	_create_view()
+	soundtrack = Soundtrack.new()
+	add_child(soundtrack)
+	audio_save_timer = Timer.new()
+	audio_save_timer.one_shot = true
+	audio_save_timer.wait_time = 0.25
+	audio_save_timer.timeout.connect(_flush_audio_settings)
+	add_child(audio_save_timer)
+	if AudioServer.get_bus_index(EFFECTS_BUS) < 0:
+		AudioServer.add_bus(AudioServer.bus_count)
+		AudioServer.set_bus_name(AudioServer.bus_count - 1, EFFECTS_BUS)
+	for cue in EFFECT_LEVELS:
+		var player := AudioStreamPlayer.new()
+		player.stream = load("res://assets/sfx/%s.wav" % cue)
+		player.bus = EFFECTS_BUS
+		add_child(player)
+		effects[cue] = player
+	explorer.utterance.connect(_duck_for_speech)
+	_apply_audio_settings()
 	resized.connect(_layout)
 	_layout()
 	_refresh()
@@ -70,6 +111,8 @@ func _ready() -> void:
 		_open("home")
 	elif run.lost:
 		_open("result")
+	elif store.data.explore_by_touch:
+		explorer.say("Game resumed. " + _next_piece_text())
 
 func _resize_android() -> void:
 	var window := get_window()
@@ -80,39 +123,36 @@ func _resize_android() -> void:
 		window.content_scale_size = logical_size
 
 func _create_view() -> void:
-	menu_button = _button("Ⅱ", func(): _open("menu"))
-	menu_button.accessibility_name = "Pause"
-	menu_button.tooltip_text = "Pause"
-	add_child(menu_button)
+	settings_button = _button("", func(): _open("settings"))
+	settings_button.icon = SETTINGS_ICON
+	settings_button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	settings_button.accessibility_name = "Settings"
+	settings_button.tooltip_text = "Settings"
+	add_child(settings_button)
+	info_button = _button("i", func(): _open("help"), false, true)
+	info_button.accessibility_name = "How to play"
+	info_button.tooltip_text = "How to play"
+	info_button.add_theme_font_size_override("font_size", 22)
+	add_child(info_button)
 	mode_label = _label("", 14, MUTED)
 	add_child(mode_label)
-	score_label = _label("", 25, TEXT)
-	score_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	add_child(score_label)
-	best_button = _button("", _show_scores, false, true)
+	score_button = _button("", _show_scores, false, true)
+	score_button.tooltip_text = "High scores"
 	for state in ["normal", "hover", "pressed", "disabled", "focus"]:
-		var style := best_button.get_theme_stylebox(state)
+		var style := score_button.get_theme_stylebox(state)
 		style.content_margin_left = 8
 		style.content_margin_right = 8
-	best_button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	add_child(best_button)
+	score_button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	add_child(score_button)
 	board = Board.new()
 	board.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(board)
-	touch_dock = Panel.new()
-	touch_dock.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	touch_dock.add_theme_stylebox_override("panel", _style(Color("#131f32"), Color("#26384d"), 22))
-	add_child(touch_dock)
-	move_child(touch_dock, 0)
 	next_button = _button("", _rotate)
 	next_button.accessibility_name = "Rotate next piece"
-	next_button.add_theme_stylebox_override("normal", _style(Color("#1c3845"), Color("#44776f")))
+	next_button.add_theme_stylebox_override("normal", _style(Color("#242e44"), Color("#687598")))
+	next_button.add_theme_stylebox_override("hover", _style(Color("#303b55"), ACCENT))
+	next_button.add_theme_stylebox_override("pressed", _style(Color("#1b2438"), ACCENT))
 	add_child(next_button)
-	next_caption = _label("Next piece", 12, MUTED)
-	next_button.add_child(next_caption)
-	rotate_label = _label("↻  Rotate", 16, MINT)
-	rotate_label.add_theme_font_override("font", BOLD)
-	next_button.add_child(rotate_label)
 	preview = Board.new()
 	preview.preview = true
 	preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -121,6 +161,7 @@ func _create_view() -> void:
 		var direction: Vector2i = DIRECTIONS[index]
 		var button := _button(NAMES[index], _turn.bind(direction), false, true)
 		button.add_theme_font_size_override("font_size", 14)
+		button.accessibility_name = Speech.direction_label(NAMES[index])
 		direction_buttons.append(button)
 		add_child(button)
 	status_line = _label("", 14, MUTED)
@@ -130,7 +171,7 @@ func _create_view() -> void:
 	result_button.accessibility_name = "Return to result"
 	add_child(result_button)
 	dim = ColorRect.new()
-	dim.color = Color(0.02, 0.045, 0.045, 0.78)
+	dim.color = Color(SCRIM, 0.78)
 	add_child(dim)
 	dialog = Panel.new()
 	dialog_style = _style(PANEL, BORDER, 20)
@@ -146,6 +187,17 @@ func _create_view() -> void:
 	dialog.add_child(dialog_scroll)
 	scores_back = _button("Back", _back)
 	dialog.add_child(scores_back)
+	help_layer = Control.new()
+	help_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	help_layer.draw.connect(_draw_help)
+	add_child(help_layer)
+	help_board_ring = _style(Color.TRANSPARENT, Color(ACCENT, 0.65), 12)
+	help_board_ring.set_border_width_all(2)
+	help_preview_ring = _style(Color.TRANSPARENT, ACCENT)
+	help_preview_ring.set_border_width_all(2)
+	swipe_hint = _help_hint("Swipe here to move, or turn on buttons in Settings.")
+	rotate_hint = _help_hint("Click here to rotate before placement.")
+	help_layer.hide()
 
 func _style(fill: Color, edge: Color, radius := 10) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
@@ -170,14 +222,14 @@ func _button(value: String, action: Callable, accent := false, quiet := false) -
 	var button := Button.new()
 	button.text = value
 	button.custom_minimum_size.y = 48
-	var fill := MINT if accent else (Color("#142034") if quiet else PANEL)
+	var fill := ACCENT if accent else (Color("#142034") if quiet else PANEL)
 	var color := INK if accent else TEXT
-	var edge := MINT if accent else (Color("#303f56") if quiet else BORDER)
+	var edge := ACCENT if accent else (Color("#303f56") if quiet else BORDER)
 	button.add_theme_stylebox_override("normal", _style(fill, edge))
-	button.add_theme_stylebox_override("hover", _style(fill.lightened(0.08), MINT))
-	button.add_theme_stylebox_override("pressed", _style(fill.darkened(0.14), MINT))
+	button.add_theme_stylebox_override("hover", _style(fill.lightened(0.08), ACCENT))
+	button.add_theme_stylebox_override("pressed", _style(fill.darkened(0.14), ACCENT))
 	button.add_theme_stylebox_override("disabled", _style(Color("#192638"), Color("#2e415b")))
-	var focus := _style(Color.TRANSPARENT, MINT)
+	var focus := _style(Color.TRANSPARENT, ACCENT)
 	focus.set_border_width_all(2)
 	button.add_theme_stylebox_override("focus", focus)
 	for state in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
@@ -204,10 +256,16 @@ func _area() -> Rect2:
 func _uses_side_rail(area: Rect2) -> bool:
 	return area.size.x >= 485 and area.size.x > area.size.y * 1.15
 
+func _directions_visible() -> bool:
+	return store.data.direction_buttons or store.data.explore_by_touch
+
 func _layout() -> void:
 	_cancel_pointer()
 	var area := _area().grow(-16)
 	var side_by_side := _uses_side_rail(area)
+	var preview_side := 70 if _directions_visible() else 110
+	var directions_y := preview_side + 6
+	var status_y := (directions_y + 48 if _directions_visible() else preview_side) + 5
 	var board_size: float
 	var rail_x: float
 	var controls_y: float
@@ -224,42 +282,43 @@ func _layout() -> void:
 		header_y = area.get_center().y - 101
 		controls_y = header_y + 66
 	else:
-		var dock_height := 150
-		var controls_height := 0 if inspecting else dock_height + 12
+		var footer_height := status_y + 35
+		var controls_height := 0 if inspecting else footer_height + 12
 		board_size = clampf(minf(area.size.x, area.size.y - 62 - controls_height), 120, 540)
 		rail_width = board_size
 		board_x = area.get_center().x - board_size * 0.5
 		rail_x = board_x
-		controls_y = area.end.y - dock_height
-		var spare := area.size.y - 62 - controls_height - board_size
-		header_y = area.position.y + maxf(0, spare) * (0.25 if inspecting else 0.5)
+		controls_y = area.end.y - footer_height
+		var spare := maxf(0, area.size.y - 62 - controls_height - board_size)
+		# On tall phones, spend more of the spare height above the board.
+		var top_space := spare * 0.25 if inspecting else maxf(spare * 0.5, spare - 50)
+		header_y = area.position.y + top_space
 		board_y = header_y + 62
-		touch_dock.position = Vector2(rail_x - 8, controls_y - 8)
-		touch_dock.size = Vector2(rail_width + 16, dock_height + 16)
-	touch_dock.visible = not side_by_side and board.visible and not inspecting and not run.get("lost", false)
-	var best_offset := 150 if side_by_side else 96
-	var score_inset := 92 if inspecting else best_offset + 6
-	var next_width := rail_width if side_by_side else rail_width - 66
-	_rect(mode_label, rail_x + 1, header_y, rail_width - score_inset, 20)
-	_rect(score_label, rail_x, header_y + 22, rail_width - score_inset, 32)
-	_rect(best_button, rail_x + rail_width - best_offset, header_y + 1, 96, 48)
-	var pause_y := header_y + 1 if side_by_side else controls_y
-	var pause_size := Vector2(48, 48) if side_by_side else Vector2(60, 56)
-	_rect(menu_button, rail_x + rail_width - pause_size.x, pause_y, pause_size.x, pause_size.y)
-	_rect(result_button, rail_x + rail_width - 88, header_y + 1, 88, 48)
+	const SIDE_BUTTON := 48
+	const SCORE_WIDTH := 100
+	const HEADER_GAP := 6
+	var header_end := rail_x + rail_width
+	var settings_x := header_end - SIDE_BUTTON
+	var info_x := settings_x - HEADER_GAP - SIDE_BUTTON
+	var score_x := (header_end - 88 if inspecting else info_x) - HEADER_GAP - SCORE_WIDTH
+	_rect(mode_label, rail_x + 1, header_y + 15, score_x - rail_x - HEADER_GAP - 1, 20)
+	_rect(score_button, score_x, header_y + 1, SCORE_WIDTH, SIDE_BUTTON)
+	_rect(info_button, info_x, header_y + 1, SIDE_BUTTON, SIDE_BUTTON)
+	_rect(settings_button, settings_x, header_y + 1, SIDE_BUTTON, SIDE_BUTTON)
+	_rect(result_button, header_end - 88, header_y + 1, 88, 48)
 	_rect(board, board_x, board_y, board_size, board_size)
-	_rect(next_button, rail_x, controls_y, next_width, 56)
-	_rect(next_caption, 13, 6, 90, 18)
-	_rect(rotate_label, 13, 24, 100, 24)
-	_rect(preview, next_width - 106, 5, 96, 46)
+	_rect(next_button, rail_x + (rail_width - preview_side) * 0.5, controls_y, preview_side, preview_side)
+	const PREVIEW_PADDING := 8
+	var inner_side := preview_side - 2 * PREVIEW_PADDING
+	_rect(preview, PREVIEW_PADDING, PREVIEW_PADDING, inner_side, inner_side)
 	var button_width := (rail_width - 18) / 4
 	for index in direction_buttons.size():
-		_rect(direction_buttons[index], rail_x + index * (button_width + 6), controls_y + 62, button_width, 48)
-	_rect(status_line, rail_x + 1, controls_y + 115, rail_width - 2, 40)
+		_rect(direction_buttons[index], rail_x + index * (button_width + 6), controls_y + directions_y, button_width, 48)
+	_rect(status_line, rail_x + 1, controls_y + status_y, rail_width - 2, 35)
 	_rect(dim, 0, 0, size.x, size.y)
+	_rect(help_layer, 0, 0, size.x, size.y)
 	_layout_dialog()
-	_fit_text(score_label, score_label.text, 25, int(score_label.size.x))
-	_fit_text(best_button, best_button.text, 15, int(best_button.size.x) - 16)
+	_fit_text(score_button, score_button.text, 23, int(score_button.size.x) - 16)
 	board.queue_redraw()
 	preview.queue_redraw()
 
@@ -267,45 +326,47 @@ func _refresh() -> void:
 	var active := not run.is_empty()
 	var lost: bool = active and run.lost
 	var side: int = run.get("side", 10)
-	var ranking: Array = store.data.scores[side]
-	var best: int = ranking[0].score if not ranking.is_empty() else 0
 	var playing := active and not lost
 	var modal := not dialog_kind.is_empty()
 	mode_label.text = "Final board" if inspecting else _mode_name(side)
 	mode_label.visible = playing or inspecting
-	score_label.text = "Score " + _number(run.get("score", 0))
-	score_label.visible = playing or inspecting
-	_fit_text(score_label, score_label.text, 25, int(score_label.size.x))
-	best_button.text = "Best " + _number(best)
-	best_button.accessibility_name = "Best score %s. Open scores" % _number(best)
-	_fit_text(best_button, best_button.text, 15, int(best_button.size.x) - 16)
-	best_button.visible = playing
-	menu_button.visible = playing
+	_display_score(run.get("score", 0))
+	score_button.visible = playing or inspecting
+	info_button.accessibility_name = "Play exploration instructions" if store.data.explore_by_touch else "How to play"
+	info_button.tooltip_text = info_button.accessibility_name
+	settings_button.visible = playing
+	info_button.visible = playing
 	board.visible = active
-	touch_dock.visible = playing and touch_dock.position.y > 0 and not _uses_side_rail(_area().grow(-16))
 	board.side = side
 	board.pieces = run.get("pieces", [])
+	if store.data.explore_by_touch:
+		explorer.update_board(board.pieces)
 	board.accessibility_description = run.get("summary", "")
 	preview.kind = run.get("next", 0)
 	preview.pieces = [Rules.oriented(run.next, run.rotation)] if playing else []
+	next_button.accessibility_name = "Rotate next piece"
+	if playing and store.data.explore_by_touch:
+		next_button.accessibility_name += ". " + _next_piece_text()
 	next_button.visible = playing
 	result_button.visible = inspecting
-	for button in [next_button, menu_button, best_button, result_button] + direction_buttons:
+	for button in [next_button, settings_button, info_button, score_button, result_button] + direction_buttons:
 		button.disabled = locked or modal
 		button.focus_mode = Control.FOCUS_NONE if modal else Control.FOCUS_ALL
 	for button in direction_buttons:
-		button.visible = playing
+		button.visible = playing and _directions_visible()
 	status_line.visible = playing and not modal
 	status_line.text = turn_feedback
 	status_line.accessibility_name = run.get("summary", "")
-	if playing and not store.data.taught:
-		status_line.text = "Swipe the board or tap a direction. A blocked move still places a piece."
-		status_line.accessibility_name = status_line.text
-	elif save_failed and playing:
+	if save_failed and playing:
 		status_line.text = "Couldn’t save progress. The next action will retry."
 		status_line.accessibility_name = status_line.text
 	board.queue_redraw()
 	preview.queue_redraw()
+
+func _display_score(score: int) -> void:
+	score_button.text = _number(score)
+	score_button.accessibility_name = "Score %d. Open high scores." % score
+	_fit_text(score_button, score_button.text, 23, int(score_button.size.x) - 16)
 
 func _fit_text(control: Control, value: String, target: int, width: int) -> void:
 	var font_size := target
@@ -330,6 +391,11 @@ func _start_run(side: int) -> void:
 	inspecting = false
 	_persist()
 	_close()
+	if store.data.explore_by_touch:
+		explorer.say("%s board. %s" % [_mode_name(side), _next_piece_text()])
+
+func _next_piece_text() -> String:
+	return Speech.next_piece(run.next, run.rotation)
 
 func _rotate() -> void:
 	if not _can_play():
@@ -337,6 +403,8 @@ func _rotate() -> void:
 	run.rotation = (run.rotation + 1) % 4
 	_persist()
 	_refresh()
+	if store.data.explore_by_touch:
+		explorer.say(_next_piece_text())
 
 func _can_play() -> bool:
 	return not locked and dialog_kind.is_empty() and not run.is_empty() and not run.lost
@@ -346,7 +414,7 @@ func _turn(direction: Vector2i) -> void:
 		return
 	locked = true
 	_cancel_pointer()
-	store.data.taught = true
+	explorer.selected_control = null
 	var started: Array = run.pieces.duplicate(true)
 	var previous_score: int = run.score
 	var outcome := Rules.resolve(run, direction)
@@ -366,24 +434,79 @@ func _turn(direction: Vector2i) -> void:
 	_persist()
 	if not store.data.reduced_motion:
 		next_button.disabled = true
-		best_button.disabled = true
-		menu_button.disabled = true
+		score_button.disabled = true
+		settings_button.disabled = true
+		info_button.disabled = true
 		for button in direction_buttons:
 			button.disabled = true
 		board.pieces = started
 		for frame in outcome.frames:
-			board.pieces = frame.pieces
-			board.queue_redraw()
+			board.present_frame(frame, not effects_suspended)
+			if frame.has("score"):
+				_display_score(frame.score)
+			_play_effect(frame.cue, frame.get("lines", 0))
 			await get_tree().create_timer(frame.time).timeout
+	else:
+		board.pieces = run.pieces
+		if not effects_suspended:
+			board.present_reduced_motion(outcome.frames)
+		_play_reduced_motion_effect(outcome)
 	if store.data.haptics and OS.has_feature("android") and (run.lost or outcome.lines > 0):
 		Input.vibrate_handheld(45 if run.lost else 25)
 	locked = false
 	_refresh()
 	if run.lost:
 		_open("result")
+	if store.data.explore_by_touch:
+		var next := "" if run.lost else _next_piece_text()
+		explorer.say(Speech.turn(move, outcome, run.score, run.lost, next))
+
+func _duck_for_speech(message: String) -> void:
+	if not effects_suspended and DisplayServer.has_feature(DisplayServer.FEATURE_TEXT_TO_SPEECH):
+		soundtrack.duck(12.0, clampf(message.length() / 17.0, 0.75, 12.0))
+
+func _play_reduced_motion_effect(outcome: Dictionary) -> void:
+	if outcome.lines > 0:
+		_play_effect("clear", outcome.lines)
+	elif not run.lost:
+		_play_effect("place")
+	elif outcome.slides > 0:
+		_play_effect("slide")
+
+func _play_effect(cue: String, lines := 0) -> void:
+	if cue.is_empty() or not store.data.sound_effects or store.data.effects_volume <= 0.0 or effects_suspended:
+		return
+	var player: AudioStreamPlayer = effects[cue]
+	player.volume_db = EFFECT_LEVELS[cue]
+	if cue == "clear":
+		effects.slide.stop()
+		player.pitch_scale = 0.91 if lines > 1 else 1.0
+		if lines > 1:
+			player.volume_db += 2.0
+		soundtrack.duck(6.0, 0.38 if lines > 1 else 0.34)
+	elif cue == "place":
+		if effects.clear.playing:
+			player.volume_db -= 7.0
+		soundtrack.duck(3.0, 0.09)
+	player.play()
+
+func _apply_audio_settings() -> void:
+	var effects_bus := AudioServer.get_bus_index(EFFECTS_BUS)
+	var effects_gain := clampf(store.data.effects_volume, 0.0, 1.0)
+	AudioServer.set_bus_volume_db(effects_bus, linear_to_db(maxf(effects_gain, 0.0001)))
+	AudioServer.set_bus_mute(effects_bus, not store.data.sound_effects or effects_gain == 0.0)
+	soundtrack.configure(store.data.music_enabled, store.data.music_volume, store.data.music_track)
+
+func _flush_audio_settings() -> void:
+	if audio_settings_dirty:
+		_persist()
 
 func _persist() -> void:
+	if is_instance_valid(audio_save_timer):
+		audio_save_timer.stop()
 	save_failed = store.save() != OK
+	if not save_failed:
+		audio_settings_dirty = false
 
 func _retry() -> void:
 	_persist()
@@ -404,10 +527,16 @@ func _push(kind: String) -> void:
 func _open(kind: String) -> void:
 	if locked:
 		return
+	if kind == "help" and store.data.explore_by_touch:
+		explorer.say(Speech.EXPLORE_HELP)
+		return
 	_cancel_pointer()
+	explorer.selected_control = null
+	board.reset_effects()
 	if dialog_kind.is_empty():
 		gameplay_focus = get_viewport().gui_get_focus_owner()
 	dialog_kind = kind
+	volume_sliders.clear()
 	if kind == "result":
 		inspecting = false
 	if is_instance_valid(dialog_content):
@@ -436,19 +565,40 @@ func _open(kind: String) -> void:
 					_button("Settings", _push.bind("settings"), false, true))
 			else:
 				_action("Cancel", _back)
-		"menu":
-			_heading("Paused")
-			var summary: String = run.get("summary", "")
-			if not summary.is_empty():
-				_copy(summary)
-			_action("Resume", _close, true)
-			_link_row(_button("New run", _push.bind("new_run")),
-				_button("Settings", _push.bind("settings")))
 		"settings":
 			_heading("Settings")
+			_action("Explore by touch   " + ("On" if store.data.explore_by_touch else "Off"), _toggle.bind("explore_by_touch"))
+			_action("Music   " + ("On" if store.data.music_enabled else "Off"), _toggle.bind("music_enabled"))
+			_volume_control("Music volume", "music_volume")
+			var track: int = clampi(store.data.music_track, 0, Soundtrack.TRACK_NAMES.size() - 1)
+			_action("Track   " + Soundtrack.TRACK_NAMES[track], _push.bind("music_track"))
+			_action("Sound effects   " + ("On" if store.data.sound_effects else "Off"), _toggle.bind("sound_effects"))
+			_volume_control("Effects volume", "effects_volume")
 			_action("Reduced motion   " + ("On" if store.data.reduced_motion else "Off"), _toggle.bind("reduced_motion"))
 			_action("Haptics   " + ("On" if store.data.haptics else "Off"), _toggle.bind("haptics"))
+			if not store.data.explore_by_touch:
+				_action("Direction buttons   " + ("On" if store.data.direction_buttons else "Off"), _toggle.bind("direction_buttons"))
+			_action("Reset high scores", _push.bind("reset_scores"))
+			if not run.is_empty() and not run.lost:
+				_action("New run", _push.bind("new_run"))
+			if not score_reset_message.is_empty():
+				_copy(score_reset_message)
 			_action("Back", _back)
+		"music_track":
+			_heading("Music track")
+			for index in Soundtrack.TRACK_NAMES.size():
+				_action(Soundtrack.TRACK_NAMES[index], _pick_music_track.bind(index), store.data.music_track == index)
+			_action("Back", _back)
+		"reset_scores":
+			_heading("Reset high scores")
+			_action("Classic  ·  10 × 10", _choose_score_reset.bind(10))
+			_action("Wide open  ·  12 × 12", _choose_score_reset.bind(12))
+			_action("Back", _back)
+		"confirm_score_reset":
+			_heading("Reset high scores?")
+			_copy("Clear the %s leaderboard on this device? Your current game is kept." % _mode_name(reset_side))
+			_link_row(_button("Cancel", _back, true), _button("Reset scores", _confirm_score_reset))
+
 		"scores":
 			_heading("High scores")
 			var tabs := HBoxContainer.new()
@@ -476,6 +626,8 @@ func _open(kind: String) -> void:
 		"result":
 			_heading("Game over")
 			var rank := "Outside top 10" if run.rank == 0 else "Rank #%d" % run.rank
+			if run.get("score_reset", false):
+				rank = "High scores cleared"
 			var outcome := _label("%s points" % _number(run.score), 27, TEXT)
 			dialog_content.add_child(outcome)
 			var details := _label("Score not saved" if save_failed else rank, 14, MUTED)
@@ -500,8 +652,10 @@ func _open(kind: String) -> void:
 				_action("Play again", _start_run.bind(run.side), true)
 			_link_row(_button("Scores", _show_scores, false, true),
 				_button("Inspect board", _inspect, false, true))
-	dim.show()
-	dialog.show()
+	var showing_help := kind == "help"
+	help_layer.visible = showing_help
+	dim.visible = not showing_help
+	dialog.visible = not showing_help
 	_layout()
 	_refresh()
 	_layout_dialog.call_deferred()
@@ -510,6 +664,9 @@ func _open(kind: String) -> void:
 			initial_focus = _first_button(dialog_content)
 		if initial_focus != null:
 			initial_focus.grab_focus()
+	if store.data.explore_by_touch and kind != "result":
+		var title: Node = dialog_content.get_child(0) if dialog_content.get_child_count() > 0 else null
+		explorer.say("SlideTris. Choose a board." if kind == "home" else (title.text if title is Label else ""))
 
 func _home_header() -> void:
 	var mark := TextureRect.new()
@@ -520,7 +677,7 @@ func _home_header() -> void:
 	mark.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	mark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dialog_content.add_child(mark)
-	var heading := _label("SlideTris", 42, MINT)
+	var heading := _label("SlideTris", 42, ACCENT)
 	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	dialog_content.add_child(heading)
 	var prompt := _label("Choose a board", 16, MUTED)
@@ -568,7 +725,56 @@ func _link_row(left: Button, right: Button) -> void:
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(button)
 
+func _help_hint(message: String) -> Panel:
+	var card := Panel.new()
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_theme_stylebox_override("panel", _style(Color("#232d43"), Color("#8894be")))
+	var text := _body(message)
+	text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	text.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	card.add_child(text)
+	help_layer.add_child(card)
+	return card
+
+func _layout_help() -> void:
+	var field := board.get_rect()
+	var target := next_button.get_rect()
+	var safe := _area().grow(-12)
+	var swipe_width := minf(272, field.size.x - 14)
+	var rotate_width := minf(242, safe.size.x)
+	var rotate_x := clampf(target.get_center().x - rotate_width * 0.5, safe.position.x,
+		safe.end.x - rotate_width)
+	_rect(swipe_hint, field.get_center().x - swipe_width * 0.5, field.position.y + field.size.y * 0.18,
+		swipe_width, 64)
+	_rect(rotate_hint, rotate_x, target.position.y - 74, rotate_width, 60)
+	for card in [swipe_hint, rotate_hint]:
+		_rect(card.get_child(0), 10, 3, card.size.x - 20, card.size.y - 6)
+	help_layer.queue_redraw()
+
+func _draw_help() -> void:
+	var target := next_button.get_rect()
+	var bounds := help_layer.size
+	# Keep the actual rotate square at its normal brightness.
+	for shade in [
+		Rect2(0, 0, bounds.x, target.position.y),
+		Rect2(0, target.end.y, bounds.x, bounds.y - target.end.y),
+		Rect2(0, target.position.y, target.position.x, target.size.y),
+		Rect2(target.end.x, target.position.y, bounds.x - target.end.x, target.size.y),
+	]:
+		if shade.has_area():
+			help_layer.draw_rect(shade, Color(SCRIM, 0.36))
+	help_layer.draw_style_box(help_board_ring, board.get_rect())
+	help_layer.draw_style_box(help_preview_ring, target)
+	for card in [swipe_hint, rotate_hint]:
+		var from := Vector2(card.get_rect().get_center().x, card.get_rect().end.y)
+		help_layer.draw_colored_polygon(PackedVector2Array([
+			from + Vector2(-6, 0), from + Vector2(6, 0), from + Vector2(0, 10),
+		]), ACCENT)
+
 func _layout_dialog() -> void:
+	if dialog_kind == "help":
+		_layout_help()
+		return
 	if not is_instance_valid(dialog_content):
 		dim.visible = false
 		dialog.visible = false
@@ -594,13 +800,13 @@ func _layout_dialog() -> void:
 	elif page:
 		inner_y = 24
 	dialog.add_theme_stylebox_override("panel", page_style if page else (sheet_style if sheet else dialog_style))
-	dim.color = page_style.bg_color if page else Color(0.02, 0.045, 0.045, 0.72)
+	dim.color = page_style.bg_color if page else Color(SCRIM, 0.72)
 	_rect(dialog, area.get_center().x - panel_width * 0.5, top, panel_width, height)
 	_rect(dialog_scroll, inner_x, inner_y, inner_width, maxf(48, height - inner_y - 16 - footer))
 	_rect(scores_back, inner_x, height - 64, inner_width, 48)
 
 func _heading(value: String) -> void:
-	dialog_content.add_child(_label(value, 26, MINT))
+	dialog_content.add_child(_label(value, 26, ACCENT))
 
 func _body(value: String) -> Label:
 	var copy := _label(value, 16, TEXT)
@@ -613,17 +819,87 @@ func _copy(value: String) -> void:
 func _action(value: String, action: Callable, accent := false) -> void:
 	dialog_content.add_child(_button(value, action, accent))
 
+func _volume_control(caption: String, key: String) -> void:
+	var group := VBoxContainer.new()
+	group.add_theme_constant_override("separation", 0)
+	dialog_content.add_child(group)
+	var label := _label("", 14, MUTED)
+	group.add_child(label)
+	var slider := HSlider.new()
+	slider.max_value = 100
+	slider.step = 5
+	slider.value = roundf(100.0 * store.data[key])
+	slider.custom_minimum_size.y = 48
+	var track := _style(Color("#142034"), Color("#334662"), 5)
+	var fill := _style(Color("#8f9ddb"), Color("#8f9ddb"), 5)
+	for style in [track, fill]:
+		style.set_content_margin_all(3)
+		style.content_margin_left = 0
+		style.content_margin_right = 0
+	slider.add_theme_stylebox_override("slider", track)
+	slider.add_theme_stylebox_override("grabber_area", fill)
+	slider.add_theme_stylebox_override("grabber_area_highlight", fill)
+	slider.accessibility_name = caption
+	label.text = "%s   %d%%" % [caption, int(slider.value)]
+	slider.value_changed.connect(func(value: float) -> void:
+		label.text = "%s   %d%%" % [caption, int(value)]
+		store.data[key] = value / 100.0
+		_apply_audio_settings()
+		audio_settings_dirty = true
+		audio_save_timer.start()
+	)
+	group.add_child(slider)
+	volume_sliders.append(slider)
+
+func _pick_music_track(index: int) -> void:
+	store.data.music_track = index
+	_apply_audio_settings()
+	_persist()
+	_back()
+
+func _choose_score_reset(side: int) -> void:
+	reset_side = side
+	_push("confirm_score_reset")
+
+func _confirm_score_reset() -> void:
+	if dialog_kind != "confirm_score_reset":
+		return
+	var error := store.reset_scores(reset_side)
+	if error == OK:
+		run = store.data.run
+		save_failed = false
+		score_reset_message = "%s high scores cleared." % _mode_name(reset_side)
+	else:
+		score_reset_message = "Couldn’t clear high scores. Please try again."
+	dialog_origins.pop_back()
+	_back()
+
 func _toggle(key: String) -> void:
 	store.data[key] = not store.data[key]
+	if key == "sound_effects" and not store.data.sound_effects:
+		for player in effects.values():
+			player.stop()
+		soundtrack.release_duck()
+	_apply_audio_settings()
 	_persist()
 	_open("settings")
+	if key == "explore_by_touch":
+		if store.data.explore_by_touch:
+			explorer.say(Speech.MODE_ON + " " + Speech.EXPLORE_HELP)
+		else:
+			explorer.quiet()
+			soundtrack.release_duck()
 
 func _close() -> void:
+	_flush_audio_settings()
+	score_reset_message = ""
 	_cancel_pointer()
+	explorer.selected_control = null
 	dialog_kind = ""
 	dialog_origins.clear()
 	dim.hide()
 	dialog.hide()
+	help_layer.hide()
 	_layout()
 	_refresh()
 	if is_instance_valid(gameplay_focus) and gameplay_focus.is_visible_in_tree() and not OS.has_feature("android"):
@@ -631,6 +907,9 @@ func _close() -> void:
 	gameplay_focus = null
 
 func _back() -> void:
+	_flush_audio_settings()
+	if dialog_kind == "settings":
+		score_reset_message = ""
 	if not dialog_origins.is_empty():
 		var origin: String = dialog_origins.pop_back()
 		if origin.is_empty():
@@ -652,11 +931,19 @@ func _inspect() -> void:
 func _cancel_pointer() -> void:
 	touch_owner = -1
 	swipe_armed = false
+	explore_drag = false
+	explored_board = false
+	if explorer.is_inside_tree():
+		explorer.end_contact()
 	touch_target = null
+	touch_slider = null
+	sliding_volume = false
 	scroll_target = null
 	mouse_tracking = false
 
 func _gesture(end: Vector2) -> void:
+	if store.data.explore_by_touch:
+		return
 	var delta := end - start
 	var horizontal := absf(delta.x) >= absf(delta.y)
 	var major := absf(delta.x) if horizontal else absf(delta.y)
@@ -680,6 +967,28 @@ func _target_at(point: Vector2, parent: Node) -> Button:
 			return target
 	return null
 
+func _slider_at(point: Vector2) -> HSlider:
+	if dialog_kind != "settings" or not dialog_scroll.get_global_rect().has_point(point):
+		return null
+	for slider in volume_sliders:
+		if slider.get_global_rect().has_point(point):
+			return slider
+	return null
+
+func _set_touch_volume(slider: HSlider, point: Vector2) -> void:
+	var rect := slider.get_global_rect().grow(-8)
+	slider.value = 100.0 * clampf((point.x - rect.position.x) / rect.size.x, 0.0, 1.0)
+
+func _can_explore() -> bool:
+	return store.data.explore_by_touch and not locked and dialog_kind.is_empty() and board.visible
+
+func _sample_board(point: Vector2) -> void:
+	if not board.get_global_rect().has_point(point):
+		explorer.end_contact()
+		return
+	explored_board = true
+	explorer.sample(point, board.get_global_rect(), board.side)
+
 func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		var point: Vector2 = event.position
@@ -693,22 +1002,57 @@ func _input(event: InputEvent) -> void:
 				if not dialog_kind.is_empty() and dialog_scroll.get_global_rect().has_point(point):
 					scroll_target = dialog_scroll
 				touch_target = _target_at(point, self if dialog_kind.is_empty() else dialog)
-				swipe_armed = _can_play() and board.get_global_rect().has_point(point)
+				touch_slider = _slider_at(point)
+				swipe_armed = not store.data.explore_by_touch and _can_play() and board.get_global_rect().has_point(point)
+				explore_drag = _can_explore()
+				if explore_drag:
+					_sample_board(point)
 			else:
+				explorer.selected_control = null
 				_cancel_pointer()
 		else:
 			touches.erase(event.index)
 			if event.index == touch_owner:
 				var button := touch_target
+				var slider := touch_slider
 				var was_swipe := swipe_armed
+				var was_exploring := explored_board
+				if was_exploring:
+					explorer.end_contact(not event.canceled)
 				_cancel_pointer()
-				if not event.canceled and touches.is_empty() and not scrolled:
-					if was_swipe:
+				var button_tap := is_instance_valid(button) and point.distance_to(start) < 24 and button.get_global_rect().has_point(point)
+				if not button_tap or event.canceled or scrolled:
+					explorer.selected_control = null
+				if not event.canceled and touches.is_empty() and not scrolled and not was_exploring:
+					if dialog_kind == "help":
+						if point.distance_to(start) < 24:
+							_back()
+					elif was_swipe:
 						_gesture(point)
-					elif is_instance_valid(button) and point.distance_to(start) < 24 and button.get_global_rect().has_point(point):
-						button.pressed.emit()
+					elif is_instance_valid(slider):
+						_set_touch_volume(slider, point)
+						_flush_audio_settings()
+					elif button_tap:
+						if store.data.explore_by_touch:
+							explorer.activate(button)
+						else:
+							button.pressed.emit()
+		get_viewport().set_input_as_handled()
+	elif event is InputEventScreenDrag and touch_owner == event.index and explore_drag:
+		_sample_board(event.position)
 		get_viewport().set_input_as_handled()
 	elif event is InputEventScreenDrag and touch_owner == event.index and is_instance_valid(scroll_target):
+		if is_instance_valid(touch_slider):
+			var delta: Vector2 = event.position - start
+			if sliding_volume or (absf(delta.x) >= 8.0 and absf(delta.x) >= absf(delta.y)):
+				sliding_volume = true
+				_set_touch_volume(touch_slider, event.position)
+				get_viewport().set_input_as_handled()
+				return
+			if absf(delta.y) < 8.0:
+				get_viewport().set_input_as_handled()
+				return
+			touch_slider = null
 		if scrolled or event.position.distance_to(start) >= 8:
 			scrolled = true
 			scroll_remainder -= event.relative.y
@@ -717,7 +1061,23 @@ func _input(event: InputEvent) -> void:
 			scroll_remainder -= whole
 		get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		if event.pressed and _can_play() and board.get_global_rect().has_point(event.position):
+		if _can_explore() and event.pressed and board.get_global_rect().has_point(event.position):
+			mouse_tracking = true
+			explore_drag = true
+			_sample_board(event.position)
+			get_viewport().set_input_as_handled()
+		elif mouse_tracking and explore_drag and not event.pressed:
+			explorer.end_contact(true)
+			_cancel_pointer()
+			get_viewport().set_input_as_handled()
+		elif dialog_kind == "help":
+			if event.pressed:
+				start = event.position
+				mouse_tracking = true
+			elif mouse_tracking and event.position.distance_to(start) < 24:
+				_back()
+			get_viewport().set_input_as_handled()
+		elif event.pressed and _can_play() and board.get_global_rect().has_point(event.position):
 			mouse_tracking = true
 			start = event.position
 			get_viewport().set_input_as_handled()
@@ -725,6 +1085,8 @@ func _input(event: InputEvent) -> void:
 			mouse_tracking = false
 			_gesture(event.position)
 			get_viewport().set_input_as_handled()
+	elif event is InputEventMouseMotion and mouse_tracking and explore_drag:
+		_sample_board(event.position)
 	elif event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE:
 			_navigate_back()
@@ -743,13 +1105,30 @@ func _navigate_back() -> void:
 	if locked:
 		return
 	if dialog_kind.is_empty():
-		_open("result" if inspecting else "menu")
+		_open("result" if inspecting else "settings")
 	else:
 		_back()
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		_cancel_pointer()
+		if is_instance_valid(explorer) and explorer.is_inside_tree() and store.data.explore_by_touch:
+			explorer.quiet()
 		touches.clear()
+		if is_instance_valid(board):
+			board.reset_effects()
+		for player in effects.values():
+			player.stop()
+		if what == NOTIFICATION_APPLICATION_PAUSED:
+			effects_suspended = true
+			_flush_audio_settings()
+			if is_instance_valid(soundtrack):
+				soundtrack.stream_paused = true
+	elif what == NOTIFICATION_APPLICATION_RESUMED:
+		effects_suspended = false
+		if is_instance_valid(soundtrack):
+			_apply_audio_settings()
+	elif what == NOTIFICATION_WM_CLOSE_REQUEST:
+		_flush_audio_settings()
 	elif what == NOTIFICATION_WM_GO_BACK_REQUEST and is_instance_valid(dialog):
 		_navigate_back()

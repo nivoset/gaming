@@ -100,7 +100,7 @@ static func slide_step(run: Dictionary, direction: Vector2i) -> bool:
 			piece.cells[index] += direction
 	return not moving.is_empty()
 
-static func clear_lines(run: Dictionary) -> int:
+static func clear_lines(run: Dictionary, marks: Dictionary = {}) -> int:
 	var rows := []
 	var columns := []
 	rows.resize(run.side)
@@ -118,7 +118,11 @@ static func clear_lines(run: Dictionary) -> int:
 	for piece in run.pieces:
 		var cells := []
 		for cell in piece.cells:
-			if rows[cell.y] != run.side and columns[cell.x] != run.side:
+			var row: bool = rows[cell.y] == run.side
+			var column: bool = columns[cell.x] == run.side
+			if row or column:
+				marks[cell] = (1 if row else 0) | (2 if column else 0)
+			else:
 				cells.append(cell)
 		var first := true
 		while not cells.is_empty():
@@ -148,11 +152,13 @@ static func resolve(run: Dictionary, direction: Vector2i) -> Dictionary:
 	var frames := []
 	while slide_step(run, direction):
 		slides += 1
-		frames.append({"pieces": run.pieces.duplicate(true), "time": 0.027})
+		frames.append({"pieces": run.pieces.duplicate(true), "time": 0.027, "cue": "slide" if slides == 1 else "", "shift": direction})
 	run.turns += 1
-	var lines := clear_lines(run)
+	var cleared_cells := {}
+	var lines := clear_lines(run, cleared_cells)
 	if lines > 0:
-		frames.append({"pieces": run.pieces.duplicate(true), "time": 0.13})
+		frames.append({"pieces": run.pieces.duplicate(true), "time": 0.13, "cue": "clear",
+			"lines": lines, "marks": cleared_cells, "score": run.score})
 	var shape := oriented(run.next, run.rotation)
 	var fits := anchors(run.side, run.pieces, shape)
 	if fits.is_empty():
@@ -161,8 +167,15 @@ static func resolve(run: Dictionary, direction: Vector2i) -> Dictionary:
 		var rng := RandomNumberGenerator.new()
 		rng.state = run.rng
 		place(run, run.next, shape, fits[rng.randi_range(0, fits.size() - 1)])
-		frames.append({"pieces": run.pieces.duplicate(true), "time": 0.11})
-		lines += clear_lines(run)
+		var placed: Dictionary = run.pieces.back()
+		frames.append({"pieces": run.pieces.duplicate(true), "time": 0.11, "cue": "place",
+			"placed": placed.cells.duplicate(), "placed_id": placed.id})
+		var drop_marks := {}
+		var placed_lines := clear_lines(run, drop_marks)
+		if placed_lines > 0:
+			lines += placed_lines
+			frames.append({"pieces": run.pieces.duplicate(true), "time": 0.16, "cue": "clear",
+				"lines": placed_lines, "marks": drop_marks, "score": run.score})
 		run.next = draw(run, rng)
 		run.rotation = 0
 		run.rng = rng.state

@@ -1,0 +1,99 @@
+name: Build SlideTris Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'SlideTris/**'
+      - '.github/workflows/slidetris-android.yml'
+  pull_request:
+    paths:
+      - 'SlideTris/**'
+      - '.github/workflows/slidetris-android.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GODOT_VERSION: 4.7.2
+      ANDROID_API: '36'
+      ANDROID_BUILD_TOOLS: '36.0.0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install Godot and Android export template
+        run: |
+          godot_dir="$RUNNER_TEMP/godot"
+          tag="${GODOT_VERSION}-stable"
+          release="https://github.com/godotengine/godot-builds/releases/download/$tag"
+          editor="Godot_v${tag}_linux.x86_64"
+          mkdir -p "$godot_dir/bin"
+          curl --fail --location --retry 3 "$release/$editor.zip" --output "$godot_dir/editor.zip"
+          curl --fail --location --retry 3 "$release/Godot_v${tag}_export_templates.tpz" --output "$godot_dir/templates.tpz"
+          unzip -q "$godot_dir/editor.zip" -d "$godot_dir/bin"
+          mv "$godot_dir/bin/$editor" "$godot_dir/bin/godot"
+          chmod +x "$godot_dir/bin/godot"
+          unzip -q "$godot_dir/templates.tpz" templates/android_debug.apk templates/version.txt -d "$godot_dir"
+          test "$(cat "$godot_dir/templates/version.txt")" = "$GODOT_VERSION.stable"
+          "$godot_dir/bin/godot" --version
+          echo "$godot_dir/bin" >> "$GITHUB_PATH"
+
+      - name: Configure Android SDK and debug signing
+        run: |
+          sdkmanager --install "platforms;android-$ANDROID_API" "build-tools;$ANDROID_BUILD_TOOLS"
+          godot_config="$RUNNER_TEMP/godot/config"
+          mkdir -p "$godot_config/godot"
+          cat > "$godot_config/godot/editor_settings-4.7.tres" <<SETTINGS
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          SETTINGS
+          keystore="$RUNNER_TEMP/slidetris-debug.keystore"
+          keytool -genkeypair -keystore "$keystore" -storepass android -keypass android \
+            -alias androiddebugkey -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 3650
+          {
+            echo "XDG_CONFIG_HOME=$godot_config"
+            echo "XDG_DATA_HOME=$RUNNER_TEMP/godot/data"
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_PATH=$keystore"
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey"
+            echo "GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android"
+          } >> "$GITHUB_ENV"
+
+      - name: Run SlideTris acceptance checks
+        working-directory: SlideTris
+        run: |
+          godot --headless --editor --import --quit
+          godot --headless --script res://tests/acceptance.gd
+
+      - name: Build and verify APK
+        working-directory: SlideTris
+        run: |
+          apk=build/ci/SlideTris.apk
+          python3 tools/export_android.py --template "$RUNNER_TEMP/godot/templates/android_debug.apk" "$apk"
+          tools="$ANDROID_HOME/build-tools/$ANDROID_BUILD_TOOLS"
+          "$tools/apksigner" verify --verbose "$apk"
+          "$tools/zipalign" -c -P 16 4 "$apk"
+          "$tools/aapt" dump xmltree "$apk" AndroidManifest.xml > build/ci/manifest.txt
+          grep -F 'android.intent.action.TTS_SERVICE' build/ci/manifest.txt
+          "$tools/aapt" dump badging "$apk" | sed -n '1p'
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SlideTris-Android-APK
+          path: SlideTris/build/ci/SlideTris.apk
+          if-no-files-found: error
+          retention-days: 14

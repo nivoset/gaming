@@ -15,7 +15,7 @@ static func build(mission, prank: bool) -> void:
 	var service_route := [Vector3(37, GROUND, -30), Vector3(18, GROUND, -35), Vector3(8, GROUND, -35), Vector3(18, GROUND, -35)]
 	if prank:
 		service_route = [Vector3(8, GROUND, -35), Vector3(37, GROUND, -30), Vector3(37, GROUND, -12), Vector3(37, GROUND, -30)]
-	_guard(mission, "Service lane security", service_route, Color("#4d5e68"), Guard.Model.HAROLD)
+	_guard(mission, "Service lane security", service_route, Color("#4d5e68"), Guard.Model.COLLINS)
 
 	var clerk_route := [Vector3(-7, GROUND, -13), Vector3(-7, GROUND, -11.5), Vector3(-10, GROUND, -11.5), Vector3(-7, GROUND, -13)]
 	if prank:

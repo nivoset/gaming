@@ -72,7 +72,9 @@ func build(m) -> void:
 	var model := (Guard.MODELS[Guard.Model.HAROLD] as PackedScene).instantiate() as Node3D
 	_porter.add_child(model)
 	model.position.z = 0.92
-	_motion = Guard.MaplewoodLocomotion.new(model.get_node("Body"),1.25,0.0)
+	var body := model.get_node("Body") as MeshInstance3D
+	Guard.apply_outfit(body, Color("#507674"))
+	_motion = Guard.MaplewoodLocomotion.new(body, Guard.STRIDES[Guard.Model.HAROLD])
 	_porter.rotation.y = PI
 
 

@@ -81,7 +81,7 @@ func _ready() -> void:
 	var body := model.get_node("Body") as MeshInstance3D
 	add_child(model)
 	if skin_color.a > 0.0:
-		_apply_skin(body)
+		apply_outfit(body, skin_color)
 	if STRIDES.has(character_model):
 		var person_hash := patrol_name.hash()
 		_personal_pace = 0.92 + float(posmod(person_hash, 17)) / 100.0
@@ -228,23 +228,29 @@ func _brake(delta: float) -> void:
 	move_and_slide()
 
 
+func eye_position() -> Vector3:
+	# Keep the ray on the capsule axis so a leaning face cannot peek through a wall.
+	return global_position + Vector3.UP * _locomotion.eye_height()
+
+
 func _has_sight(player: Player) -> bool:
-	var from := global_position + Vector3.UP * 1.7
+	var from := eye_position()
 	var to := player.camera.global_position - Vector3.UP * 0.12
 	var query := PhysicsRayQueryParameters3D.create(from, to, 1)
 	query.hit_from_inside = true
 	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
 
-func _apply_skin(body: MeshInstance3D) -> void:
+static func apply_outfit(body: MeshInstance3D, tint: Color) -> void:
 	for surface in range(body.mesh.get_surface_count()):
 		var source := body.mesh.surface_get_material(surface) as StandardMaterial3D
-		if not source.resource_name.begins_with("Outfit"):
+		# Margaret's ivory blouse and the whites of her eyes share a surface.
+		if not source.resource_name.begins_with("Outfit") or source.resource_name == "OutfitHighlightBlouse":
 			continue
 		var dyed := source.duplicate() as StandardMaterial3D
-		dyed.albedo_color = skin_color
+		dyed.albedo_color = tint
 		if source.resource_name.begins_with("OutfitShadow"):
-			dyed.albedo_color = skin_color.darkened(0.38)
+			dyed.albedo_color = tint.darkened(0.38)
 		elif source.resource_name.begins_with("OutfitHighlight"):
-			dyed.albedo_color = skin_color.lightened(0.28)
+			dyed.albedo_color = tint.lightened(0.28)
 		body.set_surface_override_material(surface, dyed)

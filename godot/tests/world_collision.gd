@@ -117,7 +117,8 @@ func _check_shared_npc_model() -> void:
 		for surface in range(body.mesh.get_surface_count()):
 			var source := body.mesh.surface_get_material(surface) as StandardMaterial3D
 			var dyed := body.get_surface_override_material(surface) as StandardMaterial3D
-			only_outfits_dyed = only_outfits_dyed and (dyed != null) == source.resource_name.begins_with("Outfit")
+			var dyeable := source.resource_name.begins_with("Outfit") and source.resource_name != "OutfitHighlightBlouse"
+			only_outfits_dyed = only_outfits_dyed and (dyed != null) == dyeable
 			if dyed != null:
 				has_skin = true
 				only_outfits_dyed = only_outfits_dyed and dyed != source and not dyed_materials.has(dyed)

@@ -60,7 +60,7 @@ See the [level index](docs/level-plans.md) for the design studies, [color chart]
 
 ### Planned level · The Marlowe Hotel
 
-The fifth map is in preproduction. The [level brief](docs/hotel-level.md) explains the jobs, visual direction, staff routines and first playable test. Open the [illustrated plan](docs/hotel-plan.html) in a browser for the floor layouts, service overlays and route comparisons. The hotel is not on the mission board yet.
+The hotel is in preproduction. The [level brief](docs/hotel-level.md) explains the jobs, visual direction, staff routines and first playable test. Open the [illustrated plan](docs/hotel-plan.html) in a browser for the floor layouts, service overlays and route comparisons. The hotel is not on the mission board yet.
 
 ## Collision checks
 
@@ -68,11 +68,14 @@ Run the headless check from this folder to verify starts, patrol navigation arou
 
 ```sh
 godot --headless --path . --fixed-fps 60 --script res://tests/world_collision.gd
+godot --headless --path . --fixed-fps 60 --script res://tests/character_alignment.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/maplewood_access.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/college_routes.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/museum_routes.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/neighborhood_patrols.gd
 ```
+
+The [cast and sightline notes](docs/character-alignment.md) cover both visits to all five maps. The character test checks uniform assignments, staff pins, pose height and visibility across cover.
 
 The patrol check runs both Maplewood schedules, both Bellwether jobs and both museum visits. It checks each guard and visitor for missed stops and overlaps with solid scenery or glass at every physics tick.
 

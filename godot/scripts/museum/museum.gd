@@ -327,7 +327,7 @@ func _finish(via: String, at: Vector3) -> String:
 
 func _audience(mission) -> void:
 	for reader in readers:
-		var eye: Vector3 = reader.global_position + Vector3.UP*1.6
+		var eye: Vector3 = reader.eye_position()
 		var offset := _credit_at-eye
 		if offset.length()>9.5 or -reader.global_basis.z.dot(offset.normalized())<0.45:
 			continue

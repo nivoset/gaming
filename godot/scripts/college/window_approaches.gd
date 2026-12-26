@@ -104,7 +104,7 @@ func advance(player: Player, delta: float) -> String:
 
 func witness(player: Player, people: Array[Guard]) -> Guard:
 	for person in people:
-		var offset := player.camera.global_position - (person.global_position + Vector3.UP * 1.7)
+		var offset := player.camera.global_position - person.eye_position()
 		if offset.length_squared() > WITNESS_RANGE * WITNESS_RANGE:
 			continue
 		if (offset.length_squared() < 4.0 or -person.global_basis.z.dot(offset.normalized()) > 0.3) and person._has_sight(player):

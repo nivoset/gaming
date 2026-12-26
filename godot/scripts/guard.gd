@@ -1,6 +1,7 @@
 class_name LedgerGuard
 extends CharacterBody3D
 
+const Face := preload("res://scripts/expressions.gd")
 const Player := preload("res://scripts/player.gd")
 const MaplewoodLocomotion := preload("res://scripts/maplewood_locomotion.gd")
 
@@ -47,6 +48,7 @@ var _investigation_timer := 0.0
 var _investigation_travel_elapsed := 0.0
 var _notice_cooldown := 0.0
 var _alert_marker: Label3D
+var face: Face
 var _locomotion: MaplewoodLocomotion
 var _navigation_agent := NavigationAgent3D.new()
 var _navigation_target := Vector3.INF
@@ -80,6 +82,7 @@ func _ready() -> void:
 	model.name = "NPCModel"
 	var body := model.get_node("Body") as MeshInstance3D
 	add_child(model)
+	face = Face.new(body, character_model, patrol_name)
 	if skin_color.a > 0.0:
 		apply_outfit(body, skin_color)
 	if STRIDES.has(character_model):
@@ -88,6 +91,7 @@ func _ready() -> void:
 		var idle_offset := float(posmod(person_hash >> 4, 1000)) / 1000.0
 		_locomotion = MaplewoodLocomotion.new(body, STRIDES[character_model], idle_offset)
 		_locomotion.step(0.0, 0.0)
+		face.rig.bind_motion(_locomotion)
 	if not visitor:
 		_alert_marker = Label3D.new()
 		_alert_marker.position.y = body.get_aabb().end.y + 0.16
@@ -137,6 +141,7 @@ func tick(delta: float, player: Player, mist_reduces_sight: bool, can_notice := 
 		var travel := global_position - start
 		_locomotion.step(delta, Vector2(travel.x, travel.z).length())
 	if visitor:
+		_update_face(delta, player, false)
 		return
 
 	_notice_cooldown = maxf(0.0, _notice_cooldown - delta)
@@ -146,18 +151,50 @@ func tick(delta: float, player: Player, mist_reduces_sight: bool, can_notice := 
 	if mist_reduces_sight:
 		sight_range = 5.0
 	var facing := distance < 3.0 or -global_basis.z.dot(offset.normalized()) > 0.05
-	if can_notice and distance < sight_range and facing and _has_sight(player):
+	var seen := can_notice and distance < sight_range and facing and _has_sight(player)
+	var previous := suspicion
+	if seen:
 		suspicion = minf(100.0, suspicion + delta * (7.0 if player.crouched else 17.0))
 		if suspicion >= 100.0 and _notice_cooldown <= 0.0:
 			_notice_cooldown = 10.0
+			face.react(Face.Mood.STERN, 1.2)
 			notice_confirmed.emit(patrol_name, "player observed in the open")
 	else:
 		suspicion = maxf(0.0, suspicion - delta * 9.0)
 
+	if previous > 20.0 and suspicion <= 20.0 and _investigation_timer <= 0:
+		face.react(Face.Mood.RELIEVED, 1.1)
+	_update_face(delta, player, seen)
 	_alert_marker.visible = suspicion > 20.0
 	if _alert_marker.visible:
 		_alert_marker.text = "!" if suspicion > 65.0 else "?"
 		_alert_marker.modulate = ALERT if suspicion > 65.0 else SUSPICIOUS
+
+
+func _update_face(delta: float, player: Player, seen: bool) -> void:
+	var mood := Face.Mood.CALM
+	var target := Vector3.INF
+	if suspicion >= 100.0:
+		mood = Face.Mood.STERN
+	elif suspicion > 65.0:
+		mood = Face.Mood.ALARMED
+	elif suspicion > 20.0:
+		mood = Face.Mood.SUSPICIOUS
+	elif seen or _investigation_timer > 0:
+		mood = Face.Mood.CURIOUS
+
+	var eye := eye_position()
+	var offset := player.camera.global_position - eye
+	if seen:
+		target = player.camera.global_position
+	elif _investigation_timer > 0:
+		target = _investigation_point
+	elif mood == Face.Mood.CALM and offset.length_squared() < 10.24 and -global_basis.z.dot(offset.normalized()) > 0.4 and _has_sight(player):
+		target = player.camera.global_position
+		mood = Face.Mood.FRIENDLY if visitor else Face.Mood.CURIOUS
+	elif _stop_timer > 0.0 and _look_toward.is_finite():
+		target = _look_toward
+	face.update(delta, mood, eye, global_basis, target)
 
 
 func investigate(at: Vector3, stimulus: String) -> void:

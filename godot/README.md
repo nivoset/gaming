@@ -5,15 +5,21 @@ Import `project.godot` in Godot 4 and press **F5**. To launch from a terminal in
 ## Play
 
 - **WASD** or **arrow keys** move, **mouse** looks, and **Shift** crouches.
-- In Maplewood, Bellwether and Linden, you walk by default. Hold **Space** to run. Footsteps and camera movement follow the distance you cover.
+- You walk by default in all five locations. Hold **Space** to run. Footsteps and camera movement follow the distance you cover.
 - **E** interacts, **Q** throws a coin, and **Tab** shows inventory.
 - **Esc** pauses. The pause menu can resume, restart the route, or return to the mission board.
 
 Choose a destination on the mission board. In the Museum Gallery and Conservatory, recover the primary objective and reach the south gate. Both recovery missions also have an optional ledger page. A clean extraction earns **Ghost eligible** when the attempt has neither a confirmed person notice nor a pressure-sensor crossing.
 
-The Museum Gallery's skylight route spends a silk line at the start. The Conservatory's irrigation valve thickens the mist and makes the marked walkway more audible. Crouching reduces the chance of being seen and keeps footsteps below the guards' hearing threshold.
+Guards can hear a coin within 14 m and ordinary footsteps within 4.2 m in restricted areas. A solid wall or glass between the noise and the listener halves the range. A floor-height difference over 2 m excludes that listener. Walking into a wall makes no footsteps. Wet steps on the Conservatory walkway carry up to 7 m.
+
+### The Museum Gallery
+
+The Service route starts facing the collection drawers near the optional accession ledger. The Skylight route spends one silk line and starts under the north landing. Either entry leads to *Wings at Dusk*. Watch the patrol, stop on a brass line outside the red pressure mat and aim at the Glass Moth. Press **E** when the prompt confirms a safe reach. Take the moth to the south doors below the illuminated exit sign. The **Gallery Linux** and **Gallery Windows** export presets open this briefing directly.
 
 ### The Conservatory
+
+The Conservatory's irrigation valve thickens the mist and makes the marked walkway more audible. Crouching reduces the chance of being seen and keeps footsteps below the guards' hearing threshold.
 
 Both starts are outside Aster Conservatory and can use either entrance. On the terrace, take a spare invitation or listen to the garden club member long enough to learn the Briar Society's name. Reception accepts either for a visitor pass. Present the pass at the foyer door or cross while the usher holds it open.
 
@@ -74,19 +80,31 @@ See the [level index](docs/level-plans.md) for the design studies, [color chart]
 
 The hotel is in preproduction. The [level brief](docs/hotel-level.md) explains the jobs, visual direction, staff routines and first playable test. Open the [illustrated plan](docs/hotel-plan.html) in a browser for the floor layouts, service overlays and route comparisons. The hotel is not on the mission board yet.
 
+## Character expressions
+
+All four street models share the same expression controls. The original walk and idle poses play first. A small skeleton follows the animated eyes and controls gaze, blinks, brows, mouth, head turns and tilt. Each NPC has its own timing and resting smile. Their movement, sight ray and suspicion rules remain independent of the facial animation.
+
+Close visitors greet a visible player. Guards look toward disturbances, become suspicious above 20 points, show alarm above 65 and turn stern on confirmed detection. Relief follows a return below the first warning threshold. In Linden, look for the attendant interrupting the cup lift, the porter checking the tray and the reader recognizing Ada Vale’s name.
+
+The rig uses the material order and rest landmarks of the four original GLBs. When replacing a model, check the face surface and landmark rules in `scripts/face_rig.gd` and the eye sampling in `scripts/maplewood_locomotion.gd`. Verify the new rig with the headless expression test and rendered portraits.
+
 ## Collision checks
 
 Run the headless check from this folder to verify starts, patrol navigation around solid cover, player collision, sight and interaction blocking, alternate Conservatory access, both orchid interlocks, and the imported NPC meshes and costume overrides.
 
 ```sh
+godot --headless --path . --fixed-fps 60 --script res://tests/gallery_stealth.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/world_collision.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/character_alignment.gd
+godot --headless --path . --fixed-fps 60 --script res://tests/character_expressions.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/maplewood_access.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/college_routes.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/museum_routes.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/museum_material_audit.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/neighborhood_patrols.gd
 ```
+
+The Gallery test walks both entries through extraction, samples all four faces of the mat, and checks movement and hearing against the same isolated floor and wall on every map.
 
 The [cast and sightline notes](docs/character-alignment.md) cover both visits to all five maps. The character test checks uniform assignments, staff pins, pose height and visibility across cover.
 

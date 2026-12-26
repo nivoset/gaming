@@ -151,7 +151,6 @@ func _check_solid_sight_and_movement() -> void:
 func _check_player_pace() -> void:
 	var map := await _new_map(false)
 	var player := Player.new()
-	player.walking_pace = true
 	player.position = Maplewood.START
 	map.add_child(player)
 	player.collision_mask |= Maplewood.GLASS

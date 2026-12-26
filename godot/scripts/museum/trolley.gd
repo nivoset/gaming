@@ -12,6 +12,7 @@ var _stop := 0
 var _pause := 21.0
 var _cups: Array[Node3D] = []
 var _porter := Node3D.new()
+var _face: Guard.Face
 var _motion: Guard.MaplewoodLocomotion
 
 
@@ -53,8 +54,10 @@ func build(m) -> void:
 	_porter.add_child(model)
 	model.position.z = 0.92
 	var body := model.get_node("Body") as MeshInstance3D
+	_face = Guard.Face.new(body, Guard.Model.HAROLD, "Trolley porter")
 	Guard.apply_outfit(body, Color("#507674"))
 	_motion = Guard.MaplewoodLocomotion.new(body, Guard.STRIDES[Guard.Model.HAROLD])
+	_face.rig.bind_motion(_motion)
 	_porter.rotation.y = PI
 
 
@@ -89,6 +92,7 @@ func place() -> String:
 
 func hold(seconds: float) -> void:
 	_pause = maxf(_pause,seconds)
+	_face.react(Guard.Face.Mood.CURIOUS, 1.5, global_position + Vector3.UP)
 
 
 func depart() -> void:
@@ -100,10 +104,16 @@ func take_original() -> void:
 	_cups[original].hide()
 
 
+func _animate(delta: float, distance: float) -> void:
+	_motion.step(delta, distance)
+	var eye := _porter.to_global(Vector3(0, _motion.eye_height(), 0.92))
+	_face.update(delta, Guard.Face.Mood.CALM, eye, _porter.global_basis)
+
+
 func advance(delta: float) -> void:
 	if stopped():
 		_pause -= delta
-		_motion.step(delta,0)
+		_animate(delta, 0.0)
 		if _pause<=0:
 			depart()
 		return
@@ -112,6 +122,6 @@ func advance(delta: float) -> void:
 	_porter.rotation.y = rotate_toward(_porter.rotation.y,atan2(-offset.x,-offset.z),delta*3.5)
 	var previous := position
 	position = position.move_toward(target,1.4*delta)
-	_motion.step(delta,position.distance_to(previous))
+	_animate(delta, position.distance_to(previous))
 	if position==target:
 		_pause = 22

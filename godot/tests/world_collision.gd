@@ -40,7 +40,7 @@ func _check_entry(job: Mission.Job, route: int) -> void:
 	var name: String = Mission.ROUTES[job][route]
 	_check(mission.get_world_3d().direct_space_state.intersect_ray(ray).is_empty(), name + " opens with a clear view ahead")
 
-	await _walk_forward(90)
+	await _walk_forward(200)
 	var travel := (mission.player.position - spawn).dot(forward)
 	_check(travel > 5.5, name + " has a clear first stretch of movement")
 
@@ -226,7 +226,7 @@ func _check_conservatory_access() -> void:
 	_check(mission.player.position.z > 48.0 and not mission.is_staff_area(), "Arrival starts on the public estate grounds")
 	await _use_near(mission, Vector3(0, 0.04, 19))
 	_check(mission._foyer_door.collision_layer == 1, "Foyer begins closed to an unregistered visitor")
-	await _walk_forward(45)
+	await _walk_forward(90)
 	_check(mission.player.position.z > 17.4, "Closed foyer door blocks movement")
 
 	await _use_near(mission, Vector3(-6.1, 0.04, 25.3))
@@ -237,7 +237,7 @@ func _check_conservatory_access() -> void:
 	_check(mission.visitor_pass, "An invitation qualifies for the visitor pass")
 	await _use_near(mission, Vector3(0, 0.04, 19))
 	_check(mission.foyer_open, "Visitor pass unlocks foyer door")
-	await _walk_forward(115)
+	await _walk_forward(170)
 	_check(mission.player.position.z < 15.0 and not mission.is_staff_area(), "Open door leads into the public foyer")
 
 	mission = await _start_mission(Mission.Job.CONSERVATORY, 0)
@@ -251,10 +251,10 @@ func _check_conservatory_access() -> void:
 	mission.player.position = Vector3(0, 0.04, 18.25)
 	await _wait_for_door(mission._foyer_door)
 	_check(mission._foyer_door.collision_layer == 0 and not mission.visitor_pass, "Usher opens the foyer without a visitor pass")
-	await _walk_forward(60)
+	await _walk_forward(125)
 	_check(mission.player.position.z < 15.0, "Player can follow the usher through the foyer opening")
 	mission.player.position = Vector3(10.45, 0.04, 10.7)
-	await _walk_forward(55)
+	await _walk_forward(95)
 	_check(mission.player.position.z < 8.5 and mission.is_staff_area(), "East aisle bypasses the central collection checkpoint")
 
 	mission = await _start_mission(Mission.Job.CONSERVATORY, 1)
@@ -264,7 +264,7 @@ func _check_conservatory_access() -> void:
 	_check(mission.has_shift_tag, "Delivery sign-in offers the shift tag")
 	await _use_near(mission, Vector3(-19.2, 0.04, 2.8), -PI / 2.0)
 	_check(mission.delivery_open and not mission.visitor_pass, "Shift tag opens the potting door")
-	await _walk_forward(75)
+	await _walk_forward(160)
 	_check(mission.player.position.x > -15.0 and mission.is_staff_area(), "Potting door connects to the restricted collection")
 
 	mission = await _start_mission(Mission.Job.CONSERVATORY, 1)
@@ -272,7 +272,7 @@ func _check_conservatory_access() -> void:
 	mission.player.rotation.y = -PI / 2.0
 	await _wait_for_door(mission._delivery_door)
 	_check(mission._delivery_door.collision_layer == 0 and not mission.has_shift_tag, "Groundskeeper opens the potting door without a shift tag")
-	await _walk_forward(75)
+	await _walk_forward(160)
 	_check(mission.player.position.x > -15.0, "Player can enter during the groundskeeper’s round")
 
 

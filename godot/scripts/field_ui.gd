@@ -77,7 +77,7 @@ func show_hud(mission: Mission) -> void:
 	_prompt = _add_label(footer, "", 17, PAPER)
 	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_prompt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var movement := "WASD Walk   Space Run" if mission.player.walking_pace else "WASD Move"
+	var movement := "WASD Walk   Space Run"
 	var controls := _add_label(footer, movement + "   Shift Crouch   Q Coin   Tab Inventory   Esc Pause", 13, MUTED, _mono)
 	controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	update_hud(mission)
@@ -113,8 +113,10 @@ func update_hud(mission: Mission) -> void:
 		state += "\n" + ("STAFF ONLY" if mission.is_staff_area() else "Public grounds")
 		if mission.visitor_pass and not mission.foyer_open:
 			state += "   /   Visitor pass"
-		if mission.valve_used:
-			state += "\nIrrigation walkway wet"
+		if mission.in_mist():
+			state += "\nMist • shorter sightlines"
+		if mission.player.on_wet_walkway:
+			state += "\nWet path • quiet crouch" if mission.player.crouched else "\nWet path • louder steps"
 		var case_time := mission.case_release_remaining()
 		var tray_time := mission.tray_hold_remaining()
 		if not mission.primary_secured and case_time > 0:

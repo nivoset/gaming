@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="540" viewBox="0 0 640 540">
+<rect width="640" height="540" fill="#ded0aa"/>
+<g id="half" stroke="#362921" stroke-width="4">
+<path d="M0 0Q-89 -29 -67 53Q-24 95 0 30Z" fill="#764227"/>
+<path d="M0 0Q-42 -68 -101 -61Q-104 3 -74 25L0 11Z" fill="#b76a30"/>
+<path d="M-88 -55Q-88 -4 -61 19M-55 27Q-36 65 -12 39" fill="none" stroke="#352820" stroke-width="13"/>
+<path d="M-87 -47L-85 -37M-79 -23L-74 -13M-70 -5L-65 5M-47 34L-41 41M-36 46L-23 47" fill="none" stroke="#f5ce7c" stroke-width="6"/>
+<path d="M0 0L-90 -37M0 3L-74 -5M0 8L-67 14M-5 14L-35 47M-6 20L-23 55M0 0L-17 -43" fill="none" stroke-width="2"/>
+</g>
+<g id="pair"><use xlink:href="#half"/><use xlink:href="#half" transform="scale(-1 1)"/><ellipse cx="0" cy="9" rx="6" ry="41" fill="#322624"/></g>
+<g id="row">
+<use xlink:href="#pair" transform="translate(110 0) scale(.72)"/>
+<use xlink:href="#pair" transform="translate(320 0) scale(.87)"/>
+<use xlink:href="#pair" transform="translate(530 0) scale(.68)"/>
+<path d="M69 76H151M279 76H361M489 76H571" stroke="#574636" stroke-width="4"/>
+</g>
+<use xlink:href="#row" y="79"/><use xlink:href="#row" transform="translate(640 249) scale(-1 1)"/><use xlink:href="#row" y="423"/>
+</svg>

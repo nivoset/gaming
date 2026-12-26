@@ -23,6 +23,8 @@ func _ready() -> void:
 	get_window().focus_exited.connect(_focus_lost)
 	if OS.has_feature("linden_demo"):
 		_brief(Mission.Job.MUSEUM)
+	elif OS.has_feature("gallery_demo"):
+		_brief(Mission.Job.GALLERY)
 	else:
 		_board()
 

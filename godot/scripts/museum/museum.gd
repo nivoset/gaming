@@ -1,5 +1,6 @@
 extends "res://scripts/venue_geometry.gd"
 
+const Guard := preload("res://scripts/guard.gd")
 const Layout := preload("res://scripts/museum/layout.gd")
 const Plan := preload("res://scripts/museum/plan.gd")
 const Decor := preload("res://scripts/museum/exhibition.gd")
@@ -218,11 +219,15 @@ func prompt_for(id: String, player: Player) -> String:
 
 
 func watched(player: Player) -> bool:
+	return _witness(player) != null
+
+
+func _witness(player: Player) -> Guard:
 	for g in watches:
 		var diff: Vector3 = player.position-g.position
 		if diff.length()<8.5 and (diff.length()<2.5 or -g.global_basis.z.dot(diff.normalized())>0.3) and g._has_sight(player):
-			return true
-	return false
+			return g
+	return null
 
 
 func use(id: String, player: Player, mission) -> String:
@@ -264,7 +269,9 @@ func use(id: String, player: Player, mission) -> String:
 				return "The foot won’t seat. This is the teaching copy. Compare the other cup."
 			if player.crouched:
 				return "Stand to lift the fitted case."
-			if watched(player):
+			var witness := _witness(player)
+			if witness:
+				witness.face.react(Guard.Face.Mood.STERN, 1.8, player.camera.global_position)
 				mission._confirm_notice("Museum staff","interrupted at the tray")
 				trolley.depart()
 				return "A witness stops you. Follow the trolley and try the next handoff."
@@ -338,6 +345,7 @@ func _audience(mission) -> void:
 			continue
 		solved = true
 		mission.primary_secured = true
+		reader.face.react(Guard.Face.Mood.FRIENDLY, 3.0, _credit_at)
 		_reader_name = reader.patrol_name
 		mission._log(method+" • "+_reader_name+" read the credit")
 		mission._say(_reader_name+" repeats the name. “Ada Vale! I knew that hand.”",4.5)

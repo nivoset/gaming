@@ -1,6 +1,7 @@
 class_name LedgerMission
 extends Node3D
 
+const Gallery := preload("res://scripts/gallery/gallery.gd")
 const Player := preload("res://scripts/player.gd")
 const Guard := preload("res://scripts/guard.gd")
 const ConservatoryGrounds := preload("res://scripts/conservatory_grounds.gd")
@@ -24,7 +25,7 @@ const TITLES := ["The Museum Gallery", "The Conservatory", "Maplewood Crescent",
 const TARGETS := ["Glass Moth", "Moon Orchid", "Neighborhood survey", "Campus job", "Museum job"]
 const ROUTES := [["Service route", "Skylight route"], ["Arrival drive", "Garden road"], ["Morning", "After dark"], ["Final Papers", "Dean for a Day"], ["The Second Casting", "Opening Night"]]
 const BRIEFINGS := [
-	"Recover the Glass Moth and extract through the south gate. A pressure sensor surrounds the display.",
+	"Take the Glass Moth and leave by the south gate. Stop at the brass line and aim at the moth to avoid the red pressure mat.",
 	"Recover the Moon Orchid and leave from the south gate. Scout how guests and staff get inside. The case has a locked latch and a separate pressure tray. Look for show orders and watch the collection guard’s rounds.",
 	"Start at Arthur’s Market. Scout the upper floors at Bennett No. 02, Whitmore No. 03, and Viewing House No. 05, then return to the market. Watch the street and follow the rear lanes if a front entrance is busy.",
 	"Start at the south bus stop. The residence is west, the auditorium is east, and Academic Hall is across the quad. Use a silk line or the residence elm to reach an open upstairs window. Being seen climbing ends the job. Leave by the bus stop or the north service lane.",
@@ -91,6 +92,7 @@ var _interact_requested := false
 var _coin_requested := false
 var _mist: MeshInstance3D
 var _walkway: MeshInstance3D
+var gallery_display: StaticBody3D
 var _target_display: Node3D
 var _case_cover: Node3D
 var _tray_indicator: MeshInstance3D
@@ -143,7 +145,6 @@ func _ready() -> void:
 	add_child(player)
 	if job in [Job.MAPLEWOOD, Job.COLLEGE, Job.MUSEUM]:
 		player.collision_mask |= College.GLASS
-		player.walking_pace = true
 
 	_log("Attempt started • " + ROUTES[job][route])
 	if job == Job.GALLERY and route == 1:
@@ -184,10 +185,10 @@ func _physics_process(delta: float) -> void:
 		return
 	var floor_position := Vector2(player.position.x, player.position.z)
 	player.on_wet_walkway = valve_used and WALKWAY.has_point(floor_position)
-	var in_mist := job == Job.CONSERVATORY and MIST_REACH.has_point(floor_position)
+	var mist := in_mist()
 	var restricted := job == Job.GALLERY or is_staff_area()
 	for guard in _guards:
-		guard.tick(delta, player, in_mist, restricted)
+		guard.tick(delta, player, mist, restricted)
 	for visitor in _visitors:
 		visitor.tick(delta, player, false, false)
 	if job == Job.CONSERVATORY:
@@ -371,6 +372,10 @@ func ghost_eligible() -> bool:
 	return primary_secured and notice.is_empty() and not sensor_triggered
 
 
+func in_mist() -> bool:
+	return job == Job.CONSERVATORY and MIST_REACH.has_point(Vector2(player.position.x, player.position.z))
+
+
 func is_staff_area() -> bool:
 	var at := player.position
 	return at.z < (16.2 if at.x < -17.0 else 9.0)
@@ -468,6 +473,15 @@ func _interaction_target() -> StaticBody3D:
 	var query := PhysicsRayQueryParameters3D.create(eye, eye - player.camera.global_basis.z * 2.7, SOLID_WORLD)
 	query.hit_from_inside = true
 	var space := get_world_3d().direct_space_state
+	# The wings sit above the solid base. Allow aiming at them with the
+	# same reach limit and an unobstructed eye-to-specimen ray.
+	if gallery_display and not primary_secured and _target_distance(gallery_display) <= 3.0:
+		var moth := _target_display.global_position + Vector3.UP * 0.56
+		if (-player.camera.global_basis.z).dot(eye.direction_to(moth)) > 0.95:
+			var focus := PhysicsRayQueryParameters3D.create(eye, moth, SOLID_WORLD)
+			focus.hit_from_inside = true
+			if space.intersect_ray(focus).is_empty():
+				return gallery_display
 	var hit := space.intersect_ray(query)
 	var target := hit.get("collider") as StaticBody3D
 	if target in _interactables and _target_distance(target) <= 3.0:
@@ -503,6 +517,8 @@ func _context_prompt(target: StaticBody3D) -> String:
 					return "E   Swap the ballast for the Moon Orchid"
 				if tray_hold_remaining() == 0:
 					return "E   Check the orchid case · Tray armed"
+			if job == Job.GALLERY and not sensor_triggered:
+				return "E   Take Glass Moth  ·  Outside pressure field"
 			return "E   Secure " + TARGETS[job]
 		Interaction.EXIT:
 			if job == Job.CONSERVATORY:
@@ -697,6 +713,10 @@ func _prepare_orchid_pickup() -> bool:
 
 
 func _mark_secured(target: StaticBody3D) -> void:
+	if job == Job.GALLERY:
+		if target.has_node("Ledger"):
+			target.get_node("Ledger").hide()
+		return
 	var surface := target.get_node("Surface") as MeshInstance3D
 	surface.material_override = _secured
 
@@ -730,13 +750,21 @@ func _hear_footstep(at: Vector3, crouched: bool) -> void:
 func _nearest_guard(at: Vector3, hearing_range: float) -> Guard:
 	var closest := hearing_range
 	var nearest: Guard
+	# A coin or a step travels from the floor, independently of the player's
+	# visibility. A solid barrier halves the range. Keep alerts on this storey.
+	var source := at + Vector3.UP * 0.15
+	var space := get_world_3d().direct_space_state
 	for guard in _guards:
-		if job == Job.MUSEUM and (absf(at.y - guard.position.y) > 2 or not guard._has_sight(player)):
+		var distance := guard.global_position.distance_to(at)
+		if distance >= closest or absf(at.y - guard.global_position.y) > 2.0:
 			continue
-		var distance := guard.position.distance_to(at)
-		if distance < closest:
-			nearest = guard
-			closest = distance
+		if distance >= hearing_range * 0.5:
+			var query := PhysicsRayQueryParameters3D.create(source, guard.eye_position(), SOLID_WORLD | College.GLASS)
+			query.hit_from_inside = true
+			if not space.intersect_ray(query).is_empty():
+				continue
+		nearest = guard
+		closest = distance
 	return nearest
 
 
@@ -796,26 +824,21 @@ func _build_world() -> void:
 		for person in _guards + _visitors:
 			person.collision_mask |= Maplewood.GLASS
 		return
-	var conservatory := job == Job.CONSERVATORY
-	var accent := _plant if conservatory else _trim
+	if job == Job.GALLERY:
+		Gallery.new().build(self)
+		_build_navigation()
+		_add_guard("Gallery patrol", [Vector3(-2, 0, 2), Vector3(8, 0, 2), Vector3(8, 0, -5), Vector3(-2, 0, -5)])
+		_add_guard("Night guard", [Vector3(10, 0, -10), Vector3(-9, 0, -10), Vector3(-9, 0, 9), Vector3(10, 0, 9)])
+		return
+	var accent := _plant
 	_build_lighting()
-
-	if conservatory:
-		ConservatoryGrounds.new(self).build()
-	else:
-		_solid("Stone floor", Vector3(0, -0.35, 0), Vector3(34, 0.7, 34), _floor)
-		_solid("North wall", Vector3(0, 2.2, -17), Vector3(34, 4.4, 0.6), _wall)
-		_solid("South wall", Vector3(0, 2.2, 17), Vector3(34, 4.4, 0.6), _wall)
-		_solid("West wall", Vector3(-17, 2.2, 0), Vector3(0.6, 4.4, 34), _wall)
-		_solid("East wall", Vector3(17, 2.2, 0), Vector3(0.6, 4.4, 34), _wall)
-		for i in range(-2, 3):
-			_box("Ceiling beam", Vector3(i * 5, 4.3, 0), Vector3(0.22, 0.18, 33), accent)
+	ConservatoryGrounds.new(self).build()
 	for side in [-1, 1]:
 		_solid("Room divider", Vector3(side * 10, 1.5, -7), Vector3(14, 3, 0.4), _wall)
 		_box("Divider trim", Vector3(side * 10, 3.05, -7), Vector3(14, 0.12, 0.48), accent)
 		_box("Perimeter trim", Vector3(side * 16.65, 0.15, 0), Vector3(0.12, 0.3, 33), accent)
 	for i in range(-3, 4):
-		var joint_height := 0.032 if conservatory else 0.004
+		var joint_height := 0.032
 		_box("Floor joint", Vector3(0, joint_height, i * 4), Vector3(33, 0.004, 0.022), _wall)
 
 	_solid("Low plinth", Vector3(-5, 0.55, -1), Vector3(4, 1.1, 1.1), accent)
@@ -823,32 +846,15 @@ func _build_world() -> void:
 	_solid("Crate cover", Vector3(9, 0.65, 4), Vector3(2, 1.3, 2), _trim)
 	_solid("Service corridor", Vector3(-11, 1.4, -1), Vector3(1.8, 2.8, 11), accent)
 
-	if conservatory:
-		_build_conservatory()
-	else:
-		_build_gallery()
-
+	_build_conservatory()
 	_add_interactable("Primary display", Vector3(1, 0.65, 0), Vector3(1.4, 1.3, 1.4), _gold, Interaction.PRIMARY)
-	_build_objective_display(conservatory)
-	if conservatory:
-		_add_interactable("South gate call box", Vector3(10, 0.91, 51.9), Vector3(0.7, 1.82, 0.56), _cool, Interaction.EXIT)
-	else:
-		_add_interactable("Extraction gate", Vector3(0, 1.3, 15.7), Vector3(3.2, 2.6, 0.5), _cool, Interaction.EXIT)
-		for i in range(-3, 4):
-			_box("Gate brace", Vector3(i * 0.46, 1.3, 15.42), Vector3(0.08, 2.6, 0.08), _floor)
-		_sign("SOUTH GATE", Vector3(0, 2.9, 15.38), _cool.albedo_color.lightened(0.65))
-		_landmark("ENTRY", Vector3(2.1, 1.1, 14.9), _cool)
-		_landmark("SERVICE", Vector3(-13, 1.1, -1), accent)
-		_landmark("SKYLIGHT", Vector3(-1.6, 1.1, -12), _cool)
+	_build_orchid_display()
+	_add_interactable("South gate call box", Vector3(10, 0.91, 51.9), Vector3(0.7, 1.82, 0.56), _cool, Interaction.EXIT)
 	_add_interactable("Ledger page", Vector3(-8, 0.5, 3), Vector3(0.7, 1, 0.4), _trim, Interaction.OPTIONAL)
 	_box("Ledger", Vector3(-8, 1.02, 3), Vector3(0.46, 0.05, 0.28), _gold)
 	_build_navigation()
 
-	if conservatory:
-		_add_conservatory_cast()
-	else:
-		_add_guard("Gallery patrol", [Vector3(-2, 0, 2), Vector3(8, 0, 2), Vector3(8, 0, -5), Vector3(-2, 0, -5)])
-		_add_guard("Night guard", [Vector3(10, 0, -10), Vector3(-9, 0, -10), Vector3(-9, 0, 9), Vector3(10, 0, 9)])
+	_add_conservatory_cast()
 
 
 func _build_navigation() -> void:
@@ -865,29 +871,6 @@ func _build_navigation() -> void:
 	region.name = "GuardNavigation"
 	region.navigation_mesh = mesh
 	add_child(region)
-
-
-func _build_gallery() -> void:
-	var area := Area3D.new()
-	area.name = "PressureSensor"
-	area.position = Vector3(1, 0.21, 0)
-	area.collision_layer = 0
-	area.collision_mask = 2
-	var shape := CollisionShape3D.new()
-	var bounds := BoxShape3D.new()
-	bounds.size = Vector3(5, 0.42, 5)
-	shape.shape = bounds
-	area.add_child(shape)
-	area.body_entered.connect(_pressure_crossed)
-	add_child(area)
-	var field := _material(Color("#543c37"))
-	_box("Pressure field", Vector3(1, 0.009, 0), Vector3(5, 0.01, 5), field)
-	for side in [-1, 1]:
-		_box("Pressure boundary", Vector3(1, 0.02, side * 2.46), Vector3(5, 0.012, 0.08), _danger)
-		_box("Pressure boundary", Vector3(1 + side * 2.46, 0.02, 0), Vector3(0.08, 0.012, 5), _danger)
-	_sign("PRESSURE DISPLAY", Vector3(1, 2.23, 0), Color("#edab93"))
-	_solid("Skylight landing", Vector3(0, 3.1, -11), Vector3(4, 0.25, 3), _cool)
-	_solid("Silk-line anchor", Vector3(0, 3.4, -13), Vector3(0.5, 0.5, 0.5), _gold)
 
 
 func _build_conservatory() -> void:
@@ -959,75 +942,59 @@ func _add_venue_station(label: String, sign_text: String, at: Vector3, use: Inte
 	_sign(sign_text, at + Vector3.UP * 0.95, Color("#f0e3bf"))
 
 
-func _build_objective_display(conservatory: bool) -> void:
+func _build_orchid_display() -> void:
 	_target_display = Node3D.new()
 	_target_display.name = "Exhibit"
 	_target_display.position = Vector3(1, 1.3, 0)
 	add_child(_target_display)
 	var exhibit := _material(Color("#ffcd72"))
-	if conservatory:
-		_box("Orchid stem", Vector3(0, 0.25, 0), Vector3(0.06, 0.50, 0.06), _plant, _target_display)
-		var petal_material := _material(Color("#dfc4eb"))
-		for i in range(5):
-			var angle := i * TAU / 5.0
-			var petal := _oval(Vector3(cos(angle) * 0.14, 0.56 + sin(angle) * 0.14, 0), Vector3(0.18, 0.10, 0.10), petal_material, _target_display)
-			petal.rotation.z = angle
-		_oval(Vector3(0, 0.56, 0.05), Vector3(0.09, 0.09, 0.09), exhibit, _target_display)
-		_case_cover = Node3D.new()
-		_case_cover.name = "Sealed orchid case"
-		_case_cover.position = Vector3(1, 1.3, 0)
-		add_child(_case_cover)
-		var glass := _material(Color(0.65, 0.82, 0.77, 0.19))
-		glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		glass.roughness = 0.21
-		var pane := _box("Exhibit glass", Vector3(0, 0.48, 0), Vector3(1.2, 0.96, 1.2), glass, _case_cover)
-		pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		for x in [-0.61, 0.61]:
-			for z in [-0.61, 0.61]:
-				_box("Case upright", Vector3(x, 0.48, z), Vector3(0.06, 0.96, 0.06), _trim, _case_cover)
-			_box("Roof rail", Vector3(x, 0.96, 0), Vector3(0.065, 0.06, 1.28), _trim, _case_cover)
-			_box("Roof rail", Vector3(0, 0.96, x), Vector3(1.28, 0.06, 0.065), _trim, _case_cover)
-	else:
-		_box("Moth stand", Vector3(0, 0.19, 0), Vector3(0.08, 0.38, 0.08), _trim, _target_display)
-		for side in [-1, 1]:
-			var wing := _oval(Vector3(side * 0.23, 0.46, 0), Vector3(0.33, 0.14, 0.07), exhibit, _target_display)
-			wing.rotation.z = side * 0.42
-		_oval(Vector3(0, 0.43, 0.03), Vector3(0.08, 0.24, 0.08), _cool, _target_display)
+	_box("Orchid stem", Vector3(0, 0.25, 0), Vector3(0.06, 0.50, 0.06), _plant, _target_display)
+	var petal_material := _material(Color("#dfc4eb"))
+	for i in range(5):
+		var angle := i * TAU / 5.0
+		var petal := _oval(Vector3(cos(angle) * 0.14, 0.56 + sin(angle) * 0.14, 0), Vector3(0.18, 0.10, 0.10), petal_material, _target_display)
+		petal.rotation.z = angle
+	_oval(Vector3(0, 0.56, 0.05), Vector3(0.09, 0.09, 0.09), exhibit, _target_display)
+	_case_cover = Node3D.new()
+	_case_cover.name = "Sealed orchid case"
+	_case_cover.position = Vector3(1, 1.3, 0)
+	add_child(_case_cover)
+	var glass := _material(Color(0.65, 0.82, 0.77, 0.19))
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.roughness = 0.21
+	var pane := _box("Exhibit glass", Vector3(0, 0.48, 0), Vector3(1.2, 0.96, 1.2), glass, _case_cover)
+	pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	for x in [-0.61, 0.61]:
+		for z in [-0.61, 0.61]:
+			_box("Case upright", Vector3(x, 0.48, z), Vector3(0.06, 0.96, 0.06), _trim, _case_cover)
+		_box("Roof rail", Vector3(x, 0.96, 0), Vector3(0.065, 0.06, 1.28), _trim, _case_cover)
+		_box("Roof rail", Vector3(0, 0.96, x), Vector3(1.28, 0.06, 0.065), _trim, _case_cover)
 
 
 func _build_lighting() -> void:
 	var world := WorldEnvironment.new()
 	var atmosphere := Environment.new()
-	atmosphere.background_mode = Environment.BG_COLOR
-	atmosphere.background_color = Color("#27373d")
 	atmosphere.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	atmosphere.ambient_light_color = Color("#9aaeb6")
-	atmosphere.ambient_light_energy = 0.69
-	if job == Job.CONSERVATORY:
-		var sky := Sky.new()
-		var gradient := ProceduralSkyMaterial.new()
-		gradient.sky_top_color = Color("#5b8393")
-		gradient.sky_horizon_color = Color("#d8c1a4")
-		gradient.ground_horizon_color = Color("#c0ab88")
-		gradient.ground_bottom_color = Color("#5c6053")
-		sky.sky_material = gradient
-		atmosphere.sky = sky
-		atmosphere.background_mode = Environment.BG_SKY
-		atmosphere.ambient_light_color = Color("#d1d9c1")
-		atmosphere.ambient_light_energy = 0.42
+	var sky := Sky.new()
+	var gradient := ProceduralSkyMaterial.new()
+	gradient.sky_top_color = Color("#5b8393")
+	gradient.sky_horizon_color = Color("#d8c1a4")
+	gradient.ground_horizon_color = Color("#c0ab88")
+	gradient.ground_bottom_color = Color("#5c6053")
+	sky.sky_material = gradient
+	atmosphere.sky = sky
+	atmosphere.background_mode = Environment.BG_SKY
+	atmosphere.ambient_light_color = Color("#d1d9c1")
+	atmosphere.ambient_light_energy = 0.42
 	world.environment = atmosphere
 	add_child(world)
 	var light := DirectionalLight3D.new()
-	light.rotation_degrees = Vector3(-48, -28, 0)
-	light.light_color = Color("#ffe1ae")
-	light.light_energy = 0.92
 	light.shadow_enabled = true
-	if job == Job.CONSERVATORY:
-		light.rotation_degrees = Vector3(-34, -132, 0)
-		light.light_color = Color("#ffe9d1")
-		light.light_energy = 0.90
-		light.light_specular = 0.34
-		light.directional_shadow_max_distance = 100.0
+	light.rotation_degrees = Vector3(-34, -132, 0)
+	light.light_color = Color("#ffe9d1")
+	light.light_energy = 0.90
+	light.light_specular = 0.34
+	light.directional_shadow_max_distance = 100.0
 	add_child(light)
 
 
@@ -1124,11 +1091,6 @@ func _oval(at: Vector3, size: Vector3, material: Material, parent: Node3D) -> Me
 	surface.material_override = material
 	parent.add_child(surface)
 	return surface
-
-
-func _landmark(label: String, at: Vector3, material: StandardMaterial3D) -> void:
-	_solid(label, at, Vector3(0.16, 2.2, 0.16), material)
-	_sign(label, at + Vector3.UP * 1.21, material.albedo_color.lightened(0.65))
 
 
 func _sign(label: String, at: Vector3, color: Color) -> void:

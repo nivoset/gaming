@@ -101,13 +101,13 @@ static func _dress_dressing_rooms(map) -> void:
 			Color("#ac7961"), false, &"painted_metal")
 		map.box("Folded dressing towel", Vector3(x + 0.57, 0.775, -17.13), Vector3(0.24, 0.049, 0.18),
 			ENAMEL, false, &"fabric")
-		_costume_rack(map, Vector3(x + (1.57 if i == 0 else -1.57), 0.0, -16.11), cloth)
+		_costume_rack(map, Vector3(x + (1.57 if i == 0 else -1.57), 0.0, -16.11), cloth, i == 0)
 		Furniture.waiting_bench(map, "Dressing room shoe bench",
 			Vector3(x + (-1.14 if i == 0 else 1.14), 0.36, -15.04),
 			Vector3(0.81, 0.72, 0.39), WALNUT, cloth)
 
 
-static func _costume_rack(map, floor: Vector3, cloth: Color) -> void:
+static func _costume_rack(map, floor: Vector3, cloth: Color, first: bool) -> void:
 	var metal: StandardMaterial3D = map.finish_material(&"painted_metal", Color("#63685b"))
 	var rack := Furniture._model(map, "Rolling costume rack", floor)
 	for z: float in [-0.48, 0.48]:
@@ -125,6 +125,7 @@ static func _costume_rack(map, floor: Vector3, cloth: Color) -> void:
 	var bounds: StaticBody3D = map.box("Costume rack bounds", floor + Vector3.UP * 0.84,
 		Vector3(0.58, 1.68, 1.08), cloth)
 	bounds.get_child(1).hide()
+	map.wardrobe.dress_rack(map, rack, bounds, first)
 
 
 static func _callboard(map) -> void:

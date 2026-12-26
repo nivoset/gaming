@@ -6,7 +6,7 @@ Import `project.godot` in Godot 4 and press **F5**. To launch from a terminal in
 
 - **WASD** or **arrow keys** move, **mouse** looks, and **Shift** crouches.
 - You walk by default in all five locations. Hold **Space** to run. Footsteps and camera movement follow the distance you cover.
-- **E** interacts, **Q** throws a coin, and **Tab** shows inventory.
+- **E** interacts, **Q** throws a coin, and holding **Tab** shows your field notes.
 - **Esc** pauses. The pause menu can resume, restart the route, or return to the mission board.
 
 Choose a destination on the mission board. In the Museum Gallery and Conservatory, recover the primary objective and reach the south gate. Both recovery missions also have an optional ledger page. A clean extraction earns **Ghost eligible** when the attempt has neither a confirmed person notice nor a pressure-sensor crossing.
@@ -88,9 +88,17 @@ Close visitors greet a visible player. Guards look toward disturbances, become s
 
 The rig uses the material order and rest landmarks of the four original GLBs. When replacing a model, check the face surface and landmark rules in `scripts/face_rig.gd` and the eye sampling in `scripts/maplewood_locomotion.gd`. Verify the new rig with the headless expression test and rendered portraits.
 
+### Field display
+
+The top-right instrument tracks two different things. The left symbol changes as you move. A closed eye means no active sighting, two people mean you are blending with a group, and a crossed eye means the group blocks a sightline. An open eye means a guard is watching, with rays when a sighting is confirmed. An unobstructed observer takes priority over group cover.
+
+The report on the right starts with a check. An exclamation mark remains for the rest of the attempt after a confirmed witness or the Gallery pressure sensor costs you Ghost eligibility. It is independent of how visible you are now and of collectible clues. Changes to your objective or inventory appear on a paper slip at the bottom left for three seconds and fade. A new change refreshes the same slip. Hold **Tab** to read the full objective, inventory and status in words. Interactions, dialogue, brief restricted-area warnings and active Conservatory timers appear when relevant.
+
+Under **Esc → Options & accessibility**, preview **Enamel**, **Case file** and **Viewfinder** in **HUD style**. **Icon labels** and size apply to the player instrument and NPC icons. **NPC indicators** affects only character reactions. Turn **Debug display** on to replace the instrument with persistent objectives, inventory, stealth details, clock, event history and controls. The settings apply on return to play and persist across missions.
+
 ### Character indicators
 
-Open **Accessibility** on the mission board, in a briefing or from **Esc** during play. The legend shows the selected viewing distances. Choose **All reactions**, **Alerts only** (curiosity through confirmation), or **Off**. Labels identify the reaction, and names identify individual characters. The settings persist locally in `user://indicators.cfg` across all five maps.
+Open **Options & accessibility** on the mission board, in a briefing or from **Esc** during play. The legend shows the selected viewing distances. Choose **All reactions**, **Alerts only** (curiosity through confirmation), or **Off**. Labels identify the reaction, and names identify individual characters. The settings persist locally in `user://indicators.cfg` across all five maps.
 
 | Reaction | Symbol | Default range | When it appears |
 | --- | --- | ---: | --- |
@@ -114,6 +122,18 @@ When a guard first becomes suspicious, nearby guards and visitors can follow the
 
 People react after a short, individual delay. Walkers slow down, turn and look for about two seconds before resuming their route. A question mark indicates curiosity. A guard who turns toward you can spot you independently using their usual range, sight and access rules. Moving away leaves bystanders looking at the old location. They gain no suspicion from the cue itself, and a five-second cooldown prevents immediate relays. Investigations and scripted inspections take priority. This works with HUD grouping enabled or disabled, even with all indicators turned off.
 
+### Blending into groups
+
+Walk into an opening between at least two people talking or travelling together. Stay upright at walking pace or stand still for three quarters of a second. Ordinary passersby do not count toward another party. Look for the exhibition staff between the Gallery display and the south doors, the Conservatory show party, the neighbors by Bennett’s garage, the College choir and the Linden art club. Groups split up to run errands and return to the meeting spot. Their conversation appears in the prompt when the whole group is close.
+
+Hold **Tab** or enable **Debug display** for the group readout. The two people on the minimal HUD mean you have joined the group. A crossed eye means a companion is screening you.
+
+- **Blending in…** means you are settling into the group.
+- **In the group** means suspicion below the alarm threshold can fade faster when the observer loses sight of you.
+- **Screened by the group** means a companion is between you and an observer who would otherwise spot you. Another watching observer with a clear angle takes priority and changes this to **In group • still visible**.
+
+Observers closer than 3.5 m, alarmed guards and recent witnesses can see past the group. Running, crouching, carrying the mascot or cup case, moving away, or attracting a companion’s attention breaks cover. Interactions and throwing a coin interrupt it for 1.5 seconds before you can blend again. Footsteps, the Gallery mat, witnessed thefts and window climbs still follow their own rules. Blending cannot erase a confirmed notice.
+
 ## Collision checks
 
 Run the headless check from this folder to verify starts, patrol navigation around solid cover, player collision, sight and interaction blocking, alternate Conservatory access, both orchid interlocks, and the imported NPC meshes and costume overrides.
@@ -124,7 +144,9 @@ godot --headless --path . --fixed-fps 60 --script res://tests/world_collision.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/character_alignment.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/character_expressions.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/character_indicators.gd
+godot --headless --path . --fixed-fps 60 --script res://tests/field_hud.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/shared_attention.gd
+godot --headless --path . --fixed-fps 60 --script res://tests/social_groups.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/maplewood_access.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/college_routes.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/museum_routes.gd
@@ -151,3 +173,20 @@ The patrol check runs both Maplewood schedules, both Bellwether jobs and both mu
 - `assets/characters/` contains the Collins, Harold, Margaret, and Connie meshes from the Maplewood Crescent street scene in `Maplewood-Night-80.blend`. The Gallery uses Collins's original uniform. The Conservatory reuses the street meshes with alternate garment colors over the original textures. [Maplewood Crescent Unity review 80](https://drive.google.com/drive/folders/1G-yEpbzy52YUmssl5IHEeKWUs9WW3haM)
 - `scripts/maplewood_locomotion.gd` samples the original Unity `HaroldWalk`, `ConnieWalk`, `ConnieIdle`, and `CollinsWalk` cycles as glTF blend shapes. Collins uses the first authored `CollinsStop` pose when stationary and Unity's 1.25 m stride when moving. Margaret's walk is adapted from Harold's cycle. Each walk phase follows distance traveled. [Maplewood Unity Review 01](https://drive.google.com/file/d/1I50yEUfG9Ryog0m-KipqHoenSNwRlzit/view) · [Collins walk and stop source](https://drive.google.com/file/d/1JXf_WGkolklV3GJQksDFXRkKiVV1q7cL/view)
 - `scripts/field_ui.gd` builds the mission screens and HUD with native Godot controls.
+
+### Pickups and costume trial
+
+On either Gallery or Conservatory visit, hold **Tab** to confirm that you have the optional ledger. At the Conservatory, the invitation, enamel shift tag, key and tray ballast leave their stands on pickup. The key box opens during inspection or after sign-out. Reading show orders leaves the clipboard in place. Neither costume is needed for the original routes.
+
+For a costume run, choose Bellwether College and **Dean for a Day**. Take the diploma and owl to the north loading passage. Leave the owl on the prop table, follow the dressing room signs, open a door and aim at the clothes rail. Press **E** to wear a garment. Use an occupied rail to exchange clothes or the empty hanger to return to street clothes. The garment you remove stays on that rail. Hold **Tab** to see your outfit and whether the owl is staged. Restart restores both rooms.
+
+- **Dressing 1** starts with the blue-green crew coat. It helps in the ground-floor loading passage even when you carry the owl.
+- **Dressing 2** starts with the burgundy academic gown. It helps on the stage without the owl. Try placing the owl on the first trip and coming back with the diploma.
+- A matching outfit slows visual suspicion to 40% of the ordinary rate at 3.5 m or farther. Close inspection, alarm, crouching, running and 1.5 seconds after an interaction or coin throw remove that advantage. Clothing never erases evidence. The outfits give no special access to the dorms, academic offices, windows or locked doors.
+- This is first-person. Clothing is modeled on the racks and tracked in field notes. There is no new player body or dressing animation.
+
+Run the scripted pickup, matching-sightline and full costume route checks with the following command.
+
+```sh
+godot --headless --path . --fixed-fps 60 --script res://tests/pickups_wardrobe.gd
+```

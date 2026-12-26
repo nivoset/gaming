@@ -1,6 +1,9 @@
 class_name LedgerMission
 extends Node3D
 
+const Props := preload("res://scripts/collection_props.gd")
+const SocialGroups := preload("res://scripts/social_groups.gd")
+const SocialCast := preload("res://scripts/social_cast.gd")
 const Gallery := preload("res://scripts/gallery/gallery.gd")
 const Player := preload("res://scripts/player.gd")
 const Guard := preload("res://scripts/guard.gd")
@@ -35,7 +38,7 @@ const ROUTE_NOTES := [
 	["Enter from the west service side.", "Enter at the north landing using one silk line."],
 	["Walk through the South Gate to the public terrace.", "Follow the garden service entrance to the delivery court."],
 	["Deliveries are underway, the garage bay is up, and the viewing is open.", "Shops are closed, Collins changes his rounds, and the rear lanes stay open."],
-	["Find the History 204 final in the print room or upstairs in Academic Hall.", "Take the cardboard owl and mock diploma from the residence to the auditorium podium."],
+	["Find the History 204 final in the print room or upstairs in Academic Hall.", "Carry the owl and diploma from the residence to the podium. The prop table frees your hands for a change of clothes in the dressing rooms."],
 	["Tell two cups apart and leave with the original. Watch the porter and avoid witnesses.", "Return Ada Vale’s name to the exhibition. A visitor must learn who painted the picture."]
 ]
 const WALKWAY := Rect2(-1.5, -5.5, 5.0, 11.0)
@@ -51,6 +54,7 @@ const TRAY_INSPECTION_RADIUS_SQUARED := 0.9 * 0.9
 const TRAY_GUARD_PAUSE := 2.2
 const TRAY_CALIBRATION_WINDOW := 16.0
 
+var groups := SocialGroups.new()
 var job: Job
 var route: int
 var player: Player
@@ -87,6 +91,7 @@ var _guards: Array[Guard] = []
 var _visitors: Array[Guard] = []
 var _interactables: Array[StaticBody3D] = []
 var _message := ""
+var _message_station: StaticBody3D
 var _message_until := 0.0
 var _interact_requested := false
 var _coin_requested := false
@@ -95,6 +100,7 @@ var _walkway: MeshInstance3D
 var gallery_display: StaticBody3D
 var _target_display: Node3D
 var _case_cover: Node3D
+var _key_lid: Node3D
 var _tray_indicator: MeshInstance3D
 var _foyer_door: StaticBody3D
 var _delivery_door: StaticBody3D
@@ -124,6 +130,7 @@ var _secured := _material(Color("#70a87a"))
 
 func _ready() -> void:
 	_build_world()
+	SocialCast.build(self, groups)
 	player = Player.new()
 	player.name = "Burglar"
 	if job == Job.MUSEUM:
@@ -157,16 +164,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		_interact_requested = true
 	elif event.is_action_pressed("throw_coin"):
 		_coin_requested = true
-	elif event.is_action_pressed("inventory"):
-		_say("Inventory   %s" % tools_text())
 
 
 func _physics_process(delta: float) -> void:
 	elapsed += delta
+	var climbing := job == Job.COLLEGE and college.windows.is_active()
+	groups.update(delta, player, _interact_requested or _coin_requested or climbing)
 	if job == Job.MUSEUM:
 		var staff_only := museum.restricted(player.position) or player.carrying_bulky
 		for guard in _guards:
-			guard.tick(delta, player, false, staff_only)
+			guard.tick(delta, player, false, staff_only, groups.screen)
 		for visitor in _visitors:
 			visitor.tick(delta, player, false, false)
 		if _coin_requested:
@@ -176,6 +183,8 @@ func _physics_process(delta: float) -> void:
 			else:
 				_throw_coin()
 		museum.tick(delta, self)
+		if prompt.is_empty():
+			prompt = groups.dialogue
 		return
 	if job == Job.MAPLEWOOD:
 		_update_maplewood(delta)
@@ -188,7 +197,7 @@ func _physics_process(delta: float) -> void:
 	var mist := in_mist()
 	var restricted := job == Job.GALLERY or is_staff_area()
 	for guard in _guards:
-		guard.tick(delta, player, mist, restricted)
+		guard.tick(delta, player, mist, restricted, groups.screen)
 	for visitor in _visitors:
 		visitor.tick(delta, player, false, false)
 	if job == Job.CONSERVATORY:
@@ -215,7 +224,7 @@ func _update_maplewood(delta: float) -> void:
 		_maplewood_margaret.pause_for_inspection(Vector3(26, 0, -5.0), 4.0 if maplewood.after_dark else 8.0)
 	_margaret_at_balcony = margaret_outside
 	for guard in _guards:
-		guard.tick(delta, player, false, restricted)
+		guard.tick(delta, player, false, restricted, groups.screen)
 	for visitor in _visitors:
 		visitor.tick(delta, player, false, false)
 	var visited_house := maplewood.visit_upper_floor(at)
@@ -251,8 +260,11 @@ func _update_college(delta: float) -> void:
 	if college.update_schedule(elapsed):
 		_log("The print-room collection has ended. A faculty copy is still in Records.")
 	var restricted := college.restricted(player.position)
+	if _interact_requested or _coin_requested or college.windows.is_active():
+		college.wardrobe.conspicuous_until = elapsed + 1.5
+	var in_role := college.wardrobe.fits_role(player, elapsed)
 	for guard in _guards:
-		guard.tick(delta, player, false, restricted)
+		guard.tick(delta, player, false, restricted, groups.screen, in_role)
 	for visitor in _visitors:
 		visitor.tick(delta, player, false, false)
 	if college.windows.is_active():
@@ -278,12 +290,18 @@ func _update_college(delta: float) -> void:
 		elif light_switch != null:
 			_say(college.light_controls.operate(light_switch), 0.85)
 		elif station != null:
-			_say(college.use_station(station, player))
+			var prior := college.wardrobe.worn
+			_say(college.use_station(station, player), 3.1, station)
+			if prior != college.wardrobe.worn:
+				_log("Changed into " + ("street clothes" if college.wardrobe.worn.is_empty() else College.Wardrobe.NAMES[college.wardrobe.worn]))
 			if college.solved and not primary_secured:
 				primary_secured = true
 				_log("Final secured" if route == College.EXAM else "Prank set on stage")
 		elif door != null:
 			_say(college.operate(door))
+	# Keep the confirmation until the player aims at a different usable item.
+	if _message_station != null and station != null and station != _message_station:
+		_message_until = 0.0
 	if elapsed < _message_until and not _message.is_empty():
 		prompt = _message
 	elif exit_ready:
@@ -352,6 +370,10 @@ func tools_text() -> String:
 		return coin_text
 	if job == Job.CONSERVATORY:
 		var carried := PackedStringArray([coin_text])
+		if optional_secured:
+			carried.append("Ledger page")
+		if primary_secured:
+			carried.append("Moon Orchid")
 		if visitor_pass:
 			carried.append("Visitor pass")
 		elif has_invitation:
@@ -365,7 +387,12 @@ func tools_text() -> String:
 		if has_case_ballast:
 			carried.append("Tray ballast")
 		return "   /   ".join(carried)
-	return "%s   /   %s" % [coin_text, line_text]
+	var gallery_items := PackedStringArray([coin_text, line_text])
+	if optional_secured:
+		gallery_items.append("Ledger page")
+	if primary_secured:
+		gallery_items.append("Glass Moth")
+	return "   /   ".join(gallery_items)
 
 
 func ghost_eligible() -> bool:
@@ -415,6 +442,7 @@ func _update_venue_access(delta: float) -> void:
 	if _collection_guard.position.distance_squared_to(KEY_AUDIT_POINT) < 1.15 * 1.15:
 		_key_audit_until = elapsed + KEY_AUDIT_WINDOW
 	_update_tray_inspection()
+	_key_lid.rotation.x = -1.8 if _key_cabinet_open() else 0.0
 	_case_cover.visible = not primary_secured and not _case_open()
 	_tray_indicator.visible = not primary_secured
 	_tray_indicator.material_override = _secured if elapsed < tray_hold_until else _danger
@@ -461,6 +489,18 @@ func _share_attention(source: Guard, point: Vector3) -> void:
 		person.follow_attention(source, point)
 
 
+func group_status() -> String:
+	if not groups.screen.is_empty():
+		var covered := false
+		for guard in _guards:
+			if guard.observing:
+				return "In group • still visible"
+			covered = covered or guard.screened
+		if covered:
+			return "Screened by the group"
+	return groups.status
+
+
 func indicator_actors() -> Array:
 	var actors: Array = []
 	actors.append_array(_guards)
@@ -476,6 +516,8 @@ func _nearby_cue() -> String:
 			return "The usher is holding the foyer door."
 		if not delivery_open and _delivery_door.collision_layer == 0 and _delivery_door.position.distance_squared_to(player.position) < 20.0:
 			return "The groundskeeper’s round has opened the potting door."
+	if not groups.dialogue.is_empty():
+		return groups.dialogue
 	for visitor in _visitors:
 		if visitor.remark.is_empty():
 			continue
@@ -637,11 +679,13 @@ func _interact(target: StaticBody3D) -> void:
 		Interaction.INVITATION:
 			if not has_invitation:
 				has_invitation = true
+				_mark_secured(target)
 				_log("Spare invitation picked up on the terrace")
 				_say("Take the invitation to reception.")
 		Interaction.SHIFT_TAG:
 			if not has_shift_tag:
 				has_shift_tag = true
+				_mark_secured(target)
 				_log("Potting shift tag taken in the delivery court")
 				_say("Use the shift tag at the potting door.")
 		Interaction.DELIVERY_DOOR:
@@ -657,6 +701,7 @@ func _interact(target: StaticBody3D) -> void:
 					_say("Sign out the key with a shift tag at the foyer custody desk, or wait for the guard’s west-bay inspection.", 6.0)
 					return
 				has_exhibit_key = true
+				_mark_secured(target)
 				_log("Exhibit key taken from the keeper’s station")
 				_say("Exhibit key secured. It opens the latch. The tray is wired separately.")
 		Interaction.CASE_RELEASE:
@@ -729,9 +774,12 @@ func _prepare_orchid_pickup() -> bool:
 
 
 func _mark_secured(target: StaticBody3D) -> void:
+	for child in ["Pickup", "Ledger"]:
+		if target.has_node(child):
+			target.get_node(child).hide()
+			_interactables.erase(target)
+			return
 	if job == Job.GALLERY:
-		if target.has_node("Ledger"):
-			target.get_node("Ledger").hide()
 		return
 	var surface := target.get_node("Surface") as MeshInstance3D
 	surface.material_override = _secured
@@ -804,7 +852,8 @@ func _log(message: String) -> void:
 		events.pop_front()
 
 
-func _say(message: String, duration := 3.1) -> void:
+func _say(message: String, duration := 3.1, station: StaticBody3D = null) -> void:
+	_message_station = station
 	_message = message
 	_message_until = elapsed + duration
 
@@ -866,8 +915,8 @@ func _build_world() -> void:
 	_add_interactable("Primary display", Vector3(1, 0.65, 0), Vector3(1.4, 1.3, 1.4), _gold, Interaction.PRIMARY)
 	_build_orchid_display()
 	_add_interactable("South gate call box", Vector3(10, 0.91, 51.9), Vector3(0.7, 1.82, 0.56), _cool, Interaction.EXIT)
-	_add_interactable("Ledger page", Vector3(-8, 0.5, 3), Vector3(0.7, 1, 0.4), _trim, Interaction.OPTIONAL)
-	_box("Ledger", Vector3(-8, 1.02, 3), Vector3(0.46, 0.05, 0.28), _gold)
+	var ledger := _add_interactable("Ledger page", Vector3(-8, 0.5, 3), Vector3(0.7, 1, 0.4), _trim, Interaction.OPTIONAL)
+	Props.build(ledger, ledger.name, 0.5)
 	_build_navigation()
 
 	_add_conservatory_cast()
@@ -954,8 +1003,30 @@ func _build_conservatory() -> void:
 func _add_venue_station(label: String, sign_text: String, at: Vector3, use: Interaction) -> void:
 	var stand := _add_interactable(label, at, Vector3(0.92, 1.0, 0.69), _trim, use)
 	_box("Station cap", Vector3(0, 0.52, 0), Vector3(1.03, 0.07, 0.77), _cool, stand)
-	_box("Handle or document", Vector3(0, 0.59, 0), Vector3(0.48, 0.08, 0.33), _gold, stand)
-	_sign(sign_text, at + Vector3.UP * 0.95, Color("#f0e3bf"))
+	match use:
+		Interaction.EXHIBIT_KEY:
+			_key_lid = Props.key_box(stand)
+			Props.build(stand, label, 0.567)
+		Interaction.INVITATION, Interaction.SHIFT_TAG, Interaction.CASE_BALLAST:
+			Props.build(stand, label, 0.555)
+		Interaction.SHOW_ORDERS, Interaction.KEY_SIGN_OUT, Interaction.TRAY_INSPECTION_REQUEST:
+			Props.clipboard(stand)
+		_:
+			Props.controls(stand)
+	# A two-sided screwed-on plate stays with the furniture.
+	for side: float in [-1.0, 1.0]:
+		_box("Station plaque", Vector3(0, 0.34, side * 0.352), Vector3(0.83, 0.17, 0.016), _floor, stand)
+		var lettering := Label3D.new()
+		lettering.text = sign_text
+		lettering.font_size = 42
+		lettering.pixel_size = minf(0.0021, 0.77 / (sign_text.length() * 31.0))
+		lettering.position = Vector3(0,0.34,side * 0.363)
+		lettering.rotation.y = PI if side < 0 else 0.0
+		lettering.modulate = Color("#fff0ca")
+		lettering.outline_size = 0
+		stand.add_child(lettering)
+		for x: float in [-0.39,0.39]:
+			_oval(Vector3(x,0.34,side * 0.361), Vector3(0.017,0.017,0.008), _gold, stand)
 
 
 func _build_orchid_display() -> void:

@@ -3,6 +3,7 @@ extends CanvasLayer
 
 const Mission := preload("res://scripts/mission.gd")
 
+const FieldStatus := preload("res://scripts/indicators/field_status.gd")
 const Indicators := preload("res://scripts/indicators/overlay.gd")
 const IndicatorKey := preload("res://scripts/indicators/key.gd")
 const Prefs := preload("res://scripts/indicators/preferences.gd")
@@ -20,11 +21,24 @@ const PANEL := Color("#202b2c")
 const PAPER := Color("#eee5cb")
 const MUTED := Color("#bcc5b8")
 const GOLD := Color("#e7bc75")
+const PaperNote := preload("res://scripts/indicators/paper_note.gd")
 
 var preferences := Prefs.new()
 var indicators: Indicators
 var _screen: Control
 var _body: VBoxContainer
+var _status: FieldStatus
+var _notes: Control
+var _slip: PaperNote
+var _notes_mission := 0
+var _last_goal := ""
+var _last_inventory := ""
+var _change_title := ""
+var _change_text := ""
+var _change_until := 0.0
+var _context: Label
+var _restricted := false
+var _warning_until := 0.0
 var _objective: Label
 var _readout: Label
 var _events: Label
@@ -48,7 +62,7 @@ func show_board() -> void:
 	_button("Scout Maplewood Crescent", mission_chosen.emit.bind(Mission.Job.MAPLEWOOD))
 	_button("Brief Bellwether College", mission_chosen.emit.bind(Mission.Job.COLLEGE))
 	_button("Explore Linden City Museum", mission_chosen.emit.bind(Mission.Job.MUSEUM))
-	_button("Accessibility", accessibility_requested.emit)
+	_button("Options & accessibility", accessibility_requested.emit)
 
 
 func show_briefing(job: Mission.Job) -> void:
@@ -61,7 +75,7 @@ func show_briefing(job: Mission.Job) -> void:
 		if entry == 0:
 			route_button.grab_focus()
 	_button("Back to mission board", board_requested.emit)
-	_button("Accessibility", accessibility_requested.emit)
+	_button("Options & accessibility", accessibility_requested.emit)
 
 
 func show_hud(mission: Mission) -> void:
@@ -71,9 +85,64 @@ func show_hud(mission: Mission) -> void:
 	indicators.preferences = preferences
 	_screen.add_child(indicators)
 	var notes := _corner_panel(Control.PRESET_TOP_LEFT, Vector2(24, 24), 334.0)
-	_add_label(notes, Mission.TITLES[mission.job], 20, GOLD)
-	_objective = _add_label(notes, "", 16, PAPER)
+	_notes = notes.get_parent()
+	var file: bool = not preferences.values.debug_display and preferences.values.hud_style == Prefs.Style.CASE_FILE
+	if file:
+		var stock := _style(FieldStatus.STOCK, Color("#963d28"), 15)
+		stock.border_width_top = 5
+		(_notes as PanelContainer).add_theme_stylebox_override("panel", stock)
+	_add_label(notes, Mission.TITLES[mission.job], 21, Color("#842b18") if file else GOLD, _serif)
+	_objective = _add_label(notes, "", 16, INK if file else PAPER)
 	_objective.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if preferences.values.debug_display:
+		_build_debug()
+	else:
+		_build_minimal()
+	update_hud(mission)
+
+
+func _build_minimal() -> void:
+	_slip = PaperNote.new()
+	_screen.add_child(_slip)
+	_slip.configure(_mono)
+	indicators.panels.append(_slip)
+	_status = FieldStatus.new()
+	_screen.add_child(_status)
+	_status.configure(preferences.factor("size"), preferences.values.labels == 1, preferences.values.hud_style)
+	indicators.panels.append(_status)
+	_restricted = false
+	_warning_until = 0.0
+	var dot := Control.new()
+	dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_screen.add_child(dot)
+	dot.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	dot.draw.connect(func():
+		dot.draw_circle(Vector2.ZERO, 2.6, Color("#142021b0"), true, -1, true)
+		dot.draw_circle(Vector2.ZERO, 1.55, PAPER, true, -1, true)
+	)
+	_context = _caption(18, GOLD, 20)
+	_prompt = _caption(19, PAPER, -36)
+
+
+func _caption(font_size: int, color: Color, edge: float) -> Label:
+	var caption := _label("", font_size, color)
+	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	caption.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	caption.add_theme_color_override("font_outline_color", Color("#0d1517ed"))
+	caption.add_theme_constant_override("outline_size", 6)
+	caption.add_theme_constant_override("line_spacing", 3)
+	_screen.add_child(caption)
+	caption.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP if edge > 0 else Control.PRESET_CENTER_BOTTOM)
+	caption.offset_left = -320
+	caption.offset_right = 320
+	caption.offset_top = edge
+	caption.offset_bottom = edge
+	caption.grow_vertical = Control.GROW_DIRECTION_END if edge > 0 else Control.GROW_DIRECTION_BEGIN
+	indicators.panels.append(caption)
+	return caption
+
+
+func _build_debug() -> void:
 	var stealth := _corner_panel(Control.PRESET_TOP_RIGHT, Vector2(-302, 24), 278.0)
 	_add_label(stealth, "STEALTH READOUT", 14, GOLD, _mono)
 	_readout = _add_label(stealth, "", 15, PAPER)
@@ -95,10 +164,86 @@ func show_hud(mission: Mission) -> void:
 	var movement := "WASD Walk   Space Run"
 	var controls := _add_label(footer, movement + "   Shift Crouch   Q Coin   Tab Inventory   Esc Pause", 13, MUTED, _mono)
 	controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	update_hud(mission)
+
+
+func _update_notes(mission: Mission, full: bool) -> void:
+	# Compare durable entries only. Sightlines, room names and timers change frequently.
+	var goal := _goal(mission)
+	var inventory := mission.tools_text()
+	if _notes_mission != mission.get_instance_id():
+		_notes_mission = mission.get_instance_id()
+		_change_until = 0.0
+	elif goal != _last_goal or inventory != _last_inventory:
+		_change_until = mission.elapsed + PaperNote.SECONDS
+		if goal != _last_goal and inventory != _last_inventory:
+			_change_title = "FIELD NOTES"
+			_change_text = goal + "\n" + inventory
+		elif goal != _last_goal:
+			_change_title = "OBJECTIVE"
+			_change_text = goal
+		else:
+			_change_title = "INVENTORY"
+			_change_text = inventory
+	_last_goal = goal
+	_last_inventory = inventory
+
+	_notes.visible = full
+	if full:
+		_change_until = 0.0
+		_objective.text = goal + "\n" + inventory
+	if _slip != null:
+		_slip.show_change(_change_title, _change_text, _change_until - mission.elapsed)
 
 
 func update_hud(mission: Mission) -> void:
+	var debug: bool = preferences.values.debug_display == 1
+	var held := Input.is_action_pressed("inventory")
+	_update_notes(mission, debug or held)
+	if debug:
+		_update_debug(mission)
+		return
+	_status.update(mission)
+	if held:
+		_objective.text += "\n" + FieldStatus.TITLES[_status.sight]
+		_objective.text += "   /   " + ("Evidence recorded" if _status.evidence else "Clean")
+		if mission.job == Mission.Job.MUSEUM:
+			_objective.text += "\n" + mission.museum.readout()
+		if not mission.group_status().is_empty():
+			_objective.text += "\n" + mission.group_status()
+	_prompt.text = mission.prompt
+	_prompt.visible = not _prompt.text.is_empty()
+	_context.text = _context_text(mission, held)
+	_context.visible = not _context.text.is_empty()
+
+
+func _context_text(mission: Mission, held: bool) -> String:
+	var restricted := false
+	match mission.job:
+		Mission.Job.MAPLEWOOD:
+			restricted = mission.maplewood.restricted(mission.player.position)
+		Mission.Job.COLLEGE:
+			restricted = mission.college.restricted(mission.player.position)
+		Mission.Job.MUSEUM:
+			restricted = mission.museum.restricted(mission.player.position)
+		Mission.Job.CONSERVATORY:
+			restricted = mission.is_staff_area()
+	if restricted and not _restricted:
+		_warning_until = mission.elapsed + 2.5
+	_restricted = restricted
+	if mission.job == Mission.Job.CONSERVATORY and not mission.primary_secured:
+		var timers := PackedStringArray()
+		if mission.case_release_remaining() > 0:
+			timers.append("Latch open  %ds" % mission.case_release_remaining())
+		if mission.tray_hold_remaining() > 0:
+			timers.append("Tray isolated  %ds" % mission.tray_hold_remaining())
+		if not timers.is_empty():
+			return "   ·   ".join(timers)
+	if restricted and (mission.elapsed < _warning_until or held):
+		return "Restricted area"
+	return ""
+
+
+func _goal(mission: Mission) -> String:
 	var goal: String = Mission.TARGETS[mission.job]
 	if mission.job == Mission.Job.MUSEUM:
 		goal = mission.museum.objective_text()
@@ -113,7 +258,10 @@ func update_hud(mission: Mission) -> void:
 		goal += " secured"
 	else:
 		goal = "Recover the " + goal
-	_objective.text = goal + "\n" + mission.tools_text()
+	return goal
+
+
+func _update_debug(mission: Mission) -> void:
 	var state := "No confirmed notice" if mission.notice.is_empty() else "NOTICE CONFIRMED"
 	if mission.job == Mission.Job.MUSEUM:
 		state += "\n" + mission.museum.readout()
@@ -140,6 +288,9 @@ func update_hud(mission: Mission) -> void:
 			state += "\nTray isolated   %ds" % tray_time
 		elif mission.tray_inspection_requested:
 			state += "\nTray calibration requested"
+	var group_status := mission.group_status()
+	if not group_status.is_empty():
+		state += "\n" + group_status
 	_readout.text = state + "\nTime   %s" % _clock(mission.elapsed)
 	_events.text = "\n".join(mission.events)
 	_prompt.text = "Mouse look   /   E interact" if mission.prompt.is_empty() else mission.prompt
@@ -148,20 +299,21 @@ func update_hud(mission: Mission) -> void:
 func show_pause() -> void:
 	_overlay(true)
 	_heading("IN THE FIELD", "Paused")
+	_copy("WASD to walk, Space to run, Shift to crouch. Use E to interact and Q to throw a coin. Hold Tab for your objective and inventory.")
 	_button("Resume", resume_requested.emit).grab_focus()
-	_button("Accessibility", accessibility_requested.emit)
+	_button("Options & accessibility", accessibility_requested.emit)
 	_button("Restart mission", restart_requested.emit)
 	_button("Leave mission", board_requested.emit)
 
 
 func show_accessibility(paused: bool) -> void:
 	_overlay(paused)
-	_heading("ACCESSIBILITY", "Character indicators")
+	_heading("OPTIONS", "Display & accessibility")
 	var columns := HBoxContainer.new()
 	columns.add_theme_constant_override("separation", 48)
 	_body.add_child(columns)
 	var controls := VBoxContainer.new()
-	controls.add_theme_constant_override("separation", 10)
+	controls.add_theme_constant_override("separation", 5)
 	columns.add_child(controls)
 	var key := IndicatorKey.new()
 	key.preferences = preferences
@@ -169,15 +321,26 @@ func show_accessibility(paused: bool) -> void:
 	columns.add_child(key)
 	var scales := PackedStringArray(["75%", "100%", "125%", "150%", "200%"])
 	var toggle := PackedStringArray(["Off", "On"])
-	_choice(controls, "mode", "Show indicators", ["All reactions", "Alerts only", "Off"], key).grab_focus()
+	_choice(controls, "debug_display", "Debug display", toggle, key).grab_focus()
+	var preview := FieldStatus.new()
+	_screen.add_child(preview)
+	preview.configure(1.0, false, preferences.values.hud_style)
+	preview.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_KEEP_SIZE)
+	preview.position += Vector2(300, -273)
+	var style := _choice(controls, "hud_style", "HUD style", Prefs.STYLE_NAMES, key)
+	style.item_selected.connect(func(index):
+		preview.style = index
+		preview.queue_redraw()
+	)
+	_choice(controls, "mode", "NPC indicators", ["All reactions", "Alerts only", "Off"], key)
 	_choice(controls, "size", "Icon and text size", scales, key)
 	_choice(controls, "distance", "Viewing distance", scales, key)
 	_choice(controls, "duration", "Smile and relief duration", scales, key)
 	_choice(controls, "limit", "Maximum visible", ["1", "3", "5", "8", "12"], key)
 	_choice(controls, "group", "Group crowds", toggle, key)
-	_choice(controls, "labels", "Reaction labels", toggle, key)
+	_choice(controls, "labels", "Icon labels", toggle, key)
 	_choice(controls, "names", "Character names", toggle, key)
-	_copy("Calm characters have no icon. Choose Alerts only to hide friendly reactions and relief. Viewing distance has no effect on who can detect you.")
+	_copy("The eye opens when a guard watches you. An exclamation mark on the report means a witness or sensor recorded you. Debug display restores the full panels.")
 	_button("Done", settings_closed.emit)
 
 
@@ -189,7 +352,7 @@ func _choice(parent: Container, id: String, title: String, options: PackedString
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	var choice := OptionButton.new()
 	choice.name = id
-	choice.custom_minimum_size = Vector2(178, 38)
+	choice.custom_minimum_size = Vector2(178, 35)
 	choice.add_theme_font_size_override("font_size", 16)
 	choice.add_theme_color_override("font_color", PAPER)
 	choice.add_theme_stylebox_override("normal", _style(Color("#273536"), Color("#65776d"), 7))
@@ -304,6 +467,8 @@ func _corner_panel(preset: int, offset: Vector2, width: float, grow_up := false)
 
 
 func _reset() -> void:
+	_slip = null
+	_status = null
 	indicators = null
 	if is_instance_valid(_screen):
 		remove_child(_screen)

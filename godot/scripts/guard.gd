@@ -43,6 +43,10 @@ var suspicion := 0.0
 var character_model := Model.COLLINS
 var skin_color := Color.TRANSPARENT
 var visitor := false
+var social_target := Vector3.INF
+var social_focus := Vector3.INF
+var screened := false
+var observing := false
 var remark := ""
 var use_baked_navigation := true
 var _waypoint := 0
@@ -109,7 +113,7 @@ func _ready() -> void:
 	add_child(_navigation_agent)
 
 
-func tick(delta: float, player: Player, mist_reduces_sight: bool, can_notice := true) -> void:
+func tick(delta: float, player: Player, mist_reduces_sight: bool, can_notice := true, screen: Array[Vector3] = [], in_role := false) -> void:
 	var start := global_position
 	_advance_glance(delta)
 	if _investigation_timer > 0.0:
@@ -135,6 +139,13 @@ func tick(delta: float, player: Player, mist_reduces_sight: bool, can_notice := 
 		rotation.y = rotate_toward(rotation.y, _resume_heading, TURN_RATE * delta)
 		if absf(angle_difference(rotation.y, _resume_heading)) < 0.001:
 			_resume_heading = INF
+	elif social_target.is_finite():
+		if social_focus.is_finite():
+			_brake(delta)
+			var toward := social_focus - global_position
+			rotation.y = rotate_toward(rotation.y, atan2(-toward.x, -toward.z), TURN_RATE * delta)
+		else:
+			_move_toward(social_target, 1.25 * _personal_pace, delta)
 	elif _stop_timer > 0.0:
 		_stop_timer -= delta
 		_brake(delta)
@@ -169,15 +180,24 @@ func tick(delta: float, player: Player, mist_reduces_sight: bool, can_notice := 
 		sight_range = 5.0
 	var facing := distance < 3.0 or -global_basis.z.dot(offset.normalized()) > 0.05
 	var seen := can_notice and distance < sight_range and facing and _has_sight(player)
+	screened = (seen and distance >= 3.5 and suspicion <= 65.0 and _notice_cooldown <= 0.0
+			and _witness_time <= 0.0 and _behind_group(player.position, screen))
+	seen = seen and not screened
+	observing = seen
 	var previous := suspicion
 	if seen:
-		suspicion = minf(100.0, suspicion + delta * (7.0 if player.crouched else 17.0))
+		var rate := 7.0 if player.crouched else 17.0
+		# The uniform buys time at a distance. A close look or an alarm defeats it.
+		if in_role and distance >= 3.5 and suspicion < 65 and _notice_cooldown <= 0 and _witness_time <= 0:
+			rate *= 0.4
+		suspicion = minf(100.0, suspicion + delta * rate)
 		if suspicion >= 100.0 and _notice_cooldown <= 0.0:
 			_notice_cooldown = 10.0
 			face.react(Face.Mood.STERN, 1.2)
 			notice_confirmed.emit(patrol_name, "player observed in the open")
 	else:
-		suspicion = maxf(0.0, suspicion - delta * 9.0)
+		var fading := 18.0 if not screen.is_empty() and suspicion <= 65.0 else 9.0
+		suspicion = maxf(0.0, suspicion - delta * fading)
 
 	# Only fresh, first-hand suspicion can draw a crowd. A guard turning
 	# in response to a colleague must not immediately relay the same cue.
@@ -186,6 +206,23 @@ func tick(delta: float, player: Player, mist_reduces_sight: bool, can_notice := 
 	if previous > 20.0 and suspicion <= 20.0 and _investigation_timer <= 0:
 		face.react(Face.Mood.RELIEVED, 1.1)
 	_update_face(delta, player, seen)
+
+
+func distracted() -> bool:
+	return _glance_point.is_finite() or _investigation_timer > 0 or _witness_time > 0 or suspicion > 20
+
+
+# Cover is directional and belongs to this observer. Leave the physical sight
+# ray alone for explicit witnesses, window climbs and social attention.
+func _behind_group(at: Vector3, screen: Array[Vector3]) -> bool:
+	if screen.size() < 2 or absf(position.y - at.y) > 1.6:
+		return false
+	var direction := Vector2(position.x - at.x, position.z - at.z).normalized()
+	for member in screen:
+		var offset := Vector2(member.x - at.x, member.z - at.z)
+		if offset.dot(direction) > 0.35 and absf(offset.cross(direction)) < 0.7:
+			return true
+	return false
 
 
 func _draw_attention(point: Vector3) -> void:
@@ -296,6 +333,8 @@ func _update_face(delta: float, player: Player, seen: bool) -> void:
 	elif _glance_left > 0 and mood == Face.Mood.CALM:
 		target = _glance_point
 		mood = Face.Mood.CURIOUS
+	elif social_focus.is_finite():
+		target = social_focus
 	elif (mood == Face.Mood.CALM and offset.length_squared() < (16.0 if visitor and not remark.is_empty() else 10.24)
 			and -global_basis.z.dot(offset.normalized()) > 0.4 and _has_sight(player)):
 		greeting = visitor and not face.is_looking_elsewhere()

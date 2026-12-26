@@ -1,5 +1,6 @@
 extends "res://scripts/venue_geometry.gd"
 
+const Wardrobe := preload("res://scripts/college/wardrobe.gd")
 const Campus := preload("res://scripts/college/campus.gd")
 const Dorm := preload("res://scripts/college/dorm_layout.gd")
 const Auditorium := preload("res://scripts/college/auditorium_layout.gd")
@@ -33,6 +34,7 @@ var diploma_placed := false
 var mascot_carried := false
 var mascot_staged := false
 var mascot_placed := false
+var wardrobe := Wardrobe.new()
 var windows := WindowApproaches.new()
 var light_controls := LightControls.new()
 var stations: Dictionary[String, StaticBody3D] = {}
@@ -189,6 +191,10 @@ func objective_text() -> String:
 
 func inventory_text() -> String:
 	var carried := PackedStringArray()
+	if not wardrobe.worn.is_empty():
+		carried.append("Wearing " + Wardrobe.NAMES[wardrobe.worn].to_lower())
+	if mascot_staged:
+		carried.append("Owl on prop table")
 	if mascot_carried:
 		carried.append("Cardboard mascot")
 	if diploma_carried:
@@ -209,7 +215,7 @@ func station_target(player: Player) -> StaticBody3D:
 	var closest := 2.1
 	var nearest: StaticBody3D
 	for candidate: StaticBody3D in stations.values():
-		if candidate.collision_layer == 0:
+		if candidate.collision_layer == 0 or _station_ids[candidate] in Wardrobe.NAMES:
 			continue
 		var offset := candidate.global_position - eye
 		if offset.length() < closest and forward.dot(offset.normalized()) > 0.28:
@@ -221,6 +227,8 @@ func station_target(player: Player) -> StaticBody3D:
 
 
 func station_prompt(body: StaticBody3D) -> String:
+	if _station_ids[body] in Wardrobe.NAMES:
+		return wardrobe.prompt(_station_ids[body])
 	match _station_ids[body]:
 		"exam_notice": return "E   Read the course notice"
 		"print_docket": return "E   Read the print-room job sheet"
@@ -238,6 +246,8 @@ func station_prompt(body: StaticBody3D) -> String:
 
 func use_station(body: StaticBody3D, player: Player) -> String:
 	var id: String = _station_ids[body]
+	if id in Wardrobe.NAMES:
+		return wardrobe.change(id, player)
 	match id:
 		"exam_notice":
 			course_known = true

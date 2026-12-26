@@ -1,0 +1,61 @@
+# Wild Knuckles 0.6
+
+A landscape, first-person arcade boxing ladder for Android 7 or newer with OpenGL ES 3, two simultaneous touches and an accelerometer. This is an offline debug build. The only permission requested is vibration. No accounts, network access or saved progress.
+
+## In the ring
+
+1. Hold the phone in a comfortable neutral landscape position. Put one thumb near the lower part of each bracket. Hold still for 0.35 seconds to set the two home dots and calibrate neutral tilt.
+2. Keep both thumbs down. Slide either thumb straight up for a jab or diagonally up toward the center for a cross. For an uppercut, trace the bottom of a J inward, then rise sharply. Mirror the motion on the right. Slide one thumb inward horizontally and hold briefly for a hook.
+3. Return to your dot to rearm that hand. Slide both thumbs inward together to guard. Stay on your own half. Return both thumbs to release.
+4. Read the incoming glove. Tilt away from it shortly before impact, then return to center. A continuous lean lasts 0.74 seconds. Teal attacks can also be blocked. Red hooks and smashes break through a block. When a smash flashes gold, a well-timed jab can interrupt it.
+5. Lift either thumb to pause. Replace it and hold still to resume. After switching apps, put both thumbs back down. A fresh grip recalibrates neutral tilt.
+
+## Reading a windup
+
+A low chamber and shoulder turn precede a straight. A flared elbow warns of a wide hook or sweep. A raised fist signals an overhand. Feints begin to load but pull back without contact. Watch for the chevron beside the attacking glove in the final 0.63 seconds. Follow its direction to slip. A gold jab cue lets you interrupt an overhand.
+
+Each opponent has a home ring. Rip Stripe fights among falling leaves at Cloud Temple, Reef Reaper under the aquarium glass of The Deep, Kid Kong in the rain on Storm Roof and El Toro among the embers of Cinder Coliseum.
+
+## How to win
+
+During high guard, use an inward hook for a small body hit. Head punches into guard cost stamina. A slip opens a longer counter window than a block. Let the last punch of a flurry pass before attacking. Watch the turquoise bar below OPEN for the time remaining.
+
+Land a punch in the first 0.52 seconds of an opening to earn a bolt. Bank up to three. A J uppercut automatically spends one for 22 extra damage, even if you mistime the swing and lose the charge. Taking a hit costs a bolt. Alternate hands during an opening for increasing combo damage. If the yellow stamina bar runs out, lower your guard and breathe or slip a punch to recover.
+
+| Rival | What to learn |
+| --- | --- |
+| Rip Stripe | Single straights, wide hooks and a slow smash |
+| Reef Reaper | Two-hit sequences, then a change of side |
+| Kid Kong | Delayed heavy attacks and fake windups |
+| El Toro | Feints and three-hit combinations with shorter tells |
+
+There are three 60-second rounds with short automatic breaks. Damage scores one point per health lost. A knockdown adds 40 points. The three dots beside each name count knockdowns in that round. Three in a round end the bout by TKO. After the final bell the higher score wins. A draw allows a rematch.
+
+If knocked down, keep contact and swipe up with alternating thumbs, returning to the dots between strokes. Reach the displayed target before ten. The first two rivals can get up once, the last two twice. Tap the result action to advance, retry, or start the ladder again.
+
+## Build
+
+Open project.godot in Godot 4.7.2. Godot renders the player arms and all gloves as live 3D meshes in gloves.gd. A mirrored mesh gives each hand its own thumb orientation. First-person arms use a fixed forearm-to-glove length ratio. As the arm pitches forward, its projected length shortens and the shader enlarges the near end by up to 20%. The wrist follows the forearm axis and rolls around it. Opponents use painted heads, torsos, C++17-rendered arm segments and projected elbow positions. The portraits and arenas use AI-generated artwork. The WebP assets are bundled. To regenerate the limb segments, run the following commands with g++ and ImageMagick installed.
+
+    bash render.sh
+    godot --headless --import
+
+Configure the Godot Android SDK, Java and debug keystore paths in Editor Settings and install the matching official templates. This build used OpenJDK 21, Android build tools 35.0.0 and Godot 4.7.2 stable. Use your own Android debug key. A different signing key requires removing the prior debug install before installing its replacement.
+
+    godot --headless --export-debug Android ../WildKnuckles-v6-dev.apk
+    adb install -r ../WildKnuckles-v6-dev.apk
+
+## Replay tests
+
+    godot --headless --script tests/play.gd
+    godot --resolution 1400x630 --script tests/play.gd
+    godot --resolution 1024x768 --script tests/play.gd
+    godot --script tests/look.gd
+    godot --resolution 960x540 --script tests/wrists.gd
+    godot --script tests/drill.gd --fixed-fps 30 --write-movie ../drill.avi
+    godot --resolution 768x432 --script tests/tells.gd
+    godot --script tests/highlights.gd --write-movie ../highlights.avi --fixed-fps 30
+
+The play suite sends synthetic screen events to the root viewport and passes acceleration samples into the fight simulation. The visual fixture renders four staged views into the parent directory. Keyboard and mouse do not replace the two-thumb requirement.
+
+Bangers is distributed under the SIL Open Font License in OFL.txt. Audio effects are generated at runtime. Godot license and attribution details are available at https://godotengine.org/license/.

@@ -88,6 +88,32 @@ Close visitors greet a visible player. Guards look toward disturbances, become s
 
 The rig uses the material order and rest landmarks of the four original GLBs. When replacing a model, check the face surface and landmark rules in `scripts/face_rig.gd` and the eye sampling in `scripts/maplewood_locomotion.gd`. Verify the new rig with the headless expression test and rendered portraits.
 
+### Character indicators
+
+Open **Accessibility** on the mission board, in a briefing or from **Esc** during play. The legend shows the selected viewing distances. Choose **All reactions**, **Alerts only** (curiosity through confirmation), or **Off**. Labels identify the reaction, and names identify individual characters. The settings persist locally in `user://indicators.cfg` across all five maps.
+
+| Reaction | Symbol | Default range | When it appears |
+| --- | --- | ---: | --- |
+| Calm | None | — | No active reaction |
+| Happy | Smile | 3 m | A visitor smiles at you for up to 2 seconds |
+| Friendly | Speech bubble | 4 m | A visitor greets you with a remark |
+| Relieved | Checkmark | 6 m | Suspicion subsides, fading over the last part of 1.5 seconds |
+| Curious | Question mark | 10 m | Someone takes an interest |
+| Suspicious | Eye | 18 m | Suspicion passes 20 |
+| Searching | Magnifying glass | 25 m | Investigating a disturbance |
+| Alarmed | Exclamation mark | 20 m | Suspicion passes 65 |
+| Confirmed | Police shield with a brass rim | 30 m | A guard sees you at full suspicion or a witness interrupts the cup theft |
+
+The HUD drops a reaction as soon as the character’s eyes leave the screen or opaque cover blocks them. A small distance buffer keeps icons steady at range boundaries. Changing the display range leaves AI vision and hearing unchanged.
+
+At the default settings, up to five indicators appear. Characters within 6 m and confirmed witnesses keep individual icons. Farther away, a count combines nearby matching reactions that overlap on screen. Searches must also share a destination. With limited space, the HUD prioritizes the most urgent reactions, then people near the reticle and close to the player.
+
+### Shared attention
+
+When a guard first becomes suspicious, nearby guards and visitors can follow their gaze. The interrupted cup theft at Linden can draw attention too. People within 5 m need a clear view of both the observer and the original spot. They must be on roughly the same level and able to see the observer at least peripherally.
+
+People react after a short, individual delay. Walkers slow down, turn and look for about two seconds before resuming their route. A question mark indicates curiosity. A guard who turns toward you can spot you independently using their usual range, sight and access rules. Moving away leaves bystanders looking at the old location. They gain no suspicion from the cue itself, and a five-second cooldown prevents immediate relays. Investigations and scripted inspections take priority. This works with HUD grouping enabled or disabled, even with all indicators turned off.
+
 ## Collision checks
 
 Run the headless check from this folder to verify starts, patrol navigation around solid cover, player collision, sight and interaction blocking, alternate Conservatory access, both orchid interlocks, and the imported NPC meshes and costume overrides.
@@ -97,6 +123,8 @@ godot --headless --path . --fixed-fps 60 --script res://tests/gallery_stealth.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/world_collision.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/character_alignment.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/character_expressions.gd
+godot --headless --path . --fixed-fps 60 --script res://tests/character_indicators.gd
+godot --headless --path . --fixed-fps 60 --script res://tests/shared_attention.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/maplewood_access.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/college_routes.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/museum_routes.gd

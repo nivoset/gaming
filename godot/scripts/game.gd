@@ -3,9 +3,10 @@ extends Node
 const Mission := preload("res://scripts/mission.gd")
 const FieldUI := preload("res://scripts/field_ui.gd")
 
-enum Screen { BOARD, BRIEFING, PLAYING, PAUSED, DEBRIEF }
+enum Screen { BOARD, BRIEFING, PLAYING, PAUSED, DEBRIEF, ACCESSIBILITY }
 
 var screen := Screen.BOARD
+var _settings_origin := Screen.BOARD
 var job := Mission.Job.GALLERY
 var route := 0
 var mission: Mission
@@ -20,6 +21,8 @@ func _ready() -> void:
 	_ui.board_requested.connect(_board)
 	_ui.resume_requested.connect(_resume)
 	_ui.restart_requested.connect(_replay)
+	_ui.accessibility_requested.connect(_accessibility)
+	_ui.settings_closed.connect(_close_settings)
 	get_window().focus_exited.connect(_focus_lost)
 	if OS.has_feature("linden_demo"):
 		_brief(Mission.Job.MUSEUM)
@@ -43,8 +46,26 @@ func _input(event: InputEvent) -> void:
 			_pause()
 		Screen.PAUSED:
 			_resume()
+		Screen.ACCESSIBILITY:
+			_close_settings()
 		Screen.BRIEFING, Screen.DEBRIEF:
 			_board()
+
+
+func _accessibility() -> void:
+	_settings_origin = screen
+	# Preserve the pause state when opening settings during a mission.
+	screen = Screen.ACCESSIBILITY
+	_ui.show_accessibility(_settings_origin == Screen.PAUSED)
+
+
+func _close_settings() -> void:
+	if _ui.preferences.save_to() != OK:
+		push_warning("Could not save character indicator preferences")
+	match _settings_origin:
+		Screen.PAUSED: _pause()
+		Screen.BRIEFING: _brief(job)
+		_: _board()
 
 
 func _board() -> void:

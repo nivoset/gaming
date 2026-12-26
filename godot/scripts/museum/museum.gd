@@ -271,7 +271,7 @@ func use(id: String, player: Player, mission) -> String:
 				return "Stand to lift the fitted case."
 			var witness := _witness(player)
 			if witness:
-				witness.face.react(Guard.Face.Mood.STERN, 1.8, player.camera.global_position)
+				witness.confirm_witness(player.camera.global_position)
 				mission._confirm_notice("Museum staff","interrupted at the tray")
 				trolley.depart()
 				return "A witness stops you. Follow the trolley and try the next handoff."

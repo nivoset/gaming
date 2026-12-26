@@ -51,6 +51,10 @@ func react(expression: Mood, seconds: float, at := Vector3.INF) -> void:
 	_attention = at
 
 
+func is_looking_elsewhere() -> bool:
+	return _remaining > 0.0 and _attention.is_finite()
+
+
 func update(delta: float, base: Mood, eye: Vector3, basis: Basis, target := Vector3.INF) -> void:
 	_clock += delta
 	var elapsed := _clock - _next_blink

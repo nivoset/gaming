@@ -7,6 +7,8 @@ const TITLES := ["Loan landing","Sculpture court","Loan gallery","Sculpture cour
 const OAK := Color("#734831")
 const BRASS := Color("#be9855")
 
+var patrol_name := "Trolley porter"
+var reaction := Guard.Reaction.new()
 var original := randi_range(0,1)
 var _stop := 0
 var _pause := 21.0
@@ -104,10 +106,14 @@ func take_original() -> void:
 	_cups[original].hide()
 
 
+func eye_position() -> Vector3:
+	return _porter.to_global(Vector3(0, _motion.eye_height(), 0.92))
+
+
 func _animate(delta: float, distance: float) -> void:
 	_motion.step(delta, distance)
-	var eye := _porter.to_global(Vector3(0, _motion.eye_height(), 0.92))
-	_face.update(delta, Guard.Face.Mood.CALM, eye, _porter.global_basis)
+	_face.update(delta, Guard.Face.Mood.CALM, eye_position(), _porter.global_basis)
+	reaction.set_kind(Guard.Cue.CURIOUS if _face.mood == Guard.Face.Mood.CURIOUS else Guard.Cue.NONE, delta)
 
 
 func advance(delta: float) -> void:

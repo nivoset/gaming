@@ -1,6 +1,8 @@
 class_name LedgerGuard
 extends CharacterBody3D
 
+const Reaction := preload("res://scripts/indicators/reaction.gd")
+const Cue := Reaction.Kind
 const Face := preload("res://scripts/expressions.gd")
 const Player := preload("res://scripts/player.gd")
 const MaplewoodLocomotion := preload("res://scripts/maplewood_locomotion.gd")
@@ -20,11 +22,13 @@ const STRIDES := {
 	Model.CONNIE: 1.72,
 }
 
+signal attention_drawn(source: LedgerGuard, point: Vector3)
 signal event_logged(message: String)
 signal notice_confirmed(patrol_name: String, stimulus: String)
 
-const SUSPICIOUS := Color("#e9a648")
-const ALERT := Color("#ed5548")
+const SOCIAL_RANGE := 5.0
+const GLANCE_SECONDS := 2.1
+const GLANCE_COOLDOWN := 5.0
 const SPEED := 1.65
 const BODY_RADIUS := 0.36
 const BODY_HEIGHT := 1.78
@@ -47,7 +51,13 @@ var _investigation_stimulus := ""
 var _investigation_timer := 0.0
 var _investigation_travel_elapsed := 0.0
 var _notice_cooldown := 0.0
-var _alert_marker: Label3D
+var reaction := Reaction.new()
+var _witness_time := 0.0
+var _glance_point := Vector3.INF
+var _glance_delay := 0.0
+var _glance_left := 0.0
+var _glance_cooldown := 0.0
+var _resume_heading := INF
 var face: Face
 var _locomotion: MaplewoodLocomotion
 var _navigation_agent := NavigationAgent3D.new()
@@ -92,14 +102,6 @@ func _ready() -> void:
 		_locomotion = MaplewoodLocomotion.new(body, STRIDES[character_model], idle_offset)
 		_locomotion.step(0.0, 0.0)
 		face.rig.bind_motion(_locomotion)
-	if not visitor:
-		_alert_marker = Label3D.new()
-		_alert_marker.position.y = body.get_aabb().end.y + 0.16
-		_alert_marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		_alert_marker.pixel_size = 0.004
-		_alert_marker.font_size = 58
-		_alert_marker.hide()
-		add_child(_alert_marker)
 
 	# Baked paths sit slightly above the physics floor.
 	_navigation_agent.path_desired_distance = 0.4
@@ -109,6 +111,7 @@ func _ready() -> void:
 
 func tick(delta: float, player: Player, mist_reduces_sight: bool, can_notice := true) -> void:
 	var start := global_position
+	_advance_glance(delta)
 	if _investigation_timer > 0.0:
 		_move_toward(_investigation_point, SPEED * 1.25 * _personal_pace, delta)
 		if position.distance_to(_investigation_point) < 0.65:
@@ -118,6 +121,20 @@ func tick(delta: float, player: Player, mist_reduces_sight: bool, can_notice := 
 		if _investigation_timer <= 0.0 or _investigation_travel_elapsed >= INVESTIGATION_TIMEOUT:
 			_investigation_timer = 0.0
 			event_logged.emit(patrol_name + " resumed patrol")
+	elif _glance_left > 0.0:
+		# Brake along the current heading before pivoting. A small angle
+		# remains for the head and eyes to cover independently.
+		if _move_speed > 0.0:
+			_brake(delta)
+		else:
+			var toward := _glance_point - global_position
+			var heading := atan2(-toward.x, -toward.z)
+			var turn := maxf(0.0, absf(angle_difference(rotation.y, heading)) - 0.23)
+			rotation.y = rotate_toward(rotation.y, heading, minf(turn, TURN_RATE * delta))
+	elif is_finite(_resume_heading):
+		rotation.y = rotate_toward(rotation.y, _resume_heading, TURN_RATE * delta)
+		if absf(angle_difference(rotation.y, _resume_heading)) < 0.001:
+			_resume_heading = INF
 	elif _stop_timer > 0.0:
 		_stop_timer -= delta
 		_brake(delta)
@@ -162,13 +179,99 @@ func tick(delta: float, player: Player, mist_reduces_sight: bool, can_notice := 
 	else:
 		suspicion = maxf(0.0, suspicion - delta * 9.0)
 
+	# Only fresh, first-hand suspicion can draw a crowd. A guard turning
+	# in response to a colleague must not immediately relay the same cue.
+	if previous <= 20.0 and suspicion > 20.0 and _glance_cooldown <= 0.0:
+		_draw_attention(player.camera.global_position)
 	if previous > 20.0 and suspicion <= 20.0 and _investigation_timer <= 0:
 		face.react(Face.Mood.RELIEVED, 1.1)
 	_update_face(delta, player, seen)
-	_alert_marker.visible = suspicion > 20.0
-	if _alert_marker.visible:
-		_alert_marker.text = "!" if suspicion > 65.0 else "?"
-		_alert_marker.modulate = ALERT if suspicion > 65.0 else SUSPICIOUS
+
+
+func _draw_attention(point: Vector3) -> void:
+	_glance_cooldown = GLANCE_COOLDOWN
+	attention_drawn.emit(self, point)
+
+
+func follow_attention(source: LedgerGuard, point: Vector3) -> void:
+	if source == self or _glance_cooldown > 0 or suspicion > 20 or _investigation_timer > 0:
+		return
+	if _witness_time > 0 or face.is_looking_elsewhere() or not is_visible_in_tree():
+		return
+	var relative := source.global_position - global_position
+	var distance := relative.length()
+	if distance > SOCIAL_RANGE or absf(relative.y) > 1.6:
+		return
+	# A visible change in posture, including in peripheral vision.
+	if -global_basis.z.dot(relative.normalized()) < -0.3:
+		return
+	if not _can_see_point(source.eye_position()) or not _can_see_point(point):
+		return
+	# Store a location, never a reference to a moving player.
+	_glance_point = point
+	_glance_delay = 0.16 + distance * 0.065 + posmod(patrol_name.hash(), 13) * 0.014
+	_glance_cooldown = GLANCE_COOLDOWN
+
+
+func _advance_glance(delta: float) -> void:
+	_glance_cooldown = maxf(0.0, _glance_cooldown - delta)
+	if not _glance_point.is_finite():
+		return
+	if _investigation_timer > 0 or _witness_time > 0 or face.is_looking_elsewhere():
+		_cancel_glance()
+		return
+	if _glance_delay > 0:
+		_glance_delay -= delta
+		if _glance_delay > 0:
+			return
+		if suspicion > 20:
+			_cancel_glance()
+			return
+		_glance_left = GLANCE_SECONDS
+		if patrol.size() <= 1 or _stop_timer > 0:
+			_resume_heading = rotation.y
+	_glance_left -= delta
+	if _glance_left <= 0 or not _can_see_point(_glance_point):
+		_glance_point = Vector3.INF
+		_glance_left = 0.0
+
+
+func _cancel_glance() -> void:
+	_glance_point = Vector3.INF
+	_glance_left = 0.0
+	_resume_heading = INF
+
+
+func confirm_witness(at: Vector3) -> void:
+	# A witnessed lift at Linden can interrupt the theft in a public room
+	# without going through the normal suspicion meter.
+	_cancel_glance()
+	if _glance_cooldown <= 0:
+		_draw_attention(at)
+	_witness_time = 1.8
+	face.react(Face.Mood.STERN, _witness_time, at)
+	reaction.set_kind(Cue.CONFIRMED, 0.0)
+
+
+func _update_reaction(delta: float, seen: bool, greeting: bool) -> void:
+	_witness_time = maxf(0.0, _witness_time - delta)
+	if _witness_time > 0 or (seen and suspicion >= 100.0):
+		reaction.set_kind(Cue.CONFIRMED, delta)
+	elif suspicion > 65.0:
+		reaction.set_kind(Cue.ALARMED, delta)
+	elif suspicion > 20.0 and (seen or _investigation_timer <= 0):
+		reaction.set_kind(Cue.SUSPICIOUS, delta)
+	elif _investigation_timer > 0:
+		reaction.set_kind(Cue.SEARCHING, delta, _investigation_point)
+	elif seen or face.mood == Face.Mood.CURIOUS:
+		reaction.set_kind(Cue.CURIOUS, delta)
+	elif greeting:
+		reaction.set_kind(Cue.HAPPY if remark.is_empty() else Cue.FRIENDLY, delta)
+	elif face.mood == Face.Mood.RELIEVED or (reaction.kind == Cue.RELIEVED and reaction.age < 3.0):
+		# Keep the fade on the simulation clock through the end of the pose.
+		reaction.set_kind(Cue.RELIEVED, delta)
+	else:
+		reaction.set_kind(Cue.NONE, delta)
 
 
 func _update_face(delta: float, player: Player, seen: bool) -> void:
@@ -183,21 +286,29 @@ func _update_face(delta: float, player: Player, seen: bool) -> void:
 	elif seen or _investigation_timer > 0:
 		mood = Face.Mood.CURIOUS
 
+	var greeting := false
 	var eye := eye_position()
 	var offset := player.camera.global_position - eye
 	if seen:
 		target = player.camera.global_position
 	elif _investigation_timer > 0:
 		target = _investigation_point
-	elif mood == Face.Mood.CALM and offset.length_squared() < 10.24 and -global_basis.z.dot(offset.normalized()) > 0.4 and _has_sight(player):
+	elif _glance_left > 0 and mood == Face.Mood.CALM:
+		target = _glance_point
+		mood = Face.Mood.CURIOUS
+	elif (mood == Face.Mood.CALM and offset.length_squared() < (16.0 if visitor and not remark.is_empty() else 10.24)
+			and -global_basis.z.dot(offset.normalized()) > 0.4 and _has_sight(player)):
+		greeting = visitor and not face.is_looking_elsewhere()
 		target = player.camera.global_position
 		mood = Face.Mood.FRIENDLY if visitor else Face.Mood.CURIOUS
 	elif _stop_timer > 0.0 and _look_toward.is_finite():
 		target = _look_toward
 	face.update(delta, mood, eye, global_basis, target)
+	_update_reaction(delta, seen, greeting and face.mood == Face.Mood.FRIENDLY)
 
 
 func investigate(at: Vector3, stimulus: String) -> void:
+	_cancel_glance()
 	if _investigation_timer > 0.0 and _investigation_stimulus == "coin sound":
 		return
 	var already_following := _investigation_timer > 0.0 and _investigation_stimulus == stimulus
@@ -215,6 +326,7 @@ func investigate(at: Vector3, stimulus: String) -> void:
 func pause_for_inspection(target: Vector3, seconds: float) -> bool:
 	if _investigation_timer > 0.0:
 		return false
+	_cancel_glance()
 	_stop_timer = maxf(_stop_timer, seconds)
 	look_at(Vector3(target.x, global_position.y, target.z))
 	return true
@@ -271,9 +383,11 @@ func eye_position() -> Vector3:
 
 
 func _has_sight(player: Player) -> bool:
-	var from := eye_position()
-	var to := player.camera.global_position - Vector3.UP * 0.12
-	var query := PhysicsRayQueryParameters3D.create(from, to, 1)
+	return _can_see_point(player.camera.global_position - Vector3.UP * 0.12)
+
+
+func _can_see_point(point: Vector3) -> bool:
+	var query := PhysicsRayQueryParameters3D.create(eye_position(), point, 1)
 	query.hit_from_inside = true
 	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 

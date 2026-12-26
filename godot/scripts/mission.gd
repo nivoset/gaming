@@ -456,6 +456,20 @@ func _set_door_open(door: StaticBody3D, open: bool) -> void:
 	door.visible = not open
 
 
+func _share_attention(source: Guard, point: Vector3) -> void:
+	for person in _guards + _visitors:
+		person.follow_attention(source, point)
+
+
+func indicator_actors() -> Array:
+	var actors: Array = []
+	actors.append_array(_guards)
+	actors.append_array(_visitors)
+	if museum and museum.trolley and not museum.solved:
+		actors.append(museum.trolley)
+	return actors
+
+
 func _nearby_cue() -> String:
 	if job == Job.CONSERVATORY:
 		if not foyer_open and _foyer_door.collision_layer == 0 and _foyer_door.position.distance_squared_to(player.position) < 20.0:
@@ -463,7 +477,9 @@ func _nearby_cue() -> String:
 		if not delivery_open and _delivery_door.collision_layer == 0 and _delivery_door.position.distance_squared_to(player.position) < 20.0:
 			return "The groundskeeper’s round has opened the potting door."
 	for visitor in _visitors:
-		if not visitor.remark.is_empty() and visitor.position.distance_squared_to(player.position) < 10.24:
+		if visitor.remark.is_empty():
+			continue
+		if visitor.position.distance_squared_to(player.position) < 10.24 or visitor.reaction.kind == Guard.Cue.FRIENDLY:
 			return visitor.patrol_name + "   “" + visitor.remark + "”"
 	return ""
 
@@ -1025,6 +1041,7 @@ func _add_guard(patrol_name: String, points: PackedVector3Array, skin_color := C
 	guard.position = points[0]
 	guard.event_logged.connect(_log)
 	guard.notice_confirmed.connect(_confirm_notice)
+	guard.attention_drawn.connect(_share_attention)
 	add_child(guard)
 	_guards.append(guard)
 	return guard

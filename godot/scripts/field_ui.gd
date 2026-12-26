@@ -3,11 +3,17 @@ extends CanvasLayer
 
 const Mission := preload("res://scripts/mission.gd")
 
+const Indicators := preload("res://scripts/indicators/overlay.gd")
+const IndicatorKey := preload("res://scripts/indicators/key.gd")
+const Prefs := preload("res://scripts/indicators/preferences.gd")
+
 signal mission_chosen(job: Mission.Job)
 signal route_chosen(route: int)
 signal board_requested
 signal resume_requested
 signal restart_requested
+signal accessibility_requested
+signal settings_closed
 
 const INK := Color("#161e20")
 const PANEL := Color("#202b2c")
@@ -15,6 +21,8 @@ const PAPER := Color("#eee5cb")
 const MUTED := Color("#bcc5b8")
 const GOLD := Color("#e7bc75")
 
+var preferences := Prefs.new()
+var indicators: Indicators
 var _screen: Control
 var _body: VBoxContainer
 var _objective: Label
@@ -26,6 +34,7 @@ var _serif := SystemFont.new()
 
 
 func _ready() -> void:
+	preferences.load_from()
 	_mono.font_names = PackedStringArray(["DejaVu Sans Mono", "Menlo", "Consolas"])
 	_serif.font_names = PackedStringArray(["Georgia", "DejaVu Serif", "Times New Roman"])
 
@@ -39,6 +48,7 @@ func show_board() -> void:
 	_button("Scout Maplewood Crescent", mission_chosen.emit.bind(Mission.Job.MAPLEWOOD))
 	_button("Brief Bellwether College", mission_chosen.emit.bind(Mission.Job.COLLEGE))
 	_button("Explore Linden City Museum", mission_chosen.emit.bind(Mission.Job.MUSEUM))
+	_button("Accessibility", accessibility_requested.emit)
 
 
 func show_briefing(job: Mission.Job) -> void:
@@ -51,10 +61,15 @@ func show_briefing(job: Mission.Job) -> void:
 		if entry == 0:
 			route_button.grab_focus()
 	_button("Back to mission board", board_requested.emit)
+	_button("Accessibility", accessibility_requested.emit)
 
 
 func show_hud(mission: Mission) -> void:
 	_reset()
+	indicators = Indicators.new()
+	indicators.mission = mission
+	indicators.preferences = preferences
+	_screen.add_child(indicators)
 	var notes := _corner_panel(Control.PRESET_TOP_LEFT, Vector2(24, 24), 334.0)
 	_add_label(notes, Mission.TITLES[mission.job], 20, GOLD)
 	_objective = _add_label(notes, "", 16, PAPER)
@@ -134,8 +149,60 @@ func show_pause() -> void:
 	_overlay(true)
 	_heading("IN THE FIELD", "Paused")
 	_button("Resume", resume_requested.emit).grab_focus()
+	_button("Accessibility", accessibility_requested.emit)
 	_button("Restart mission", restart_requested.emit)
 	_button("Leave mission", board_requested.emit)
+
+
+func show_accessibility(paused: bool) -> void:
+	_overlay(paused)
+	_heading("ACCESSIBILITY", "Character indicators")
+	var columns := HBoxContainer.new()
+	columns.add_theme_constant_override("separation", 48)
+	_body.add_child(columns)
+	var controls := VBoxContainer.new()
+	controls.add_theme_constant_override("separation", 10)
+	columns.add_child(controls)
+	var key := IndicatorKey.new()
+	key.preferences = preferences
+	key.custom_minimum_size = Vector2(263, 378)
+	columns.add_child(key)
+	var scales := PackedStringArray(["75%", "100%", "125%", "150%", "200%"])
+	var toggle := PackedStringArray(["Off", "On"])
+	_choice(controls, "mode", "Show indicators", ["All reactions", "Alerts only", "Off"], key).grab_focus()
+	_choice(controls, "size", "Icon and text size", scales, key)
+	_choice(controls, "distance", "Viewing distance", scales, key)
+	_choice(controls, "duration", "Smile and relief duration", scales, key)
+	_choice(controls, "limit", "Maximum visible", ["1", "3", "5", "8", "12"], key)
+	_choice(controls, "group", "Group crowds", toggle, key)
+	_choice(controls, "labels", "Reaction labels", toggle, key)
+	_choice(controls, "names", "Character names", toggle, key)
+	_copy("Calm characters have no icon. Choose Alerts only to hide friendly reactions and relief. Viewing distance has no effect on who can detect you.")
+	_button("Done", settings_closed.emit)
+
+
+func _choice(parent: Container, id: String, title: String, options: PackedStringArray, key: Control) -> OptionButton:
+	var row := HBoxContainer.new()
+	parent.add_child(row)
+	var label := _add_label(row, title, 17, PAPER)
+	label.custom_minimum_size.x = 236
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	var choice := OptionButton.new()
+	choice.name = id
+	choice.custom_minimum_size = Vector2(178, 38)
+	choice.add_theme_font_size_override("font_size", 16)
+	choice.add_theme_color_override("font_color", PAPER)
+	choice.add_theme_stylebox_override("normal", _style(Color("#273536"), Color("#65776d"), 7))
+	choice.add_theme_stylebox_override("hover", _style(Color("#35463f"), GOLD, 7))
+	for option in options:
+		choice.add_item(option)
+	choice.select(preferences.values[id])
+	choice.item_selected.connect(func(index):
+		preferences.values[id] = index
+		key.queue_redraw()
+	)
+	row.add_child(choice)
+	return choice
 
 
 func show_debrief(mission: Mission) -> void:
@@ -217,6 +284,7 @@ func _button(text: String, callback: Callable) -> Button:
 
 func _corner_panel(preset: int, offset: Vector2, width: float, grow_up := false) -> VBoxContainer:
 	var panel := PanelContainer.new()
+	indicators.panels.append(panel)
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_theme_stylebox_override("panel", _style(Color(0.07, 0.12, 0.13, 0.94), Color("#566252"), 12))
 	panel.custom_minimum_size.x = width
@@ -236,6 +304,7 @@ func _corner_panel(preset: int, offset: Vector2, width: float, grow_up := false)
 
 
 func _reset() -> void:
+	indicators = null
 	if is_instance_valid(_screen):
 		remove_child(_screen)
 		_screen.queue_free()

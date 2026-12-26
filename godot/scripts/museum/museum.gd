@@ -3,7 +3,7 @@ extends "res://scripts/venue_geometry.gd"
 const Layout := preload("res://scripts/museum/layout.gd")
 const Plan := preload("res://scripts/museum/plan.gd")
 const Decor := preload("res://scripts/museum/exhibition.gd")
-const Surfaces := preload("res://scripts/college/surface_materials.gd")
+const Finishes := preload("res://scripts/museum/finishes.gd")
 const Cast := preload("res://scripts/museum/cast.gd")
 const Cart := preload("res://scripts/museum/trolley.gd")
 const START := Vector3(23,0.04,82)
@@ -76,6 +76,8 @@ func build(mission) -> void:
 
 
 func finish_material(finish: StringName, color: Color) -> StandardMaterial3D:
+	if finish == &"fabric" and color in [Decor.PLUM, Decor.PLUM.lightened(0.07)]:
+		finish = &"plum_cloth"
 	if finish == &"bulb":
 		return _light_mat
 	if finish == &"" or color.a < 1.0:
@@ -84,7 +86,7 @@ func finish_material(finish: StringName, color: Color) -> StandardMaterial3D:
 		_finishes[finish] = {}
 	var palette: Dictionary = _finishes[finish]
 	if not palette.has(color):
-		palette[color] = Surfaces.make_finish(finish,color)
+		palette[color] = Finishes.make(finish,color)
 	return palette[color]
 
 
@@ -272,7 +274,7 @@ func use(id: String, player: Player, mission) -> String:
 			player.carrying_bulky = true
 			_held = Node3D.new()
 			player.camera.add_child(_held)
-			_mesh_box("Case",Vector3(0,-0.38,-0.56),Vector3(0.53,0.18,0.34),Color("#453a2d"),_held,&"oak")
+			_mesh_box("Case",Vector3(0,-0.38,-0.56),Vector3(0.53,0.18,0.34),Color("#453a2d"),_held,&"case_oak")
 			_mesh_box("Brass clasp",Vector3(0,-0.34,-0.388),Vector3(0.075,0.06,0.01),Layout.GOLD,_held)
 			return "Original secured. Leave by the garden gate or school pickup."
 		return "Inspection program • registrar north of the court. B1 sessions via N or E stair."

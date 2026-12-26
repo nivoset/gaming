@@ -4,6 +4,7 @@ const Trees := preload("res://scripts/college/vegetation.gd")
 const Cases := preload("res://scripts/college/casework.gd")
 const F := preload("res://scripts/college/furniture_models.gd")
 const Art := preload("res://scripts/college/wall_art.gd")
+const REPAIR_DRAWING := preload("res://assets/museum/repair_drawing.svg")
 const STONE := Color("#e1d2b5")
 const PLUM := Color("#78333e")
 const BRONZE := Color("#a07238")
@@ -28,6 +29,7 @@ static func sky(m) -> void:
 	env.ambient_light_color = Color("#ced9ec")
 	env.ambient_light_energy = 0.32 if m.after_dark else 0.48
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = 1.0 if m.after_dark else 0.91
 	world.environment = env
 	m.add_child(world)
 	var sun := DirectionalLight3D.new()
@@ -36,7 +38,7 @@ static func sky(m) -> void:
 	sun.directional_shadow_max_distance = 120
 	sun.light_angular_distance = 1.2
 	sun.light_color = Color("#ffba91") if m.after_dark else Color("#ffebcb")
-	sun.light_energy = 0.26 if m.after_dark else 0.78
+	sun.light_energy = 0.26 if m.after_dark else 0.63
 	m.add_child(sun)
 
 
@@ -49,14 +51,14 @@ static func build(m) -> void:
 	_wayfinding(m)
 
 
-static func _cylinder(m, at: Vector3, h: float, radius: float, color: Color, solid := false, taper := 1.0) -> void:
+static func _cylinder(m, at: Vector3, h: float, radius: float, color: Color, finish: StringName, solid := false, taper := 1.0) -> void:
 	var mesh := CylinderMesh.new()
 	mesh.top_radius = radius*taper
 	mesh.bottom_radius = radius
 	mesh.height = h
 	var item := MeshInstance3D.new()
 	item.mesh = mesh
-	item.material_override = m.finish_material(&"concrete",color)
+	item.material_override = m.finish_material(finish, color)
 	item.position = at
 	m.add_child(item)
 	if solid:
@@ -86,8 +88,8 @@ static func _grounds(m) -> void:
 		F.outdoor_bench(m,"Garden seat",Vector3(x+2,0,56),PI,true)
 	for x in [17.5,28.5,48,65,74]:
 		for z in [54,71]:
-			_cylinder(m,Vector3(x,1.94,z),3.88,0.082,INK,true)
-			_cylinder(m,Vector3(x,0.27,z),0.54,0.22,INK,false,0.55)
+			_cylinder(m,Vector3(x,1.94,z),3.88,0.082,INK,&"painted_metal",true)
+			_cylinder(m,Vector3(x,0.27,z),0.54,0.22,INK,&"painted_metal",false,0.55)
 			m.fixture(Vector3(x,3.85,z),false,9)
 	for z in [17,32,41]:
 		Trees.tree(m,"Courtyard maple",Vector3(47,0,z),Trees.Species.MAPLE,7.8,3,100+z)
@@ -95,20 +97,20 @@ static func _grounds(m) -> void:
 	for x in range(-6,104,12):
 		m.box("Civic skyline",Vector3(x,2.5,-19),Vector3(11,10+x%7,9),Color("#847462"),false,&"brick")
 		m.box("South terrace",Vector3(x,3,110),Vector3(11,12+x%8,9),Color("#987863"),false,&"brick")
-	_cylinder(m,Vector3(31,0.28,77),0.56,3.4,STONE,true)
-	_cylinder(m,Vector3(31,0.575,77),0.035,3.17,Color("#568890"))
-	_cylinder(m,Vector3(31,1.2,77),1.45,0.42,STONE,true,0.57)
-	_cylinder(m,Vector3(31,1.86,77),0.35,0.38,STONE,false,3.8)
-	_cylinder(m,Vector3(31,2.3,77),0.55,0.18,BRONZE,false,0.43)
+	_cylinder(m,Vector3(31,0.28,77),0.56,3.4,STONE,&"concrete",true)
+	_cylinder(m,Vector3(31,0.575,77),0.035,3.17,Color("#568890"),&"pool")
+	_cylinder(m,Vector3(31,1.2,77),1.45,0.42,STONE,&"concrete",true,0.57)
+	_cylinder(m,Vector3(31,1.86,77),0.35,0.38,STONE,&"concrete",false,3.8)
+	_cylinder(m,Vector3(31,2.3,77),0.55,0.18,BRONZE,&"bronze",false,0.43)
 	_ribbon(m,Vector3(52,0,31),0.78)
 
 
 static func _front(m) -> void:
 	for x in [14,17.6,20.1,25.9,28.4,32]:
 		m.box("Pedestal",Vector3(x,0.34,46.1),Vector3(1.45,0.68,1.45),STONE,true,&"concrete")
-		_cylinder(m,Vector3(x,5.1,46.1),8.9,0.55,STONE,true,0.79)
+		_cylinder(m,Vector3(x,5.1,46.1),8.9,0.55,STONE,&"concrete",true,0.79)
 		for y in [0.74,0.92,9.05,9.3]:
-			_cylinder(m,Vector3(x,y,46.1),0.16,0.66,STONE.darkened(0.09))
+			_cylinder(m,Vector3(x,y,46.1),0.16,0.66,STONE.darkened(0.09),&"concrete")
 		m.box("Capital",Vector3(x,9.52,46.1),Vector3(1.48,0.34,1.48),STONE,false,&"concrete")
 	for y in [9.78,10.15,11.32,11.58]:
 		m.box("Cornice",Vector3(23,y,45.4),Vector3(20.6,0.22,4.45),STONE,false,&"concrete")
@@ -127,7 +129,7 @@ static func _front(m) -> void:
 		m.box("Pilaster",Vector3(x,5,44.25),Vector3(0.66,10,0.5),STONE,true,&"concrete")
 	m.box("School canopy",Vector3(69,4.68,46),Vector3(16,0.34,4.6),JADE,true)
 	for x in [62,76]:
-		_cylinder(m,Vector3(x,2.3,47.5),4.6,0.145,INK,true)
+		_cylinder(m,Vector3(x,2.3,47.5),4.6,0.145,INK,&"painted_metal",true)
 	for x in [19,23,27,65,69,73]:
 		m.fixture(Vector3(x,4.35 if x>40 else 9.44,45.5),true,10.5)
 
@@ -168,14 +170,14 @@ static func _ribbon(m, at: Vector3, scale: float) -> void:
 static func _west(m) -> void:
 	_ribbon(m,Vector3(32,0,26.8),0.9)
 	for z in [15,20,25,30]:
-		_cylinder(m,Vector3(29.4,2.65,z),5.3,0.33,STONE,true)
-		_cylinder(m,Vector3(29.4,5.01,z),0.36,0.6,STONE,false,0.88)
-		_cylinder(m,Vector3(29.4,0.19,z),0.38,0.52,STONE)
+		_cylinder(m,Vector3(29.4,2.65,z),5.3,0.33,STONE,&"concrete",true)
+		_cylinder(m,Vector3(29.4,5.01,z),0.36,0.6,STONE,&"concrete",false,0.88)
+		_cylinder(m,Vector3(29.4,0.19,z),0.38,0.52,STONE,&"concrete")
 	for x in [32,38,42]:
 		for z in [16,28]:
 			m.box("Pendant rod",Vector3(x,7.87,z),Vector3(0.036,4.2,0.036),BRONZE,false)
 			m.fixture(Vector3(x,5.75,z),false,11)
-			_cylinder(m,Vector3(x,6.03,z),0.34,0.48,BRONZE,false,0.53)
+			_cylinder(m,Vector3(x,6.03,z),0.34,0.48,BRONZE,&"bronze",false,0.53)
 	for z in [17,27]:
 		F.waiting_bench(m,"Gallery bench",Vector3(39.8,0.45,z),Vector3(2.9,0.9,0.75),OAK,PLUM)
 		F.waiting_bench(m,"Settee",Vector3(6.4,0.45,z),Vector3(2.9,0.9,0.75),OAK,JADE)
@@ -211,7 +213,7 @@ static func _theatre(m) -> void:
 	for side in [-1,1]:
 		for i in (11 if side==-1 else 9):
 			var curtain_height := 8.7 if side<0 else 5.18
-			_cylinder(m,Vector3(78+side*(5.25+i*0.26),curtain_height*0.5,13.71),curtain_height,0.195,PLUM,true)
+			_cylinder(m,Vector3(78+side*(5.25+i*0.26),curtain_height*0.5,13.71),curtain_height,0.195,PLUM,&"plum_cloth",true)
 	for x in [71,85]:
 		for z in [18,27]:
 			m.box("Suspension",Vector3(x,7.43 if x==71 else 5.08,z),Vector3(0.04,5.16 if x==71 else 0.5,0.04),INK,false)
@@ -241,20 +243,58 @@ static func _workrooms(m) -> void:
 		Cases.table(m,"Preparation bench",Vector3(x,-4.2,4),Vector3(3.5,0.91,1.4),STONE,INK,true)
 		Cases.table(m,"Assembly table",Vector3(x,0,4),Vector3(3.5,0.91,1.4),STONE,INK,true)
 	for x in [72,76]:
-		_cylinder(m,Vector3(x,-2.64,21),3.1,1.18,JADE,true)
-		_cylinder(m,Vector3(x,-0.72,21),0.85,0.17,BRONZE)
+		_cylinder(m,Vector3(x,-2.64,21),3.1,1.18,JADE,&"painted_metal",true)
+		_cylinder(m,Vector3(x,-0.72,21),0.85,0.17,BRONZE,&"bronze")
 		m.box("Blower",Vector3(x,-3,4),Vector3(3,2.4,3),JADE,true,&"painted_metal")
 	for x in [82,84,86]:
 		Cases.filing(m,"Cabinet",Vector3(x,-4.2,25),Vector3(1.75,2.2,0.88),INK,2)
 		Cases.road_case(m,Vector3(x,5.4,35))
 
 
+static func _register_drawing(m, at: Vector3) -> void:
+	var board := Node3D.new()
+	board.name = "Loan condition drawing"
+	board.position = at + Vector3(0, 1.135, 0.08)
+	board.rotation.x = -0.57
+	m.add_child(board)
+	m._mesh_box("Drawing board", Vector3.ZERO, Vector3(0.79,0.53,0.032),OAK,board,&"case_oak")
+	m._mesh_box("Paper stop", Vector3(0,-0.252,0.031), Vector3(0.79,0.022,0.036),BRONZE,board,&"bronze")
+	m.box("Easel strut", at+Vector3(0,1.055,-0.19),Vector3(0.04,0.36,0.04),OAK,false,&"oak")
+	m.get_child(-1).rotation.x = 0.56
+	var sheet := MeshInstance3D.new()
+	var paper := QuadMesh.new()
+	paper.size = Vector2(0.73,0.479)
+	sheet.mesh = paper
+	sheet.position.z = 0.017
+	var ink := StandardMaterial3D.new()
+	ink.albedo_texture = REPAIR_DRAWING
+	ink.roughness = 1.0
+	ink.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	sheet.material_override = ink
+	board.add_child(sheet)
+	for line in [
+		["FOUNDERS’ CUP", -0.075,0.188,48],
+		["LC  17", 0.274,0.188,36],
+		["PUNCHES", 0.19,0.017,29],
+		["SOLDER", 0.19,-0.127,29],
+		["LOAN REGISTER     /     CONDITION AT RECEIPT", 0,-0.19,31]
+	]:
+		var label := Label3D.new()
+		label.text = line[0]
+		label.font_size = line[3]
+		label.pixel_size = 0.00071
+		label.position = Vector3(line[1],line[2],0.018)
+		label.outline_size = 0
+		label.modulate = Color("#24383c")
+		board.add_child(label)
+
+
 static func desk(m, id: String, at: Vector3, title: String) -> void:
 	m.stations[id] = at+Vector3(0,1.2,0.18)
 	if id.ends_with("_exit"):
 		m.stations[id] = at+Vector3.UP*1.83
-		_cylinder(m,at+Vector3.UP*0.85,1.7,0.1,INK,true)
-		_cylinder(m,at+Vector3.UP*0.1,0.2,0.35,INK)
+		_cylinder(m,at+Vector3.UP*0.85,1.7,0.1,INK,&"painted_metal",true)
+		_cylinder(m,at+Vector3.UP*0.1,0.2,0.35,INK,&"painted_metal")
 		for side in [-1,1]:
 			m.sign_text(title,at+Vector3(0,1.54,side*0.12),0 if side==1 else PI,0.0055,true,&"cream")
 		m.fixture(at+Vector3.UP*1.88,false,4)
@@ -263,24 +303,27 @@ static func desk(m, id: String, at: Vector3, title: String) -> void:
 	m.box("Front",at+Vector3(0,0.49,0.36),Vector3(1.81,0.78,0.15),JADE,false,&"matte_wood")
 	m.box("Brass edge",at+Vector3(0,0.84,0.44),Vector3(1.9,0.05,0.04),BRONZE,false)
 	m.sign_text(title,at+Vector3(0,0.59,0.49),0,0.0036,true,&"cream")
-	m.box("Proof",at+Vector3(0,0.92,0.1),Vector3(0.57,0.02,0.46),STONE,false)
-	for i in 6:
-		m.box("Ink",at+Vector3(-0.05,0.934,i*0.048),Vector3(0.36,0.005,0.012),INK,false)
+	if id == "register" and m.scenario == m.CUP:
+		_register_drawing(m, at)
+	else:
+		m.box("Proof",at+Vector3(0,0.92,0.1),Vector3(0.57,0.02,0.46),STONE,false)
+		for i in 6:
+			m.box("Ink",at+Vector3(-0.05,0.934,i*0.048),Vector3(0.36,0.005,0.012),INK,false)
 	if id in ["label","mic"]:
 		for x in [-0.3,0.3]:
-			_cylinder(m,at+Vector3(x,1.23,-0.05),0.67,0.019,BRONZE)
+			_cylinder(m,at+Vector3(x,1.23,-0.05),0.67,0.019,BRONZE,&"bronze")
 	if id in ["mic","lecture"]:
-		_cylinder(m,at+Vector3(-0.53,1.16,0),0.53,0.029,INK)
-		_cylinder(m,at+Vector3(-0.53,1.5,0),0.18,0.064,BRONZE)
+		_cylinder(m,at+Vector3(-0.53,1.16,0),0.53,0.029,INK,&"painted_metal")
+		_cylinder(m,at+Vector3(-0.53,1.5,0),0.18,0.064,BRONZE,&"bronze")
 	elif id in ["projection","print","photo"]:
 		m.box("Housing",at+Vector3(-0.48,1.07,-0.1),Vector3(0.6,0.3,0.5),INK,false)
-		_cylinder(m,at+Vector3(-0.48,1.3,-0.1),0.15,0.26,BRONZE)
+		_cylinder(m,at+Vector3(-0.48,1.3,-0.1),0.15,0.26,BRONZE,&"bronze")
 	elif id in ["ticket","school","register","curator"]:
 		Cases.telephone(m,at+Vector3(-0.58,0.925,0),0)
 	else:
 		Cases.books(m,at+Vector3(-0.58,0.925,0),PLUM,0)
-	_cylinder(m,at+Vector3(0.68,1.18,-0.13),0.54,0.025,BRONZE)
-	_cylinder(m,at+Vector3(0.68,1.47,-0.13),0.21,0.24,JADE,false,0.53)
+	_cylinder(m,at+Vector3(0.68,1.18,-0.13),0.54,0.025,BRONZE,&"bronze")
+	_cylinder(m,at+Vector3(0.68,1.47,-0.13),0.21,0.24,JADE,&"painted_metal",false,0.53)
 	m.box("Reading lamp",at+Vector3(0.68,1.36,-0.13),Vector3(0.29,0.026,0.28),STONE,false,&"bulb")
 	m.practical("Reading light",at+Vector3(0.65,1.27,-0.12),Color("#ffe8bb"),0.46,1.8)
 

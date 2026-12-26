@@ -21,7 +21,10 @@ func _ready() -> void:
 	_ui.resume_requested.connect(_resume)
 	_ui.restart_requested.connect(_replay)
 	get_window().focus_exited.connect(_focus_lost)
-	_board()
+	if OS.has_feature("linden_demo"):
+		_brief(Mission.Job.MUSEUM)
+	else:
+		_board()
 
 
 func _process(_delta: float) -> void:

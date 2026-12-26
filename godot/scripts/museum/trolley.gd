@@ -1,5 +1,6 @@
 extends AnimatableBody3D
 
+const Cup := preload("res://scripts/museum/founders_cup.gd")
 const Guard := preload("res://scripts/guard.gd")
 const POINTS := [Vector3(34.5,0,11),Vector3(34.5,0,22.5),Vector3(19,0,22.5),Vector3(34.5,0,22.5)]
 const TITLES := ["Loan landing","Sculpture court","Loan gallery","Sculpture court"]
@@ -26,8 +27,8 @@ func build(m) -> void:
 	block.position.y = 0.47
 	add_child(block)
 	for y in [0.19,0.9]:
-		m._mesh_box("Serving shelf",Vector3(0,y,0),Vector3(1.62,0.075,0.82),OAK,self,&"oak")
-		m._mesh_box("Velvet",Vector3(0,y+0.045,0),Vector3(1.54,0.015,0.79),Color("#5a2332"),self,&"fabric")
+		m._mesh_box("Serving shelf",Vector3(0,y,0),Vector3(1.62,0.075,0.82),OAK,self,&"case_oak")
+		m._mesh_box("Velvet",Vector3(0,y+0.045,0),Vector3(1.54,0.015,0.79),Color("#5a2332"),self,&"velvet")
 	for x in [-0.76,0.76]:
 		for z in [-0.36,0.36]:
 			m._mesh_box("Rail",Vector3(x,0.56,z),Vector3(0.042,0.96,0.042),BRASS,self)
@@ -46,28 +47,7 @@ func build(m) -> void:
 		card.outline_size = 0
 		card.position = Vector3(cup.position.x,0.89,0.435)
 		add_child(card)
-		var silver := Color("#c9cec8")
-		_round(cup,Vector3.UP*0.04,0.18,0.13,0.08,silver)
-		_round(cup,Vector3.UP*0.135,0.066,0.052,0.12,silver)
-		_round(cup,Vector3.UP*0.32,0.117,0.22,0.27,silver)
-		_round(cup,Vector3.UP*0.46,0.227,0.227,0.025,BRASS)
-		_round(cup,Vector3.UP*0.474,0.205,0.205,0.005,Color("#544338"))
-		for side in [-1,1]:
-			var handle := TorusMesh.new()
-			handle.outer_radius = 0.115
-			handle.inner_radius = 0.089
-			var item := _metal(cup,handle,Vector3(0.19*side,0.35,0),silver)
-			item.rotation.x = PI/2
-		for mark in (3 if original==index else 2):
-			var stamp := [Vector3(-0.03,0.352,0.18),Vector3(0.03,0.352,0.18),Vector3(0,0.394,0.195)]
-			_round(cup,stamp[mark],0.013,0.013,0.023,Color("#332e25")).rotation.x = PI/2
-		if index==original:
-			for i in range(-4,5):
-				var a := i*0.17
-				var h := 0.023+0.06*a*a
-				var r := 0.183-0.625*h
-				m._mesh_box("Repair",Vector3(sin(a)*r,h,cos(a)*r),Vector3(0.03,0.016,0.014),BRASS,cup)
-				cup.get_child(-1).rotation.y = a
+		Cup.build(cup, index == original)
 	add_child(_porter)
 	var model := (Guard.MODELS[Guard.Model.HAROLD] as PackedScene).instantiate() as Node3D
 	_porter.add_child(model)

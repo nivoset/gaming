@@ -54,6 +54,18 @@ Select **Explore Linden City Museum**. Both visits start at the fountain facing 
 
 The [museum brief](docs/museum-level.md) records the playable scope and the longer-term design. The [route atlas](docs/museum-plan.html) shows the floor plan and evidence trails.
 
+#### Museum desktop builds
+
+The **Linden Linux** and **Linden Windows** export presets open the two-visit briefing directly. The regular project still opens the mission board. With Godot 4.7.2 and its matching release templates installed, run these from the Godot folder.
+
+```sh
+mkdir -p ../build/linux ../build/windows
+godot --headless --path . --export-release "Linden Linux" ../build/linux/Linden.x86_64
+godot --headless --path . --export-release "Linden Windows" ../build/windows/Linden.exe
+```
+
+Keep each executable and its own `Linden.pck` together. The [material audit](tests/museum_material_audit.gd) checks the six finishes, upward parquet faces, moving cart, condition drawing and repair mark.
+
 ## Level plans and art direction
 
 See the [level index](docs/level-plans.md) for the design studies, [color chart](docs/design-studies/level-colors.svg), and the bank proposal.
@@ -72,6 +84,7 @@ godot --headless --path . --fixed-fps 60 --script res://tests/character_alignmen
 godot --headless --path . --fixed-fps 60 --script res://tests/maplewood_access.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/college_routes.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/museum_routes.gd
+godot --headless --path . --fixed-fps 60 --script res://tests/museum_material_audit.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/neighborhood_patrols.gd
 ```
 

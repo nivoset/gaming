@@ -17,7 +17,9 @@ The first job rewards getting an object out unseen. The second needs a witness. 
 
 ## Current Godot build
 
-See the [material review and bump-map plan](museum-materials.md) and [interactive surface samples](museum-materials.html) for the proposed finish pass.
+The [six museum finishes](museum-materials.md) now run in both visits. Compare them in the [interactive surface viewer](museum-materials.html). During installation the registrar displays a drawing of the foot repair and punches. Both cups have open bowls, a rolled lip and open handles. The original has a continuous crescent seam. Its position still changes between attempts.
+
+The [desktop export presets](../README.md#museum-desktop-builds) start on the Linden briefing. The full mission board remains available.
 
 Choose **Explore Linden City Museum** on the mission board. Both visits use the same three floors. The day visit adds a porter and a trolley to the 22 staff and visitors. The dusk visit uses real sight checks for three potential readers. The guest who notices the restored credit is recorded in the event log.
 

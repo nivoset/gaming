@@ -2,11 +2,20 @@
 
 **Autumn 1972 · First playable · Godot 4.7.2 Compatibility**
 
-Start in the sculpture court. Its repeating wood pattern covers both a large floor and portions of the ceiling below. Separate the faces before adding relief. From the garden, the next priority is distinguishing the 64-year-old stone building from the six-year-old education wing. At the trolley, both cups need the same finish so workmanship decides the puzzle.
+## Implemented in both museum visits
 
-[Open the six interactive samples](museum-materials.html) in a browser. Rotate the light, switch relief off and on, and use the repeat check to spot seams. Select a channel with repeat off to save a single 512 × 512 PNG. These are proposed surface studies. The playable level still uses the materials reviewed below.
+The [museum finish library](../scripts/museum/finishes.gd) now loads the six colour, normal and roughness sets in [assets/museum](../assets/museum). The height masters stay outside the runtime. Upward floors, ceiling plaster, exposed edges and exterior faces share each original collision body. The 1908 stonework has a muted tint to preserve its joints in afternoon sun. The school wing uses cast concrete. Cloth uses local projection, as do the trolley shelves, velvet pads and held case.
 
-## What the four reviews found
+| Visit | Surface assignments | Assignments with paired normal and roughness maps | World-projected trolley pieces | Parquet undersides |
+|---|---:|---:|---:|---:|
+| The Second Casting | 8,881 | 1,411 | 0 | 0 |
+| Opening Night | 8,848 | 1,411 | 0 | 0 |
+
+The [casting mesh](../scripts/museum/founders_cup.gd) adds a hollow lining, shaped handles, depressed stamps and a continuous repair. The [registrar’s drawing](../assets/museum/repair_drawing.svg) provides a visual comparison during the day job. Water, bronze and grass have distinct material responses. Localized surface wear and a dedicated velvet weave remain future work.
+
+[Open the six interactive samples](museum-materials.html) in a browser. Rotate the light, switch relief off and on, and use the repeat check to spot seams. Select a channel with repeat off to save a single 512 × 512 PNG. The player sees these textures under the museum’s own lighting. The earlier findings and implementation targets below are retained for comparison.
+
+## Original findings before the finish pass
 
 The exterior, interior, object and Godot reviews used the current scene builders, the [1972 art brief](museum-period.md), the [palette](design-studies/level-colors.svg) and the in-engine views of the entrance, garden, court, balcony, label desk, cups and lecture theatre. Dimensions and finish values below are art targets for this fictional museum. The historical references establish the setting and building phases.
 
@@ -91,4 +100,4 @@ The supplied 8-bit height PNG maps black to the sample minimum and white to the 
 | Cart at all three stops, then the held case | Pattern stays attached through movement. Try both randomized placements, a wrong copy, an interrupted attempt and a second inspection. |
 | Regression | Re-run the inventory, [museum routes](../tests/museum_routes.gd), [patrol checks](../tests/neighborhood_patrols.gd) and [world collision](../tests/world_collision.gd). Compare same-camera captures, material counts and frame time in the Compatibility renderer. |
 
-The six samples cover the first comparison pass. Velvet, metal, turf, water, service finishes and localized wear remain planned. The viewer uses a simple raking light for inspection. Final approval needs the museum's own cameras and fixtures.
+The viewer uses a simple raking light for inspection. Check changes in the museum under its own cameras and fixtures.

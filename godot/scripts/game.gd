@@ -3,7 +3,7 @@ extends Node
 const Mission := preload("res://scripts/mission.gd")
 const FieldUI := preload("res://scripts/field_ui.gd")
 
-enum Screen { BOARD, BRIEFING, PLAYING, PAUSED, DEBRIEF, ACCESSIBILITY, CLIPPING, CONTROLS, CONFIRM }
+enum Screen { BOARD, BRIEFING, PLAYING, PAUSED, DEBRIEF, ACCESSIBILITY, CLIPPING, CONTROLS, CONFIRM, BANK_PREVIEW }
 
 var screen := Screen.BOARD
 var _pending: FieldUI.Action
@@ -18,6 +18,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_ui)
 	_ui.mission_chosen.connect(_brief)
+	_ui.bank_preview_requested.connect(_bank_preview)
 	_ui.route_chosen.connect(_start)
 	_ui.board_requested.connect(_board)
 	_ui.clipping_requested.connect(_clipping)
@@ -56,7 +57,7 @@ func _input(event: InputEvent) -> void:
 			_close_settings()
 		Screen.CONTROLS, Screen.CONFIRM:
 			_cancel()
-		Screen.BRIEFING, Screen.DEBRIEF, Screen.CLIPPING:
+		Screen.BRIEFING, Screen.DEBRIEF, Screen.CLIPPING, Screen.BANK_PREVIEW:
 			_board()
 
 
@@ -114,6 +115,11 @@ func _board() -> void:
 	_clear_mission()
 	_set_screen(Screen.BOARD)
 	_ui.show_board(was_reading)
+
+
+func _bank_preview() -> void:
+	_set_screen(Screen.BANK_PREVIEW)
+	_ui.show_bank_preview()
 
 
 func _brief(selection: Mission.Job) -> void:

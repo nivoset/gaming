@@ -12,6 +12,7 @@ const Prefs := preload("res://scripts/indicators/preferences.gd")
 enum Action { NONE, RESTART, LEAVE, QUIT }
 
 signal mission_chosen(job: Mission.Job)
+signal bank_preview_requested
 signal route_chosen(route: int)
 signal board_requested
 signal resume_requested
@@ -30,6 +31,8 @@ const ISSUE_WIDTH := 940
 const WALL := preload("res://assets/den/wall.png")
 const ENGRAVING := preload("res://assets/den/engraving.png")
 const KEY_MARK := preload("res://assets/den/key.svg")
+const BANK_PRINT := preload("res://assets/den/prints/bank.svg")
+const BANK_NAME := "Union Mercantile Bank"
 const PRINTS := [
 	preload("res://assets/den/prints/gallery.svg"),
 	preload("res://assets/den/prints/conservatory.svg"),
@@ -51,7 +54,7 @@ var _kept := {}
 var _options: Button
 var _controls: Button
 var _quit: Button
-var _selected := 0
+var _selected := 0  # Board row. The bank preview follows the playable jobs.
 var preferences := Prefs.new()
 var indicators: Indicators
 var _screen: Control
@@ -94,6 +97,12 @@ func keep_issue() -> void:
 		push_warning("Could not save the framed Gazette for the next session")
 
 
+func _clipping_labels() -> Dictionary:
+	# The bank has no Gazette catalogue yet. Use the shared reader labels.
+	var job := _selected if _selected < Mission.Job.size() else Mission.Job.GALLERY
+	return Gazette.Copy.for_job(job, TranslationServer.get_locale()).text
+
+
 func show_board(returning_from_clipping := false) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 42)
@@ -112,31 +121,24 @@ func show_board(returning_from_clipping := false) -> void:
 			frame.accept_event()
 			clipping_requested.emit()
 	)
-	var labels: Dictionary = Gazette.Copy.for_job(_selected, TranslationServer.get_locale()).text
+	var labels := _clipping_labels()
 	var read := _button(labels.read, clipping_requested.emit, _slip_actions(mount, 250))
-	_stationery(row, 536)
+	_stationery(row, 560)
+	_body.add_theme_constant_override("separation", 5)
 	_heading("LINDEN CITY    /    AUTUMN 1972", "The Quiet Ledger", 43)
 	for job in Mission.Job.values():
-		var entry := _button(Mission.TITLES[job], mission_chosen.emit.bind(job))
-		entry.name = "Job%d" % job
-		entry.add_theme_font_override("font", _headline_face)
-		entry.add_theme_font_size_override("font_size", 24)
-		entry.custom_minimum_size.y = 66
-		_inset(entry, 163)
-		var vignette := _picture(PRINTS[job], Vector2(104, 52))
-		entry.add_child(vignette)
-		vignette.position = Vector2(43, 7)
-		var number := _label("%02d" % (job + 1), 17, Color.WHITE, Paper.TYPE)
-		entry.add_child(number)
-		number.position = Vector2(13, 23)
-		_tint_with_button(entry, number, Paper.RED)
-		entry.focus_neighbor_left = entry.get_path_to(read)
-		entry.focus_entered.connect(func():
-			_selected = job
-			read.focus_neighbor_right = read.get_path_to(entry)
-		)
-		if job == _selected:
-			entry.grab_focus()
+		_board_entry(read, job, Mission.TITLES[job], PRINTS[job], mission_chosen.emit.bind(job))
+	var bank := _board_entry(read, Mission.Job.size(), BANK_NAME, BANK_PRINT, bank_preview_requested.emit)
+	bank.accessibility_description = "Job preview only"
+	var stamp := _label("PREVIEW", 15, Paper.RED, Paper.TYPE)
+	bank.add_child(stamp)
+	stamp.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	stamp.offset_left = -76
+	stamp.offset_right = -8
+	stamp.offset_top = -10
+	stamp.offset_bottom = 10
+	stamp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_tint_with_button(bank, stamp, Paper.RED)
 	_rule(_body, 2)
 	var actions := _actions(_body)
 	_controls = _button("Controls", controls_requested.emit, actions)
@@ -146,6 +148,30 @@ func show_board(returning_from_clipping := false) -> void:
 	_quit.size_flags_stretch_ratio = 0.23
 	if returning_from_clipping:
 		read.grab_focus()
+
+
+func _board_entry(read: Button, slot: int, title: String, art: Texture2D, callback: Callable) -> Button:
+	var entry := _button(title, callback)
+	entry.name = "Job%d" % slot
+	entry.add_theme_font_override("font", _headline_face)
+	entry.add_theme_font_size_override("font_size", 24)
+	entry.custom_minimum_size.y = 60
+	_inset(entry, 153)
+	var vignette := _picture(art, Vector2(96, 48))
+	entry.add_child(vignette)
+	vignette.position = Vector2(43, 6)
+	var number := _label("%02d" % (slot + 1), 17, Color.WHITE, Paper.TYPE)
+	entry.add_child(number)
+	number.position = Vector2(13, 20)
+	_tint_with_button(entry, number, Paper.RED)
+	entry.focus_neighbor_left = entry.get_path_to(read)
+	entry.focus_entered.connect(func():
+		_selected = slot
+		read.focus_neighbor_right = read.get_path_to(entry)
+	)
+	if slot == _selected:
+		entry.grab_focus()
+	return entry
 
 
 func restore_quit_focus() -> void:
@@ -184,15 +210,15 @@ func _inset(button: Button, left: int) -> void:
 func show_clipping() -> void:
 	_stack()
 	_frame(_body, _on_wall(), ISSUE_WIDTH)
-	var labels: Dictionary = Gazette.Copy.for_job(_selected, TranslationServer.get_locale()).text
+	var labels := _clipping_labels()
 	var row := _slip_actions(_body)
 	_button(labels.back, board_requested.emit, row).grab_focus()
 
 
-func show_briefing(job: Mission.Job) -> void:
-	_selected = job
+func _briefing_sheet(slot: int, title: String, art: Texture2D, description: String) -> VBoxContainer:
+	_selected = slot
 	_stationery(_wall(), 966)
-	_heading("JOB NO. %02d    /    LINDEN CITY" % (job + 1), Mission.TITLES[job])
+	_heading("JOB NO. %02d    /    LINDEN CITY" % (slot + 1), title)
 	var spread := HBoxContainer.new()
 	spread.add_theme_constant_override("separation", 28)
 	_body.add_child(spread)
@@ -200,15 +226,39 @@ func show_briefing(job: Mission.Job) -> void:
 	summary.add_theme_constant_override("separation", 12)
 	summary.custom_minimum_size.x = 368
 	spread.add_child(summary)
-	summary.add_child(_picture(PRINTS[job], Vector2(368, 184)))
-	var brief := _add_label(summary, Mission.BRIEFINGS[job], 19, Paper.INK, Paper.ROMAN)
-	brief.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	brief.add_theme_constant_override("line_spacing", 0)
+	summary.add_child(_picture(art, Vector2(368, 184)))
+	_sheet_note(summary, description)
 	_rule(spread, 1)
 	var choices := VBoxContainer.new()
 	choices.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	choices.add_theme_constant_override("separation", 10)
 	spread.add_child(choices)
+	return choices
+
+
+func show_bank_preview() -> void:
+	var page := _briefing_sheet(Mission.Job.size(), BANK_NAME, BANK_PRINT,
+		"It’s payday at the foundry. From the newspaper kiosk opposite the bank clock, you can see two queues. One is for wages. The other is for the founders’ silver exhibition.")
+	_add_label(page, "PREVIEW    /    NOT YET PLAYABLE", 18, Paper.RED, Paper.TYPE)
+	_rule(page, 1)
+	_add_label(page, "The Last Dividend", 25, FOREST, _headline_face)
+	_sheet_note(page, "A widow’s shares are still in her maiden name. Find her in the staff photograph and recover her certificate at a private viewing or the evening hearing.")
+	_rule(page, 1)
+	_add_label(page, "The Founders’ Cup", 25, FOREST, _headline_face)
+	_sheet_note(page, "The foundry workers paid for the silver cup. Match the maker’s sketch to the names on its base and get their dedication read at the unveiling.")
+	_rule(_body, 2)
+	_button("Mission board", board_requested.emit, _actions(_body)).grab_focus()
+
+
+func _sheet_note(page: VBoxContainer, text: String) -> Label:
+	var note := _add_label(page, text, 19, Paper.INK, Paper.ROMAN)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.add_theme_constant_override("line_spacing", 0)
+	return note
+
+
+func show_briefing(job: Mission.Job) -> void:
+	var choices := _briefing_sheet(job, Mission.TITLES[job], PRINTS[job], Mission.BRIEFINGS[job])
 	var prompt := "Choose a route to begin"
 	if job == Mission.Job.MAPLEWOOD:
 		prompt = "Choose a time to begin"
@@ -230,10 +280,8 @@ func show_briefing(job: Mission.Job) -> void:
 		copy.offset_left = 18
 		copy.offset_right = -16
 		var title := _add_label(copy, Mission.ROUTES[job][entry], 25, FOREST, _headline_face)
-		var note := _add_label(copy, Mission.ROUTE_NOTES[job][entry], 19, Paper.INK, Paper.ROMAN)
+		var note := _sheet_note(copy, Mission.ROUTE_NOTES[job][entry])
 		note.name = "RouteNote"
-		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		note.add_theme_constant_override("line_spacing", 0)
 		copy.minimum_size_changed.connect(func():
 			route.custom_minimum_size.y = copy.get_combined_minimum_size().y + 24
 		)

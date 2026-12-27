@@ -14,6 +14,8 @@ Import `project.godot` in Godot 4 and press **F5**. To launch from a terminal in
 
 Use the arrow keys and **Enter**, or click a print in the ledger to open its briefing. Each location has its own illustration. Choose either route, time or job to start. The description is part of the button. **Esc** returns to the same row in the ledger.
 
+**06 · Union Mercantile Bank** opens a preview of *The Last Dividend* and *The Founders’ Cup*. Neither job is playable yet. Choose **Mission board** or press **Esc** to return to the bank row.
+
 **Controls** opens a reference sheet from the board or pause menu. **Quit** closes the game after confirmation.
 
 The mission board hangs in her den. Click the framed newspaper or choose **Read clipping** to enlarge it. **Esc** returns to the job index. The first clipping advertises *Wings at Dusk*. Each results screen replaces it with the latest public story, saved locally in `user://framed-gazette.json` in the language it was printed in. Private route details stay on a separate slip. Leaving a mission early keeps the previous clipping.

@@ -1,7 +1,7 @@
 config_version=5
 [application]
 config/name="Wild Knuckles"
-run/main_scene="res://Ring.tscn"
+run/main_scene="res://Circuit.tscn"
 config/icon="res://icon.svg"
 [display]
 window/size/viewport_width=1280

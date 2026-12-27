@@ -61,9 +61,17 @@ enum { STRAIGHT=1, HOOK, SMASH, FEINT, RUSH, SWEEP }
 const PATTERNS = [
 	[-1,1,-2,3,1,-3],
 	[5,-1,-5,2,-4,3,-2],
-	[-3,4,-2,3,-5,1,-3],
+	[-3,4,-2,3,-5,1,-3,-4,5,-2],
 	[-4,5,-6,3,4,-2,5,-5,1,-3]]
-const HINTS = ["Block straights. Slip wide hooks.","Wait for the second punch.","Jab on gold to stop the smash.","Watch for fakes and three-hit runs."]
+# Signed hands and attack families stay fixed within each stance. The player
+# can learn the sequence. Every flurry or sweep ends in a punishable move.
+const FINALS = [
+	PATTERNS[3],
+	[-5,6,-2,4,-5,5,-3,6,-1,3],
+	[4,5,-6,5,-2,-4,-5,6,-5,3,6,-2]
+]
+const STANCES = ["THE CHALLENGE","SECOND WIND","LAST STAND"]
+const HINTS = ["Block straights. Slip wide hooks.","Wait for the second punch.","Jab on gold to stop the smash.","Slips first. Counter after the last hit."]
 const TELL = [0.0,0.84,1.02,1.26,0.52,0.72,0.86]
 const DAMAGE = [0,13,18,25,0,10,15]
 const FEET = [3.7,5.6,2.65,4.55]
@@ -105,8 +113,14 @@ var quick_return = false
 var fallen_hand = -1
 var floor_lean = 0.0
 
+func stance():
+	return mini(2,downs[1]) if stage==3 else 0
+
+func warning_time():
+	return [.69,.63,.56,.54][stage]-.03*stance()
+
 func move_id():
-	var sequence = PATTERNS[stage]
+	var sequence = FINALS[stance()] if stage==3 else PATTERNS[stage]
 	return sequence[swing%sequence.size()]
 
 func kind():
@@ -116,7 +130,9 @@ func side():
 	return signi(move_id())
 
 func tell_time():
-	return TELL[kind()]*(1.0-0.045*stage-0.04*(round_no-1))
+	var speed = [1.06,.95,.85,.79][stage]-.045*stance()-.03*(round_no-1)
+	var floor_time=0.38 if kind()==FEINT else warning_time()+.035
+	return maxf(floor_time,TELL[kind()]*speed)
 
 func jab_signal():
 	return golden() and wind>0.27 and timer==0 and not tired and not guard and stun==0
@@ -151,7 +167,7 @@ func game_reset():
 	guard_pose = 0
 	lean = 0
 	previous_hand = -1
-	start_move(0.96)
+	start_move(.91 if stage==0 else .96)
 
 func start_move(wait):
 	neutral_count=0
@@ -166,7 +182,7 @@ func start_move(wait):
 
 func next_move():
 	swing += 1
-	start_move(0.04 if rush else 0.61-0.08*stage)
+	start_move(.04 if rush else [.91,.56,.38,.22][stage])
 
 func end_bout(won,why):
 	finish = why
@@ -215,6 +231,7 @@ func stays_down():
 	return round_downs[down]>=3 or (down==1 and downs[1]>=(2 if stage<2 else 3))
 
 func count_step(dt):
+	var down_before=down
 	count_time += dt
 	if count_time<1.0:
 		return
@@ -231,13 +248,13 @@ func count_step(dt):
 	elif stays_down() or count_time<3.0+downs[1]:
 		return
 	else:
-		rival = 46+stage*6
+		rival = [30,52,61,74][stage]
 	down = -1
 	clear_exchange()
 	stamina = 100
 	tired = false
 	landing = 0.6
-	swing += 1
+	swing = 0 if stage==3 and down_before==1 else swing+1
 	start_move(1.25)
 	feedback("FIGHT!")
 
@@ -325,6 +342,11 @@ func resolve_punch():
 	if rival==0:
 		knockdown(1)
 
+func incoming_damage():
+	if kind()==FEINT:
+		return 0
+	return DAMAGE[kind()]+[-4,2,6,10][stage]+stance()*3
+
 func resolve_attack():
 	var attack = kind()
 	rush = attack in [RUSH,SWEEP,FEINT]
@@ -337,18 +359,18 @@ func resolve_attack():
 		stamina = minf(100,stamina+28)
 		tired = false
 		if not rush:
-			open_guard(1.75 if attack==SMASH else 1.34)
+			open_guard([1.70,1.32,1.04,.91][stage]-.06*stance()+(.26 if attack==SMASH else 0.0))
 		feedback("KEEP MOVING!" if rush else "SLIP!")
 		effects[0].play()
 	elif defended:
 		stamina = maxf(0,stamina-22)
 		tired = stamina<=0
 		if not rush:
-			open_guard(0.76)
+			open_guard([1.12,.80,.67,.58][stage])
 		feedback("BLOCK!")
 		effects[2].play()
 	else:
-		var damage = DAMAGE[attack]+stage*2
+		var damage = incoming_damage()
 		points[1] += mini(hp,damage)
 		hp = maxi(0,hp-damage)
 		flash = 0.32
@@ -429,7 +451,7 @@ func advance_fight(dt,accel):
 	var before = wind
 	wind -= dt
 	opening = maxf(0,opening-dt)
-	if wind<=tell_time() and wind>0 and not cue_played:
+	if wind<=warning_time() and wind>0 and kind()!=FEINT and not cue_played:
 		cue_played = true
 		effects[2].play()
 	if before>release_time() and wind<=release_time() and kind()!=FEINT:
@@ -885,7 +907,7 @@ func rival_arm(dir,d,torso,head,roll,zoom,t,coil,strike,cover,exposed,fall):
 			poly([spot,spot+trail*reach*158,spot+trail.orthogonal()*j*5+trail*38],Color(1.0,0.88,0.71,reach*0.8))
 	if lead:
 		trace = {"fist":c,"shoulder":a,"elbow":b,"head":head,"reach":reach,"load":prep,"bones":[shoulder.distance_to(elbow),elbow.distance_to(hand3)]}
-	if warning and not bare and reach<0.55 and kind()!=FEINT and wind<=0.63:
+	if warning and not bare and reach<0.55 and kind()!=FEINT and wind<=warning_time():
 		marker=[c,dir,wide,heavy]
 
 func smooth_pose(value):
@@ -1132,7 +1154,7 @@ func hud():
 				draw_rect(Rect2(18,63,146,16),INK)
 				draw_rect(Rect2(22,67,138*stamina/100,8),PINK if tired else SUN)
 		label("RD %d   %d:%02d"%[round_no,ceili(clock)/60,ceili(clock)%60],cx,51,45,SUN)
-		label(VENUES[stage],cx,82,23)
+		label(STANCES[stance()] if stage==3 else VENUES[stage],cx,82,23)
 		for j in 3:
 			var x = cx-95+j*28
 			poly([Vector2(x,92),Vector2(x+16,92),Vector2(x+5,104),Vector2(x+16,104),Vector2(x-7,125),Vector2(x,109),Vector2(x-10,109)],SUN if stars>j else Color("62547e"))
@@ -1186,7 +1208,10 @@ func hud():
 		if down==0:
 			ribbon(cx,515,"GET UP!   %d / %d"%[rises,rise_needed()],"ALTERNATE UP SWIPES  /  RETURN TO DOTS",MINT)
 		else:
-			ribbon(cx,363,"DOWN!","KNOCKDOWN  %d"%downs[1],SUN)
+			if stage==3 and not stays_down():
+				ribbon(cx,363,STANCES[stance()],"WATCH FOR FOUR" if stance()==2 else "NEW PATTERN",SUN)
+			else:
+				ribbon(cx,363,"DOWN!","KNOCKDOWN  %d"%downs[1],SUN)
 		return
 	if rest>0:
 		ribbon(cx,392,"ROUND %d OVER"%round_no,"POINTS    %d    /    %d"%points,SUN)
@@ -1199,12 +1224,14 @@ func hud():
 	elif wind>0 and wind<tell_time():
 		var short = kind() in [STRAIGHT,RUSH]
 		var action = "SLIP RIGHT" if side()<0 else "SLIP LEFT"
-		if kind()==FEINT or wind>0.63:
+		if kind()==FEINT or wind>warning_time():
 			action = "WATCH THE HANDS"
 		elif jab_signal():
-			action = "JAB NOW!"
+			action += "  /  JAB NOW!"
 		elif short and not tired:
 			action += "  /  BLOCK"
+		if stage==3 and kind() in [SWEEP,RUSH] and wind<=warning_time():
+			action += "  /  MORE" if not short else ""
 		var names = ["","STRAIGHT","WIDE HOOK","OVERHAND","WINDUP","FLURRY","SWEEP"]
 		label(names[kind()],cx,551,27)
 		label(action,cx,603,43,SUN if golden() else (MINT if short else PINK),10)

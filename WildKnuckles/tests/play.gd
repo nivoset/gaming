@@ -152,7 +152,7 @@ func run():
 	game.reset_bout()
 	ready_pair()
 	tick(190,3)
-	check(game.hp==87,"parked tilt fails")
+	check(game.hp==91,"parked tilt fails")
 	game.reset_bout()
 	ready_pair()
 	drag(0,0,-150)
@@ -182,7 +182,7 @@ func run():
 	drag(0,115,0)
 	drag(1,115,0)
 	tick(23)
-	check(game.hp==82,"hook bypasses guard")
+	check(game.hp==86,"hook bypasses guard")
 	game.stage=1
 	game.reset_bout()
 	ready_pair()
@@ -310,7 +310,7 @@ func run():
 	# Use the first real occurrence of every move in its fighter's sequence.
 	# The timing oracle deliberately does not read the game's damage table.
 	for fps in [30,60,120]:
-		for scenario in [[0,0,13],[0,2,18],[0,3,25],[3,0,0],[1,0,12],[3,2,21]]:
+		for scenario in [[0,0,9],[0,2,14],[0,3,21],[3,0,0],[1,0,12],[3,2,25]]:
 			for defense in ["none","guard","slip","early"]:
 				game.result=""
 				game.stage=scenario[0]
@@ -330,10 +330,10 @@ func run():
 						tapped=true
 					if game.jab_signal():
 						cue_seen=true
-					var accel=-3*game.side() if (defense=="slip" and game.wind<=0.39) or (defense=="early" and game.wind<=0.63) else 0
+					var accel=-3*game.side() if (defense=="slip" and game.wind<=0.39) or (defense=="early" and game.wind<=game.warning_time()) else 0
 					game.step(step_seconds,accel)
 				var expected=scenario[2]
-				if defense in ["slip","early"] or (defense=="guard" and scenario[2] in [13,12]):
+				if defense in ["slip","early"] or (defense=="guard" and scenario[2] in [9,12]):
 					expected=0
 				var case_label="%d fps move %d %s"%[fps,game.kind(),defense]
 				check(limit>0 and game.hp==100-expected,case_label+" contact")

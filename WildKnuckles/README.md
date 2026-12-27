@@ -1,10 +1,14 @@
-# Wild Knuckles 0.8
+# Wild Knuckles 0.9
 
-A landscape, first-person arcade boxing ladder for Android 7 or newer with OpenGL ES 3, two simultaneous touches and an accelerometer. This is an offline debug build. The only permission requested is vibration. No accounts, network access or saved progress.
+A landscape, first-person arcade boxing ladder for Android 7 or newer with OpenGL ES 3, two simultaneous touches and an accelerometer. This is an offline debug build. The only permission requested is vibration. No account or network connection required.
+
+## Midnight Gym
+
+The gym closes Friday. Collect three signatures and challenge your old teammate for a purse that will cover a year of rent. Tap Enter Ring to fight. Wins save locally in `user://midnight.cfg`. Reopening the game resumes at the next chapter. A loss or replay leaves your highest unlock intact. Tap Circuit before setting your grip or after a bout to revisit unlocked chapters. Beat El Toro and choose Go Home to see the ending.
 
 ## Practice
 
-Tap Practice Bag on the start screen or while paused between exchanges. Set both thumbs, swipe and return each thumb to its dot. The swinging heavy bag shows the hand, move, hit count and cumulative base power. No timer, attacks or stamina limit. Lift a thumb and tap Back to Fight to return to the paused bout. Reposition both thumbs to resume.
+Choose Enter Ring, then tap Practice Bag before setting your grip or while paused between exchanges. Set both thumbs, swipe and return each thumb to its dot. The swinging heavy bag shows the hand, move, hit count and cumulative base power. No timer, attacks or stamina limit. Lift a thumb and tap Back to Fight to return to the paused bout. Reposition both thumbs to resume.
 
 ## In the ring
 
@@ -18,7 +22,7 @@ Your health is the turquoise bar on the left edge. Your opponent’s health is t
 
 ## Reading a windup
 
-A low chamber and shoulder turn precede a straight. A flared elbow warns of a wide hook or sweep. A raised fist signals an overhand. Feints begin to load but pull back without contact. Watch for the chevron beside the attacking glove in the final 0.63 seconds. Follow its direction to slip. A gold jab cue lets you interrupt an overhand.
+A low chamber and shoulder turn precede a straight. A flared elbow warns of a wide hook or sweep. A raised fist signals an overhand. Feints begin to load but pull back without contact. Watch for the chevron beside the attacking glove when the cue sounds, from 0.69 seconds before contact against Rip down to 0.48 against Toro in his last stand. Follow its direction to slip. A gold jab cue lets you interrupt an overhand.
 
 Each opponent has a home ring. Rip Stripe fights among falling leaves at Cloud Temple, Reef Reaper under the aquarium glass of The Deep, Kid Kong in the rain on Storm Roof and El Toro among the embers of Cinder Coliseum.
 
@@ -33,11 +37,11 @@ Land a punch in the first 0.52 seconds of an opening to earn a bolt. Bank up to 
 | Rip Stripe | Single straights, wide hooks and a slow smash |
 | Reef Reaper | Two-hit sequences, then a change of side |
 | Kid Kong | Delayed heavy attacks and fake windups |
-| El Toro | Feints and three-hit combinations with shorter tells |
+| El Toro | Three stances, with a new pattern after each knockdown and up to four blows per sequence |
 
 There are three 60-second rounds with short automatic breaks. Damage scores one point per health lost. A knockdown adds 40 points. The three dots beside each name count knockdowns in that round. Three in a round end the bout by TKO. After the final bell the higher score wins. A draw allows a rematch.
 
-If knocked down, keep contact and swipe up with alternating thumbs, returning to the dots between strokes. Reach the displayed target before ten. The first two rivals can get up once, the last two twice. Tap the result action to advance, retry, or start the ladder again.
+If knocked down, keep contact and swipe up with alternating thumbs, returning to the dots between strokes. Reach the displayed target before ten. The first two rivals can get up once, the last two twice. Tap the result action to advance, retry, or see the ending.
 
 ## Build
 
@@ -48,12 +52,13 @@ Open project.godot in Godot 4.7.2. Godot renders the player arms and all gloves 
 
 Configure the Godot Android SDK, Java and debug keystore paths in Editor Settings and install the matching official templates. This build used OpenJDK 21, Android build tools 35.0.0 and Godot 4.7.2 stable. Use your own Android debug key. A different signing key requires removing the prior debug install before installing its replacement.
 
-    godot --headless --export-debug Android ../WildKnuckles-v8-dev.apk
-    adb install -r ../WildKnuckles-v8-dev.apk
+    godot --headless --export-debug Android ../WildKnuckles-v9-dev.apk
+    adb install -r ../WildKnuckles-v9-dev.apk
 
 ## Replay tests
 
     godot --headless --script tests/play.gd
+    godot --headless --script tests/campaign_test.gd
     godot --headless --script tests/contact.gd
     godot --script tests/training.gd --fixed-fps 30 --write-movie ../training.avi
     godot --resolution 1400x630 --script tests/play.gd

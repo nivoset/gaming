@@ -11,7 +11,7 @@ const SKIN=Color(.83,.43,.28,1)
 var camera=Camera3D.new()
 var hands=[]
 var arms=[]
-var biceps=[]
+var elbows=[Vector3.ZERO,Vector3.ZERO]
 var verts=PackedVector3Array()
 var colors=PackedColorArray()
 var indices=PackedInt32Array()
@@ -28,13 +28,13 @@ func setup():
 	add_child(camera)
 	var model=make_glove()
 	var limb=make_arm()
-	var upper=make_upper()
 	for i in 4:
 		var node=mesh_node(model)
 		hands.append(node)
 		if i<2:
 			arms.append(mesh_node(limb))
-			biceps.append(mesh_node(upper))
+			arms[i].material_override.set_shader_parameter("arm_skin",true)
+			arms[i].custom_aabb=AABB(Vector3(-6,-5,-6),Vector3(12,10,12))
 			node.material_override.set_shader_parameter("dye",Color("d72027"))
 
 func mesh_node(shape):
@@ -111,12 +111,58 @@ func make_glove():
 			lathe([[y-.06,.012,.012,-.11,s*.41],[y+.008,.126,.016,0,s*.414],[y+.085,.012,.01,.10,s*.409]],GOLD,12)
 	return finish()
 
-func make_upper():
-	lathe([[-1.16,.02,.02],[-1,.59,.58],[-.77,.68,.63],[-.48,.693,.665],[-.25,.575,.54],[-.11,.504,.48],[0,.47,.45],[.07,.417,.404],[.13,.28,.25],[.16,0,0]],SKIN)
-	return finish()
+# One indexed skin from the wrist to the upper arm. The shader bends the
+# shared rings at t=1. The wraps ride the straight part next to the cuff.
+func ridge(v,center,width):
+	var d=(v-center)/width
+	return exp(-d*d)
 
 func make_arm():
-	lathe([[-1.105,.01,.01],[-1.072,.323,.325],[-1.025,.44,.435],[-.966,.475,.465],[-.86,.557,.51,.023,0],[-.74,.605,.559,.039,.015],[-.61,.588,.553,.04,.024],[-.46,.52,.49,.024,.015],[-.29,.431,.413],[-.155,.389,.352],[0,.35,.32]],SKIN)
+	const N=56
+	var profile=Curve.new()
+	for pair in [[0,.335],[.14,.354],[.29,.364],[.5,.437],[.68,.46],[.81,.438],[.94,.398],[1,.413],[1.10,.42],[1.26,.505],[1.47,.565],[1.66,.558],[1.87,.513],[2,.535]]:
+		profile.add_point(Vector2(pair[0]*.5,pair[1]))
+	for i in range(1,profile.point_count-1):
+		var slope=profile.get_point_position(i+1)-profile.get_point_position(i-1)
+		profile.set_point_left_tangent(i,slope.y/slope.x)
+		profile.set_point_right_tangent(i,slope.y/slope.x)
+	for j in 97:
+		var t=j/48.0
+		var radius=profile.sample(t*.5)
+		for k in N:
+			var theta=TAU*k/N
+			var a=theta+.51*(1-smoothstep(.08,.98,t))
+			var x=cos(a)
+			var z=sin(a)
+			# Pronator, radial flexor and brachioradialis wrap across the radius.
+			var muscle=ridge(t,.65,.26)
+			var tendon=ridge(t,.34,.225)
+			var r=radius
+			r+=.097*muscle*ridge(x,-.63,.36)*maxf(z,0)
+			r+=.055*ridge(t,.57,.22)*ridge(x,.58,.45)
+			r-=.042*muscle*ridge(x,-.21,.12)*maxf(z,0)
+			r-=.019*ridge(t,.51,.21)*ridge(x,.51,.11)*maxf(z,0)
+			r+=tendon*(.018*ridge(x,.1,.084)+.015*ridge(x,-.38,.086))*maxf(z,0)
+			# Flatten the hinge, add the two epicondyles and the point of the ulna.
+			var hinge=ridge(t,1,.092)
+			r+=hinge*(.042*pow(abs(x),8)+.042*pow(maxf(-z,0),10)-.035*maxf(z,0))
+			r-=.022*ridge(t,.985+.075*x,.026)*maxf(z,0)
+			r+=.085*ridge(t,1.46,.28)*maxf(z,0)
+			r+=.046*ridge(t,1.38,.24)*ridge(x,.43,.33)*maxf(z,0)
+			r-=.044*ridge(t,1.37,.25)*ridge(x,.06+.96*(t-1.3),.162)*maxf(z,0)
+			r+=.046*ridge(t,1.36,.26)*maxf(-z,0)
+			r-=.029*ridge(t,1.39,.32)*ridge(x,-.74,.125)*maxf(z,0)
+			var vein=ridge(x,.28+.15*sin(8*t)+.06*sin(17*t),.045)*ridge(t,.51,.286)*maxf(z,0)
+			r+=vein*.012
+			var color=SKIN.lerp(Color(.60,.233,.15),.21*hinge+.28*ridge(t,.138,.029))
+			color=color.lerp(Color(.36,.34,.29),vein*.28)
+			var v=Vector3(cos(theta)*r-.033*muscle,-t,sin(theta)*r*(.91-.082*hinge))
+			verts.append(v)
+			colors.append(color)
+			if j:
+				var u=(j-1)*N+k
+				var w=(j-1)*N+(k+1)%N
+				indices.append_array(PackedInt32Array([u,u+N,w,w,u+N,w+N]))
 	for i in 5:
 		var y=-.121+i*.025
 		var r=.406-i*.009
@@ -149,10 +195,10 @@ func pose(index,center,elbow,unit,pitch,twist,depth,tint=Color.WHITE):
 		var joint=wrist-frame.y*span
 		var lateral_reach=absf(up.x)
 		var shoulder=Vector3(joint.x-mirror*(95+145*lateral_reach),minf(-508,joint.y-190),joint.z+220)
-		var upper_width=unit*near_scale*.96
-		var axis=joint-shoulder
-		var lateral=axis.cross(Vector3.BACK).normalized()
-		biceps[index].transform=Transform3D(Basis(lateral*upper_width,axis,lateral.cross(axis).normalized()*upper_width),joint)
+		elbows[index]=joint
+		var local=frame.inverse()*(shoulder-joint)/unit
+		local.x*=mirror
+		arms[index].material_override.set_shader_parameter("upper_axis",local)
 	else:
 		hands[index].material_override.set_shader_parameter("dye",tint)
 	axes[index]=[up,Vector2(frame.y.x,-frame.y.y).normalized(),wrist]

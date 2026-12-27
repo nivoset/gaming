@@ -43,7 +43,7 @@ func run():
 					var unit=node.basis.y.length()
 					var ratio=Vector2(span.x,span.y).length()/unit
 					longest=maxf(longest,ratio)
-					if absf(span.length()/unit-1.86)>.001 or (seam-span).distance_to(g.rig.biceps[i].position)>.01:
+					if absf(span.length()/unit-1.86)>.001 or (seam-span).distance_to(g.rig.elbows[i])>.01:
 						failed+=1
 					if row<4 and i==g.hand and frame==10 and ratio>1.30:
 						failed+=1

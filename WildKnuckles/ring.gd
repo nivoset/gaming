@@ -41,6 +41,17 @@ var slip = 0.0
 var neutral = 0.0
 var combo = 0
 
+var practice=false
+var fight=null
+var gym=null
+var bag_hits=0
+var bag_force=0
+var bag_x=0.0
+var bag_speed=0.0
+var pending=[]
+var neutral_count=0
+var sealed=false
+var last_damage=0
 var began = false
 var effects = []
 
@@ -111,7 +122,7 @@ func jab_signal():
 	return golden() and wind>0.27 and timer==0 and not tired and not guard and stun==0
 
 func golden():
-	return kind()==SMASH and wind>0.12 and wind<0.56
+	return neutral_count<2 and kind()==SMASH and wind>0.12 and wind<0.56
 
 func game_reset():
 	fallen_hand = -1
@@ -143,6 +154,8 @@ func game_reset():
 	start_move(0.96)
 
 func start_move(wait):
+	neutral_count=0
+	sealed=false
 	wind = tell_time()+wait
 	rush = false
 	quick_return = false
@@ -163,6 +176,7 @@ func end_bout(won,why):
 	effects[3].play()
 
 func clear_exchange():
+	pending=[]
 	hit_pause = 0
 	timer = 0
 	charged = false
@@ -251,6 +265,8 @@ func new_round():
 	feedback("ROUND "+str(round_no))
 
 func open_guard(seconds):
+	sealed=false
+	blocked=0
 	opening = seconds
 	window = seconds
 	combo = 0
@@ -259,12 +275,13 @@ func open_guard(seconds):
 func resolve_punch():
 	hit = true
 	var interrupt = golden() and punch==0
-	var body = target_body and wind>tell_time() and blocked<=0
-	if opening<=0 and not interrupt and not body:
+	var body = target_body and not practice
+	var neutral_hit = not practice and opening<=0 and not interrupt
+	if neutral_hit and sealed:
 		blocked = 0.38
 		stamina = maxf(0,stamina-17)
 		combo = 0
-		feedback("GUARDED")
+		feedback("BLOCKED  /  SLIP OR GUARD")
 		effects[2].play()
 		if stamina<=0:
 			tired = true
@@ -277,9 +294,14 @@ func resolve_punch():
 	if counter:
 		stars = mini(3,stars+1)
 	var power = POWER[punch] + (4 if counter else 0)
-	if body:
-		power = 5
-		blocked = 0.74
+	if practice:
+		bag_hits+=1
+		bag_force+=power
+		bag_speed+= (1 if hand==0 else -1)*(200+power*11)
+	elif neutral_hit:
+		neutral_count+=1
+		power = 5 if body else [5,8,10,7][punch]
+		blocked = .63
 		combo = 0
 	else:
 		combo = combo+1 if previous_hand!=hand else 1
@@ -292,9 +314,11 @@ func resolve_punch():
 	impact_at = target_at if target_at!=Vector2.ZERO else Vector2(width/2,270)
 	hit_pause = 0.053 if charged else 0.022
 	shake = 0.22 if charged else 0.10
+	last_damage=power
 	feedback("BOLT UPPERCUT!" if charged else ("BODY!" if body else ("COUNTER!" if counter else MOVES[punch]+"!")))
-	points[0] += mini(rival,power)
-	rival = maxi(0,rival-power)
+	if not practice:
+		points[0] += mini(rival,power)
+		rival = maxi(0,rival-power)
 	effects[1].play()
 	if OS.has_feature("android"):
 		Input.vibrate_handheld(48 if charged else 22)
@@ -330,6 +354,7 @@ func resolve_attack():
 		flash = 0.32
 		stun = 0.26
 		timer = 0
+		pending=[]
 		shake = 0.21
 		hit_side = -side()
 		combo = 0
@@ -356,7 +381,11 @@ func advance_fight(dt,accel):
 		slip = lerpf(slip,tilt(accel),1-exp(-17*dt))
 		delay = maxf(0,delay-dt)
 		return
-	clock = maxf(0,clock-dt)
+	if practice:
+		bag_speed+=(-48*bag_x-5.8*bag_speed)*dt
+		bag_x+=bag_speed*dt
+	else:
+		clock = maxf(0,clock-dt)
 	if clock<=0:
 		bell()
 		return
@@ -390,6 +419,13 @@ func advance_fight(dt,accel):
 			resolve_punch()
 			if down>=0:
 				return
+	if timer<=0 and pending:
+		var queued=pending
+		pending=[]
+		if not guard and not tired and stun<=0:
+			begin_punch(queued[0],queued[1])
+	if practice:
+		return
 	var before = wind
 	wind -= dt
 	opening = maxf(0,opening-dt)
@@ -445,6 +481,7 @@ func layout():
 	scale = Vector2.ONE*viewport_size.y/720
 
 func pause_bout(clear_ids=false):
+	pending=[]
 	if clear_ids:
 		ids = [-1,-1]
 	hold = 0
@@ -460,6 +497,33 @@ func _notification(what):
 	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_PAUSED]:
 		pause_bout(true)
 
+func mode_button():
+	return Rect2(width*.5-136,348,272,69)
+
+func change_mode():
+	pause_bout(true)
+	if practice:
+		set_process_input(false)
+		fight.gym=null
+		fight.show()
+		fight.set_process(true)
+		fight.set_process_input(true)
+		fight.rig.render_target_update_mode=SubViewport.UPDATE_ALWAYS
+		fight.queue_redraw()
+		queue_free()
+	else:
+		gym=load("res://Ring.tscn").instantiate()
+		gym.practice=true
+		gym.fight=self
+		gym.stage=stage
+		hide()
+		set_process(false)
+		set_process_input(false)
+		rig.render_target_update_mode=SubViewport.UPDATE_DISABLED
+		add_sibling(gym)
+		gym.layout()
+		gym.reset_bout()
+
 func _input(event):
 	if event is InputEventScreenTouch or event is InputEventScreenDrag:
 		layout()
@@ -474,6 +538,10 @@ func _input(event):
 			if result!="":
 				if abs(point.x-width/2)<160 and abs(point.y-535)<50:
 					reset_bout()
+				return
+			if not active and side<0 and mode_button().has_point(point) and (practice or down<0 and rest<=0):
+				get_viewport().set_input_as_handled()
+				change_mode()
 				return
 			if side>=0 or point.y<110:
 				return
@@ -530,19 +598,27 @@ func track(i):
 				last_rise = i
 				effects[0].play()
 		return
-	if v.length()<36 and not guard:
+	if v.length()<50 and not guard:
+		# A quick hook can return before the horizontal hold timer.
+		# Wait for the return so an inward two-thumb guard has priority.
+		if not spent[i] and offset(1-i).x<55:
+			for q in path[i]:
+				if q.x>=96 and abs(q.y)<50:
+					throw_punch(i,3)
+					break
 		spent[i] = false
 		path[i] = []
 		return
 	if guard:
 		if offset(0).x<55 or offset(1).x<55:
 			guard = false
-			spent = [offset(0).length()>=36,offset(1).length()>=36]
+			spent = [offset(0).length()>=50,offset(1).length()>=50]
 			return
 		else:
 			return
 	if offset(0).x>85 and offset(1).x>85 and abs(offset(0).y)<85 and abs(offset(1).y)<85:
 		guard = true
+		pending=[]
 		timer = 0
 		path = [[],[]]
 		return
@@ -550,20 +626,20 @@ func track(i):
 		if path[i].size()>=128:
 			path[i].pop_front()
 		path[i].append(v)
-		if v.y<=-120:
+		if v.y<=-76:
 			throw_punch(i,classify(path[i]))
 
 func classify(points):
 	var v = points.back()
-	if v.y<=-85:
+	if v.y<=-76:
 		for q in points:
 			if (q.y>45 and abs(v.x-q.x)>35) or (abs(q.x)>53 and q.y>-30 and abs(v.x-q.x)<48):
 				return 2
-		if v.x>=52 and v.x>=-v.y*0.35:
+		if v.x>=43 and v.x>=-v.y*0.35:
 			return 1
-		if abs(v.x)<52:
+		if abs(v.x)<maxf(52,-v.y*.35):
 			return 0
-	elif v.x>115 and abs(v.y)<45:
+	elif v.x>=96 and abs(v.y)<50:
 		return 3
 	return -1
 
@@ -571,14 +647,28 @@ func throw_punch(i,move):
 	if move<0 or guard:
 		return
 	spent[i] = true
-	if timer>0 or stun>0 or tired or down>=0 or rest>0 or delay>0:
+	if stun>0 or tired or down>=0 or rest>0 or delay>0:
 		return
+	if timer>0:
+		if timer<=.23 and not pending:
+			pending=[i,move]
+		return
+	begin_punch(i,move)
+
+func begin_punch(i,move):
 	target_at = Vector2.ZERO
-	target_body = move==3 and wind>tell_time()
+	# Commit the target at recognition. A windup starting before contact
+	# must not turn an accepted body shot into an invisible block.
+	target_body = not practice and move==3 and wind>tell_time() and opening<=0
+	sealed = not practice and opening<=0 and (neutral_count>=2 or (not target_body and blocked>0 and previous_hand==i) or wind<=release_time())
+	if not practice and opening<=0 and not target_body and not sealed:
+		var travel=LENGTH[move]*.45
+		sealed=wind<=travel and not (move==0 and golden())
 	charged = move==2 and stars>0
 	if charged:
 		stars -= 1
-	stamina = maxf(0,stamina-[5,8,12,7][move])
+	if not practice:
+		stamina = maxf(0,stamina-[5,8,12,7][move])
 	if stamina<=0:
 		tired = true
 	punch = move
@@ -737,7 +827,7 @@ func rival_arm(dir,d,torso,head,roll,zoom,t,coil,strike,cover,exposed,fall):
 	idle += Vector3(-dir*29,-31,18)*cover
 	idle += Vector3(dir*45,97,-35)*exposed
 	idle += Vector3(dir*24,126,-18)*fall if down==1 else Vector3.ZERO
-	if blocked>0 and opening==0:
+	if blocked>0 and opening==0 and recoil<=0:
 		idle = idle.lerp(Vector3(dir*68,-221,86),smooth_pose(blocked/0.12))
 	if not lead:
 		idle = idle.lerp(Vector3(dir*121,-228,45),clampf(coil+strike,0.0,1.0))
@@ -834,7 +924,7 @@ func fighters():
 	var strike = phase.y
 	var load_up = smooth_pose(1-wind/tell_time())
 	var exposed = smooth_pose(opening/0.27)*smooth_pose((window-opening)/0.18)
-	var cover = (1-smooth_pose(load_up*2.3)) if wind>0 and active and down<0 and rest<=0 else 0.0
+	var cover = 1.0 if blocked>0 and opening<=0 and down<0 else 0.0
 	if down>=0 or rest>0:
 		strike = 0
 		coil = 0
@@ -863,11 +953,16 @@ func fighters():
 	head = follow("head",head,34)
 	var size = [1.0,0.96,1.085,1.055][stage]*zoom
 	var chest_width = 624*size
-	sprite("torso"+str(stage),torso+Vector2(0,16),chest_width,roll*0.54)
-	var hw = [212,211,219,267][stage]*zoom
-	sprite("head"+str(stage),head,hw,roll*0.65+sin(t-0.6)*0.034+hit_side*hurt*0.30)
-	for dir in [-d,d]:
-		rival_arm(dir,d,torso,head,roll,zoom,t,coil,strike,cover,exposed,fall)
+	if practice:
+		rig.hands[2].hide()
+		rig.hands[3].hide()
+		head=bag_target(cx)
+	else:
+		sprite("torso"+str(stage),torso+Vector2(0,16),chest_width,roll*0.54)
+		var hw = [212,211,219,267][stage]*zoom
+		sprite("head"+str(stage),head,hw,roll*0.65+sin(t-0.6)*0.034+hit_side*hurt*0.30)
+		for dir in [-d,d]:
+			rival_arm(dir,d,torso,head,roll,zoom,t,coil,strike,cover,exposed,fall)
 	if flash>0:
 		for sign_x in [-1,1]:
 			var x = cx-sign_x*(cx+24)
@@ -897,9 +992,11 @@ func fighters():
 		glove += Vector2(dir*23,26)*pull
 		if reach>0:
 			var target = head+Vector2(dir*[48,-36,0,22][punch],42)
-			if target_body:
+			if practice:
+				target=head+Vector2(dir*18,0)
+			elif target_body:
 				target = torso-Vector2(0,64)
-			elif opening<=0 and not golden() and recoil<=0 and down<0:
+			elif sealed and not golden() and down<0:
 				target = joints[dir][0] if joints.has(dir) else target
 			if not hit or target_at==Vector2.ZERO:
 				target_at = target
@@ -950,6 +1047,50 @@ func ribbon(cx,y,title,subtitle,tint):
 	label(title,cx,y,45,tint)
 	label(subtitle,cx,y+34,25)
 
+func bag_target(cx):
+	var pos_x=cx+bag_x-lean*146
+	var angle=-(pos_x-cx)*.00074
+	var y=332-recoil*41
+	draw_set_transform(Vector2(pos_x,y),angle,Vector2.ONE)
+	for d in [-1,1]:
+		var end=Vector2(d*87,-162)
+		var top=Vector2(d*23,-360)
+		draw_line(top,end,INK,14,true)
+		for j in 13:
+			var link=top.lerp(end,j/12.0)
+			draw_circle(link,8,Color("7c899d"),false,4,true)
+			draw_arc(link,8,PI,PI*1.65,7,MILK,2,true)
+		draw_line(end,end+Vector2(0,39),INK,29)
+	draw_ellipse_bag(Vector2(0,154),Color("170f21"))
+	draw_ellipse_bag(Vector2(0,-137),Color("442544"))
+	for i in 64:
+		var x=i/32.0-1
+		var light=sqrt(maxf(0,1-x*x))
+		var shine=pow(maxf(0,1-absf(x+.54)),9)
+		var col=Color("430f2d").lerp(Color("e52b3d"),light*.84-x*.21).lerp(Color("ff9772"),shine*.47)
+		var start=Vector2(x*120,-137+light*14)
+		draw_rect(Rect2(start,Vector2(4,292+5*light)),col)
+		for h in [-136,113]:
+			var seam=Vector2(x*120,h+light*17)
+			draw_rect(Rect2(seam,Vector2(4,40)),Color("120e24").lerp(Color("51405b"),shine*.65+light*.22))
+			for k in [3,33]:
+				draw_rect(Rect2(seam+Vector2(0,k),Vector2(4,4)),SUN.darkened(.42*(1-light)))
+	for d in [-1,1]:
+		draw_dashed_line(Vector2(d*93,-79),Vector2(d*93,113),Color("ffbc8580"),2,6)
+	draw_circle(Vector2.ZERO,78,INK)
+	draw_circle(Vector2.ZERO,72,SUN,false,5,true)
+	draw_circle(Vector2.ZERO,57,Color("542033"))
+	draw_circle(Vector2.ZERO,51,PINK,false,3,true)
+	label("WK",0,21,66,MILK,4)
+	draw_set_transform(Vector2.ZERO)
+	return Vector2(pos_x,y)
+
+func draw_ellipse_bag(at,col):
+	var pts=PackedVector2Array()
+	for i in 48:
+		pts.append(at+Vector2.from_angle(TAU*i/48)*Vector2(120,20))
+	draw_colored_polygon(pts,col)
+
 func health_bar(x, fraction, color):
 	var top=100.0
 	var height=550.0
@@ -969,28 +1110,33 @@ func hud():
 	if bare:
 		return
 	var cx = width/2
-	for i in 2:
-		var d = i*2-1
-		var edge = 32 if i==0 else width-32
-		var v = hp/100.0 if i==0 else rival/float(100+12*stage)
-		var color = MINT if i==0 else PINK
-		health_bar(edge,v,color)
-		var title = "YOU" if i==0 else NAMES[stage]
-		var half = FONT.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,36).x/2
-		label(title,edge-d*(half-9),51,36,color)
+	if practice:
+		label("HEAVY BAG",cx,51,43,SUN)
+		label("1  HIT" if bag_hits==1 else "%d  HITS"%bag_hits,143,55,39,MINT)
+		label("%d  POWER"%bag_force,width-150,55,39,MILK)
+	else:
+		for i in 2:
+			var d = i*2-1
+			var edge = 32 if i==0 else width-32
+			var v = hp/100.0 if i==0 else rival/float(100+12*stage)
+			var color = MINT if i==0 else PINK
+			health_bar(edge,v,color)
+			var title = "YOU" if i==0 else NAMES[stage]
+			var half = FONT.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,36).x/2
+			label(title,edge-d*(half-9),51,36,color)
+			for j in 3:
+				var at = Vector2(edge-d*(half*2+16+j*23),39)
+				draw_circle(at,10,INK)
+				draw_circle(at,7,PINK if round_downs[i]>j else Color("635578"))
+			if i==0:
+				draw_rect(Rect2(18,63,146,16),INK)
+				draw_rect(Rect2(22,67,138*stamina/100,8),PINK if tired else SUN)
+		label("RD %d   %d:%02d"%[round_no,ceili(clock)/60,ceili(clock)%60],cx,51,45,SUN)
+		label(VENUES[stage],cx,82,23)
 		for j in 3:
-			var at = Vector2(edge-d*(half*2+16+j*23),39)
-			draw_circle(at,10,INK)
-			draw_circle(at,7,PINK if round_downs[i]>j else Color("635578"))
-		if i==0:
-			draw_rect(Rect2(18,63,146,16),INK)
-			draw_rect(Rect2(22,67,138*stamina/100,8),PINK if tired else SUN)
-	label("RD %d   %d:%02d"%[round_no,ceili(clock)/60,ceili(clock)%60],cx,51,45,SUN)
-	label(VENUES[stage],cx,82,23)
-	for j in 3:
-		var x = cx-95+j*28
-		poly([Vector2(x,92),Vector2(x+16,92),Vector2(x+5,104),Vector2(x+16,104),Vector2(x-7,125),Vector2(x,109),Vector2(x-10,109)],SUN if stars>j else Color("62547e"))
-	label("BOLT",cx+49,115,23,SUN if stars else MILK)
+			var x = cx-95+j*28
+			poly([Vector2(x,92),Vector2(x+16,92),Vector2(x+5,104),Vector2(x+16,104),Vector2(x-7,125),Vector2(x,109),Vector2(x-10,109)],SUN if stars>j else Color("62547e"))
+		label("BOLT",cx+49,115,23,SUN if stars else MILK)
 	if result!="":
 		draw_rect(Rect2(0,0,width,720),Color("140931b8"))
 		label(result+"!",cx,320,101,SUN,16)
@@ -1014,13 +1160,26 @@ func hud():
 				draw_circle(home[i],21,Color("ffffff80"),false,3)
 				draw_line(home[i],pos[i],Color("ffffff66"),4)
 	if not active:
+		if practice or (down<0 and rest<=0):
+			var btn=mode_button()
+			draw_rect(btn.grow(5),INK)
+			draw_rect(btn,MINT)
+			label("BACK TO FIGHT" if practice else "PRACTICE BAG",cx,395,36,INK,0)
 		poly([Vector2(cx-272,441),Vector2(cx+285,431),Vector2(cx+264,694),Vector2(cx-264,685)],Color("160d32f2"))
-		label("READY..." if not ids.has(-1) else ("PAUSED" if began else "WILD KNUCKLES"),cx,493,53,SUN)
-		label(HINTS[stage],cx,530,27,MINT)
+		label("READY..." if not ids.has(-1) else ("BAG TRAINING" if practice else ("PAUSED" if began else "WILD KNUCKLES")),cx,493,53,SUN)
+		label("NO TIMER  /  UNLIMITED STAMINA" if practice else HINTS[stage],cx,530,27,MINT)
 		label("HOLD BOTH SIDES  /  TILT TO SLIP",cx,566,28)
 		label("UP   JAB      DIAGONAL IN   CROSS",cx,601,26)
 		label("J   UPPERCUT      INWARD   HOOK",cx,634,26)
 		label("BOTH IN   BLOCK     /     RETURN TO DOTS",cx,668,25)
+		return
+	if practice:
+		var readout = "GUARD" if guard else ("RETURN TO DOTS" if spent.has(true) else "SWIPE UP TO JAB")
+		if pop>0 and not guard:
+			readout=("LEFT " if hand==0 else "RIGHT ")+MOVES[punch]+"   +%d"%last_damage
+		label(readout,cx,583,41,SUN if pop>0 else MINT)
+		label("JAB   UP     /     CROSS   DIAGONAL     /     UPPERCUT   J     /     HOOK   IN",cx,640,23)
+		label("LIFT A THUMB TO PAUSE OR EXIT",cx,683,22,MINT)
 		return
 	if down>=0:
 		label(str(mini(10,1+int(count_time))),cx,282 if down==1 else 364,136,SUN,14)
@@ -1033,6 +1192,8 @@ func hud():
 		ribbon(cx,392,"ROUND %d OVER"%round_no,"POINTS    %d    /    %d"%points,SUN)
 		label("NEXT ROUND IN %d"%ceili(rest),cx,520,38)
 		return
+	if pop>0 and (recoil>0 or caption.begins_with("BLOCKED")):
+		label(caption+("  -%d"%last_damage if recoil>0 else ""),cx,476,36,SUN)
 	if delay>0:
 		label("READY",cx,554,54,SUN)
 	elif wind>0 and wind<tell_time():
@@ -1048,19 +1209,22 @@ func hud():
 		label(names[kind()],cx,551,27)
 		label(action,cx,603,43,SUN if golden() else (MINT if short else PINK),10)
 	elif opening>0:
-		label(caption if pop>0 and recoil>0 else "OPEN!",cx,500,52,SUN,11)
+		if recoil<=0:
+			label("OPEN!",cx,500,44,SUN,9)
 		draw_rect(Rect2(cx-115,516,230,13),INK)
 		draw_rect(Rect2(cx-112,519,224*opening/window,7),MINT)
 		label("x%d   ALTERNATE!"%combo if combo>1 else "COUNTER NOW",cx,566,32)
-	elif pop>0:
-		label(caption,cx,520,49,SUN)
+	elif pop>0 and recoil<=0 and not caption.begins_with("BLOCKED"):
+		label(caption,cx,520,42,SUN)
 	elif guard:
 		label("GUARD",cx,548,37,MINT)
 	elif wind>tell_time()+0.33 and blocked<=0:
-		label("HOOK THE BODY",cx,546,34,MILK)
+		label("GUARD OR SLIP" if neutral_count>=2 else "ALTERNATE HANDS",cx,546,34,MILK)
 	var hint = "EARLY COUNTER EARNS A BOLT"
 	if tired:
 		hint = "WINDED  /  RELEASE GUARD AND SLIP"
+	elif spent.has(true) and not guard and timer<=0:
+		hint = "RETURN TO DOTS TO PUNCH AGAIN"
 	elif stars>0:
 		hint = "BOLT READY  /  J UPPERCUT WHEN OPEN"
 	elif abs(slip)>0.48 and slip_time>0.74:

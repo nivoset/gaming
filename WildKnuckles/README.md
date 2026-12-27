@@ -1,13 +1,17 @@
-# Wild Knuckles 0.7
+# Wild Knuckles 0.8
 
 A landscape, first-person arcade boxing ladder for Android 7 or newer with OpenGL ES 3, two simultaneous touches and an accelerometer. This is an offline debug build. The only permission requested is vibration. No accounts, network access or saved progress.
+
+## Practice
+
+Tap Practice Bag on the start screen or while paused between exchanges. Set both thumbs, swipe and return each thumb to its dot. The swinging heavy bag shows the hand, move, hit count and cumulative base power. No timer, attacks or stamina limit. Lift a thumb and tap Back to Fight to return to the paused bout. Reposition both thumbs to resume.
 
 ## In the ring
 
 Your health is the turquoise bar on the left edge. Your opponent’s health is the red bar on the right. Both empty from the top. The short yellow bar under YOU shows stamina.
 
 1. Hold the phone in a comfortable neutral landscape position. Put one thumb near the lower part of each bracket. Hold still for 0.35 seconds to set the two home dots and calibrate neutral tilt.
-2. Keep both thumbs down. Slide either thumb straight up for a jab or diagonally up toward the center for a cross. For an uppercut, trace the bottom of a J inward, then rise sharply. Mirror the motion on the right. Slide one thumb inward horizontally and hold briefly for a hook.
+2. Keep both thumbs down. Slide either thumb straight up for a jab or diagonally up toward the center for a cross. For an uppercut, trace the bottom of a J inward, then rise sharply. Mirror the motion on the right. Slide one thumb inward horizontally and hold briefly or return it for a hook. A second swipe during the last 0.23 seconds of a punch queues one follow-up.
 3. Return to your dot to rearm that hand. Slide both thumbs inward together to guard. Stay on your own half. Return both thumbs to release.
 4. Read the incoming glove. Tilt away from it shortly before impact, then return to center. A continuous lean lasts 0.74 seconds. Teal attacks can also be blocked. Red hooks and smashes break through a block. When a smash flashes gold, a well-timed jab can interrupt it.
 5. Lift either thumb to pause. Replace it and hold still to resume. After switching apps, put both thumbs back down. A fresh grip recalibrates neutral tilt.
@@ -20,7 +24,7 @@ Each opponent has a home ring. Rip Stripe fights among falling leaves at Cloud T
 
 ## How to win
 
-During high guard, use an inward hook for a small body hit. Head punches into guard cost stamina. A slip opens a longer counter window than a block. Let the last punch of a flurry pass before attacking. Watch the turquoise bar below OPEN for the time remaining.
+Attack from the bell. A jab scores 5, a cross 8 and an uppercut 10. A hook under the high guard scores 5. Alternate hands for the second shot. After two ordinary hits the opponent covers up until the next exchange. Repeating a head shot on the same side too soon also costs stamina. Guard or slip the incoming punch for a stronger counter. A slip opens a longer counter window than a block. Let the last punch of a flurry pass before attacking. Watch the turquoise bar below OPEN for the time remaining.
 
 Land a punch in the first 0.52 seconds of an opening to earn a bolt. Bank up to three. A J uppercut automatically spends one for 22 extra damage, even if you mistime the swing and lose the charge. Taking a hit costs a bolt. Alternate hands during an opening for increasing combo damage. If the yellow stamina bar runs out, lower your guard and breathe or slip a punch to recover.
 
@@ -44,12 +48,14 @@ Open project.godot in Godot 4.7.2. Godot renders the player arms and all gloves 
 
 Configure the Godot Android SDK, Java and debug keystore paths in Editor Settings and install the matching official templates. This build used OpenJDK 21, Android build tools 35.0.0 and Godot 4.7.2 stable. Use your own Android debug key. A different signing key requires removing the prior debug install before installing its replacement.
 
-    godot --headless --export-debug Android ../WildKnuckles-v7-dev.apk
-    adb install -r ../WildKnuckles-v7-dev.apk
+    godot --headless --export-debug Android ../WildKnuckles-v8-dev.apk
+    adb install -r ../WildKnuckles-v8-dev.apk
 
 ## Replay tests
 
     godot --headless --script tests/play.gd
+    godot --headless --script tests/contact.gd
+    godot --script tests/training.gd --fixed-fps 30 --write-movie ../training.avi
     godot --resolution 1400x630 --script tests/play.gd
     godot --resolution 1024x768 --script tests/play.gd
     godot --script tests/look.gd

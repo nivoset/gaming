@@ -157,12 +157,12 @@ func run():
 	ready_pair()
 	drag(0,0,-150)
 	tick(20)
-	check(game.rival==100 and game.stamina<85,"covered head stops spam")
+	check(game.rival==95 and game.stamina==95,"first jab lands at normal stamina cost")
 	drag(0,0,0)
 	tick(10)
 	drag(0,130,0)
 	tick(40)
-	check(game.rival==95,"body opens after guarded jab recovery")
+	check(game.rival==90,"body hook lands after jab")
 	game.reset_bout()
 	ready_pair()
 	stroke(0,3)
@@ -198,9 +198,9 @@ func run():
 	game.stage=0
 	game.reset_bout()
 	ready_pair()
-	game.stamina=10
+	game.stamina=5
 	stroke(0,0)
-	tick(29)
+	tick(35)
 	drag(0,0,0)
 	stroke(0,1)
 	check(game.tired and game.timer==0,"out of stamina")

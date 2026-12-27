@@ -47,6 +47,14 @@ focus_view={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":70)]
 }
+cycle_item={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":82)]
+}
+place_item={
+"deadzone": 0.2,
+"events": [Object(InputEventKey,"physical_keycode":71)]
+}
 throw_coin={
 "deadzone": 0.2,
 "events": [Object(InputEventKey,"physical_keycode":81)]

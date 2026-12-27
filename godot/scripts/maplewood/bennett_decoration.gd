@@ -119,8 +119,6 @@ static func _household_rooms(map) -> void:
 	Furniture.lounge(map, "Bennett family settee", Vector3(2.3, 0.41, -11.25), Vector3(2.38, 0.80, 0.87),
 		3, cloth, oak, PI)
 	Casework.table(map, "Bennett low tea table", Vector3(2.3, 0.01, -9.90), Vector3(1.38, 0.43, 0.62), oak, oak)
-	map.box("Folded evening paper", Vector3(2.08, 0.447, -9.94), Vector3(0.38, 0.022, 0.27),
-		Color("#e1d5b8"), false, &"matte_plaster")
 	map.box("Bennett walnut radio cabinet", Vector3(4.65, 0.44, -8.65), Vector3(0.55, 0.86, 1.10),
 		oak, true, &"matte_wood")
 	map.box("Radio cloth grille", Vector3(4.36, 0.53, -8.65), Vector3(0.026, 0.34, 0.89),

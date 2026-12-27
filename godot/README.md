@@ -9,7 +9,10 @@ Import `project.godot` in Godot 4 and press **F5**. To launch from a terminal in
 - Hold **F** for **Kit’s eye**. Gold brackets mark visible items, including dropped coins. Green marks doors and exits. Red marks locked doors. Look around the room to spot clues within 12 metres. Release **F** to return to the normal view.
 - A soft chime warns that someone is watching. A double bell signals a confirmed notice, a witnessed throw or a pressure alarm. **Audio alerts** can be switched off independently of footsteps and environmental sound.
 - **E** interacts with the object you face. Hold **Tab** to see field notes.
-- Hold **Q** and move the mouse to aim a coin. The dashed arc and gold ring mark its first impact. Release **Q** to throw. **Right-click while holding Q** to cancel and keep the coin. Pausing or interacting also cancels your aim. Walk up to a settled coin, look down at it and press **E** to pocket it again. After a wall hit, look at the base of the wall. Nearby guards, visitors and passing bank customers can pick up a coin first. Beat their hand to it or it’s gone for the rest of the job. Recovering a coin leaves witness reports intact.
+- **E** pockets the item under the reticle. **R** cycles between coins, a wooden yo-yo, a mint tin and the Gazette as you collect them. The items are optional and stay with you for the current job.
+- Hold **Q** to aim a distraction. The dashed arc and gold ring show its first impact. Release to throw, or right-click to cancel. Changing items, interacting or pausing cancels the throw. **G** sets an item quietly on a nearby flat surface. It can still catch the eye of someone walking past.
+- With the **Gazette** selected, use **F** to find a green reading spot. Stand still there and hold **Q** to look occupied. This slows the first signs of suspicion at a distance. It cannot hide a witnessed act, fool a guard within 3.5 m or stop a pursuit. Reading in a private room provides no cover.
+- Find a paper beside the comic at Bennett’s and a yo-yo on the garage workbench. Try Arthur’s Market for a place to read. In the gallery look for the upholstered bench by the west wall. At the bank, check both ends of the newsstand and the deposit counter.
 - **Esc** pauses. The pause sheet shows your location, route and elapsed time. Restart and Leave ask for confirmation. Press **Esc** to cancel and stay paused.
 
 ### The den
@@ -28,7 +31,9 @@ The mission board hangs in her den. Click the framed newspaper or choose **Read 
 
 Choose a destination on the mission board. In the Museum Gallery and Conservatory, recover the primary objective and reach the south gate. Both recovery missions also have an optional ledger page. A clean extraction earns **Ghost eligible** when the attempt has neither a confirmed person notice nor a pressure-sensor crossing.
 
-The coin travels along the previewed arc. A closing door can intercept it. The nearest available guard investigates the sound at impact. Guards and visitors who saw you release it recognize the source and ignore that distraction. A witnessed throw still spends a coin. If all nearby guards are already investigating coins or the spot is out of hearing range, you keep it. The owl and the fitted case each occupy both hands.
+A thrown item can draw a patrol without hurting anyone. The wooden yo-yo makes a soft knock (7 m), a coin clinks (14 m), and the mint tin rattles (18 m). A closing door can intercept a throw. After a wall hit, look at the base of the wall. Use **E** to recover an item before a guard, visitor or bank customer picks it up. NPCs leave untouched props alone. Once they pocket a loose object, it’s gone for this job. Recovery leaves witness reports intact.
+
+The nearest available guard investigates the sound at impact. Guards and visitors who saw you release it recognize the source and ignore that distraction. A witnessed throw still spends a coin. If all nearby guards are already investigating coins or the spot is out of hearing range, you keep it. The owl and the fitted case each occupy both hands.
 
 Guards can hear a coin within 14 m and ordinary footsteps within 4.2 m in restricted areas. A solid wall or glass between the noise and the listener halves the range. A floor-height difference over 2 m excludes that listener. Walking into a wall makes no footsteps. Wet steps on the Conservatory walkway carry up to 7 m.
 

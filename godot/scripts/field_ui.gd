@@ -454,24 +454,14 @@ func update_hud(mission: Mission) -> void:
 		if not mission.group_status().is_empty():
 			_objective.text += "\n" + mission.group_status()
 	_prompt.text = mission.prompt
+	_prompt.position.y = _screen.size.y - _prompt.size.y - (226 if mission.reading else 36)
 	_prompt.visible = not _prompt.text.is_empty()
 	_context.text = _context_text(mission, held)
 	_context.visible = not _context.text.is_empty()
 
 
 func _context_text(mission: Mission, held: bool) -> String:
-	var restricted := false
-	match mission.job:
-		Mission.Job.BANK:
-			restricted = mission.bank.restricted(mission.player.position)
-		Mission.Job.MAPLEWOOD:
-			restricted = mission.maplewood.restricted(mission.player.position)
-		Mission.Job.COLLEGE:
-			restricted = mission.college.restricted(mission.player.position)
-		Mission.Job.MUSEUM:
-			restricted = mission.museum.restricted(mission.player.position)
-		Mission.Job.CONSERVATORY:
-			restricted = mission.is_staff_area()
+	var restricted := mission.restricted_here()
 	if restricted and not _restricted:
 		_warning_until = mission.elapsed + 2.5
 	_restricted = restricted
@@ -595,9 +585,10 @@ func show_controls() -> void:
 		["Tap Space" if preferences.values.toggle_sprint else "Hold Space", "Sprint"],
 		["Tap Shift" if preferences.values.toggle_crouch else "Hold Shift", "Crouch"],
 		["Hold F", "Kit’s eye · highlight visible clues"],
-		["E", "Interact or pick up a coin"], ["Hold Tab", "Read field notes"],
-		["Hold Q", "Aim a coin. Release to throw."],
-		["Right-click while aiming", "Cancel the throw and keep the coin."],
+		["E", "Interact or pocket an item"], ["Hold Tab", "Read field notes"],
+		["R   /   G", "Cycle items   /   Place quietly"],
+		["Hold Q", "Read the Gazette or aim a throw."],
+		["Right-click while aiming", "Cancel the throw and keep the item."],
 		["Esc", "Pause, resume or go back"]
 	]:
 		var line := _actions(_body)

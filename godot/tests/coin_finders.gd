@@ -70,8 +70,9 @@ func _run() -> void:
 	m._land_coin(SPOT)
 	await _wait(230)
 	_check(arc.dropped.is_empty() and m.coins == 1 and not guard._following_coin(), "Guard follows the clink and pockets the coin")
-	guard.position = SPOT + Vector3.BACK * 0.4
-	arc._drop(SPOT, Vector3.UP)
+	await _wait(225)
+	_check(guard.position.distance_to(guard.patrol[0]) < 0.35 and not is_finite(guard._post_yaw), "Guard returns to the original post")
+	arc._drop(guard.position + Vector3.FORWARD * 0.4, Vector3.UP)
 	await _wait(32)
 	_check(guard.coin_target.is_finite(), "Guard starts reaching")
 	guard._pursue(m.player.position)

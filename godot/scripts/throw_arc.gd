@@ -2,7 +2,10 @@ extends Node3D
 
 # World-space preview and projectile share a fixed-step path. Never draw through
 # a wall. Glass blocks the object even though it does not block a witness.
+const Player := preload("res://scripts/player.gd")
 const MissionAudio := preload("res://scripts/mission_audio.gd")
+const Props := preload("res://scripts/pocket_props.gd")
+const Kind := Props.Kind
 const STEP := 1.0 / 60.0
 const GRAVITY := Vector3(0, -9.81, 0)
 const SPEED := 7.8
@@ -11,9 +14,10 @@ const WORLD := 1 | 8
 const GOLD := Color("#ffd17a")
 const CREAM := Color("#fff3ca")
 
-signal coin_found(person: Node3D, at: Vector3)
+signal item_found(person: Node3D, at: Vector3, kind: int)
 
-class LooseCoin extends MeshInstance3D:
+class LooseItem extends Node3D:
+	var kind := Kind.COIN
 	var fall_speed := 0.0
 	var settled := false
 	var finder: Node3D
@@ -21,14 +25,20 @@ class LooseCoin extends MeshInstance3D:
 	var approach := 0.0
 	var reaching := 0.0
 
-var dropped: Array[LooseCoin] = []
+# Untouched objects stay where they belong. NPCs only claim displaced ones.
+var stock: Array[LooseItem] = []
+var reading_spot := Vector3.INF
+var flight_kind := Kind.COIN
+var _models: Array[Node3D] = []
+var _sounds := {}
+var dropped: Array[LooseItem] = []
 var path := PackedVector3Array()
 var normal := Vector3.ZERO
 var flying := false
 var _age := 0.0
 var _mesh := ImmediateMesh.new()
 var _guide := MeshInstance3D.new()
-var _coin := MeshInstance3D.new()
+var _projectile: Node3D
 var _clink := AudioStreamPlayer3D.new()
 var _query := PhysicsRayQueryParameters3D.new()
 
@@ -56,10 +66,18 @@ func _ready() -> void:
 	brass.roughness = 0.32
 	brass.emission_enabled = true
 	brass.emission = Color("#705226")
+	var _coin := MeshInstance3D.new()
 	_coin.mesh = disk
 	_coin.material_override = brass
 	add_child(_coin)
-	_coin.hide()
+	_models.append(_coin)
+	for kind in [Kind.YOYO, Kind.TIN]:
+		var model := Node3D.new()
+		Props.dress(model, kind)
+		add_child(model)
+		_models.append(model)
+	for model in _models:
+		model.hide()
 	_guide.hide()
 	_clink.max_distance = 14.0
 	_clink.unit_size = 4.0
@@ -149,12 +167,14 @@ func hide_preview() -> void:
 	_guide.hide()
 
 
-func launch() -> void:
+func launch(kind := Kind.COIN) -> void:
+	flight_kind = kind
+	_projectile = _models[kind]
 	hide_preview()
 	_age = 0.0
 	flying = true
-	_coin.position = path[0]
-	_coin.show()
+	_projectile.position = path[0]
+	_projectile.show()
 
 
 # Return the actual impact once. Recheck for doors closing during flight.
@@ -163,42 +183,77 @@ func advance(delta: float) -> Vector3:
 	var index := minf(_age / STEP, path.size() - 1)
 	var i := floori(index)
 	var end := path[i].lerp(path[mini(i + 1, path.size() - 1)], index - i)
-	var hit := _hit(_coin.position, end)
-	_coin.position = hit.get("position", end)
-	_coin.rotation = Vector3(_age * 24.0, _age * 9.0, 0.45)
+	var hit := _hit(_projectile.position, end)
+	_projectile.position = hit.get("position", end)
+	_projectile.rotation = Vector3(_age * 24.0, _age * 9.0, 0.45)
 	if not hit.is_empty() or i == path.size() - 1:
 		flying = false
-		_coin.hide()
-		_drop(_coin.position, hit.get("normal", normal))
-		if not _clink.stream:
-			_clink.stream = _impact_sound()
-		_clink.position = _coin.position
+		_projectile.hide()
+		_drop(_projectile.position, hit.get("normal", normal), flight_kind)
+		if not _sounds.has(flight_kind):
+			_sounds[flight_kind] = _impact_sound() if flight_kind == Kind.COIN else Props.impact(flight_kind)
+		_clink.stream = _sounds[flight_kind]
+		_clink.max_distance = Props.REACH[flight_kind]
+		_clink.position = _projectile.position
 		if MissionAudio.playback_enabled():
 			_clink.play()
-		return _coin.position
+		return _projectile.position
 	return Vector3.INF
 
 
 # The first impact attracts attention. A wall or ceiling strike then drops
 # on the near side, independently of later previews and throws.
-func _drop(at: Vector3, surface: Vector3) -> void:
-	var coin := LooseCoin.new()
-	coin.name = "Dropped coin"
-	coin.mesh = _coin.mesh
-	coin.material_override = _coin.material_override
-	coin.scale = Vector3.ONE * 1.2
-	add_child(coin)
+func furnish(kind: int, at: Vector3) -> void:
+	var item := _make(kind)
+	stock.append(item)
+	item.settled = true
+	item.global_position = at + Vector3.UP * Props.LIFT[kind]
+	item.rotation.y = -0.12
+	if kind == Kind.PAPER:
+		reading_spot = item.global_position
+
+
+func _make(kind: int) -> LooseItem:
+	var item := LooseItem.new()
+	item.name = Props.NAMES[kind]
+	item.kind = kind
+	if kind == Kind.PAPER:
+		Props.dress(item, kind)
+	else:
+		var model := _models[kind].duplicate() as Node3D
+		model.transform = Transform3D.IDENTITY
+		model.show()
+		item.add_child(model)
+	if kind == Kind.COIN:
+		item.scale = Vector3.ONE * 1.2
+	add_child(item)
+	return item
+
+
+func place(camera: Camera3D, kind: int) -> bool:
+	var eye := camera.global_position
+	var hit := _hit(eye, eye - camera.global_basis.z * 2.25)
+	if hit.is_empty() or hit.normal.y < 0.9:
+		return false
+	_drop(hit.position, hit.normal, kind)
+	return true
+
+
+func _drop(at: Vector3, surface: Vector3, kind := Kind.COIN) -> void:
+	var coin := _make(kind)
 	dropped.append(coin)
 	if surface.y >= 0.55:
 		_settle(coin, at, surface)
 	else:
-		coin.global_position = at + surface * 0.045
+		coin.global_position = at + surface * maxf(0.045, Props.RADIUS[kind])
 
 
-func _settle(coin: LooseCoin, at: Vector3, surface: Vector3) -> void:
+func _settle(coin: LooseItem, at: Vector3, surface: Vector3) -> void:
 	coin.settled = true
-	coin.global_position = at + surface * 0.009
+	coin.global_position = at + surface * Props.LIFT[coin.kind]
 	coin.quaternion = Quaternion(Vector3.UP, surface)
+	if coin.kind != Kind.COIN:
+		return
 	# A narrow, warm glint keeps the coin legible on patterned floors.
 	var rim := TorusMesh.new()
 	rim.inner_radius = 0.016
@@ -229,11 +284,11 @@ func update_drops(delta: float) -> void:
 			_settle(coin, hit.position, hit.normal)
 
 
-func pickup_target(camera: Camera3D, feet: Vector3) -> LooseCoin:
+func pickup_target(camera: Camera3D, feet: Vector3) -> LooseItem:
 	var eye := camera.global_position
-	var best := 0.92
-	var choice: LooseCoin
-	for coin in dropped:
+	var best := -1.0
+	var choice: LooseItem
+	for coin: LooseItem in stock + dropped:
 		if not coin.settled:
 			continue
 		var at := coin.global_position
@@ -241,6 +296,12 @@ func pickup_target(camera: Camera3D, feet: Vector3) -> LooseCoin:
 		if absf(offset.y) > 1.45 or Vector2(offset.x, offset.z).length() > 1.65:
 			continue
 		var focus := -camera.global_basis.z.dot(eye.direction_to(at))
+		# A narrow target on the tabletop keeps a neighbouring objective usable.
+		var toward := at - eye
+		var miss := camera.global_basis.z.cross(toward).length()
+		var tolerance := 0.18 if coin.kind == Kind.PAPER else 0.135
+		if focus <= 0 or miss > tolerance:
+			continue
 		if focus > best and _hit(eye, at).is_empty():
 			best = focus
 			choice = coin
@@ -282,7 +343,8 @@ func update_finders(delta: float, people: Array) -> void:
 		coin.approach += delta
 		var to_coin: Vector3 = at - finder.global_position
 		var distance := Vector2(to_coin.x, to_coin.z).length()
-		if coin.approach > 3.5 or not finder.is_visible_in_tree() or finder.coin_range() <= 0 				or distance > finder.coin_range() + 0.1 or not _hit(finder.eye_position(), at).is_empty():
+		if coin.approach > 3.5 or not finder.is_visible_in_tree() or finder.coin_range() <= 0 \
+				or distance > finder.coin_range() + 0.1 or not _hit(finder.eye_position(), at).is_empty():
 			_release(coin)
 			continue
 		if distance > 0.62 or finder.coin_bend <= 0:
@@ -291,18 +353,19 @@ func update_finders(delta: float, people: Array) -> void:
 		coin.reaching += delta
 		if coin.reaching >= 0.54:
 			collect(coin)
-			coin_found.emit(finder, at)
+			item_found.emit(finder, at, coin.kind)
 
 
-func _release(coin: LooseCoin) -> void:
+func _release(coin: LooseItem) -> void:
 	if is_instance_valid(coin.finder):
 		coin.finder.coin_target = Vector3.INF
 	coin.finder = null
 	coin.scan_delay = 0.6
 
 
-func collect(coin: LooseCoin) -> void:
+func collect(coin: LooseItem) -> void:
 	_release(coin)
+	stock.erase(coin)
 	dropped.erase(coin)
 	coin.queue_free()
 
@@ -325,3 +388,10 @@ static func _impact_sound() -> AudioStreamWAV:
 		pcm.encode_s16(i, roundi(sample * 9400))
 	sound.data = pcm
 	return sound
+
+
+func can_blend(player: Player) -> bool:
+	if player.crouched or player.velocity.length_squared() > 0.04 or Input.get_vector("move_left", "move_right", "move_forward", "move_back") != Vector2.ZERO:
+		return false
+	var eye: Vector3 = player.camera.global_position
+	return eye.distance_to(reading_spot) <= 2.6 and _hit(eye, reading_spot).is_empty()

@@ -161,6 +161,14 @@ func _shell() -> void:
 
 
 func _cases() -> void:
+	var bench: StaticBody3D = m._solid("Reading bench", Vector3(-15.7, 0.25, 13), Vector3(0.68, 0.5, 2.6), walnut)
+	bench.get_node("Surface").hide()
+	m._box("Teak rail", Vector3(0, 0.11, 0), Vector3(0.68, 0.11, 2.6), oak, bench)
+	m._box("Brass welt", Vector3(0, 0.17, 0), Vector3(0.676, 0.014, 2.58), brass, bench)
+	for side in [-1, 1]:
+		m._box("Reading seat", Vector3(0, 0.213, side * 0.648), Vector3(0.66, 0.074, 1.28), velvet, bench)
+		for end in [-1, 1]:
+			rod(bench, Vector3(end * 0.26, -0.25, side * 1.13), Vector3(end * 0.21, 0.075, side * 1.10), 0.035, brass)
 	for side: float in [-1,1]:
 		var divider: StaticBody3D = m._solid("Room divider",Vector3(side*10,1.5,-7),Vector3(14,3,0.4),peacock)
 		m._box("Cornice",Vector3(0,1.52,0),Vector3(14,0.115,0.49),walnut,divider)

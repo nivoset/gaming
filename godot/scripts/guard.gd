@@ -1,6 +1,7 @@
 class_name LedgerGuard
 extends CharacterBody3D
 
+const LURE_SOUNDS := ["coin sound", "a knock", "a rattle"]
 const Reaction := preload("res://scripts/indicators/reaction.gd")
 const Cue := Reaction.Kind
 const Face := preload("res://scripts/expressions.gd")
@@ -62,6 +63,7 @@ var _waypoint := 0
 var _investigation_point: Vector3
 var _investigation_stimulus := ""
 var _investigation_timer := 0.0
+var _post_yaw := INF
 var _investigation_travel_elapsed := 0.0
 var _notice_cooldown := 0.0
 var reaction := Reaction.new()
@@ -179,6 +181,16 @@ func tick(delta: float, player: Player, mist_reduces_sight: bool, can_notice := 
 		if _look_toward.is_finite():
 			var toward := _look_toward - position
 			rotation.y = rotate_toward(rotation.y, atan2(-toward.x, -toward.z), TURN_RATE * delta)
+	elif is_finite(_post_yaw) and patrol.size() == 1:
+		# A noise gives Kit a window. It must not vacate a post forever.
+		var back := patrol[0] - global_position
+		if Vector2(back.x, back.z).length() > 0.22:
+			_move_toward(patrol[0], minf(SPEED, back.length() * 3), delta)
+		else:
+			_brake(delta)
+			rotation.y = rotate_toward(rotation.y, _post_yaw, TURN_RATE * delta)
+			if absf(angle_difference(rotation.y, _post_yaw)) < 0.01:
+				_post_yaw = INF
 	elif patrol.size() > 1:
 		if position.distance_to(patrol[_waypoint]) < 0.5:
 			_look_toward = Vector3.INF
@@ -226,7 +238,9 @@ func tick(delta: float, player: Player, mist_reduces_sight: bool, can_notice := 
 	if seen:
 		var rate := 7.0 if player.crouched else 17.0
 		# The uniform buys time at a distance. A close look or an alarm defeats it.
-		if in_role and distance >= 3.5 and suspicion < 65 and _notice_cooldown <= 0 and _witness_time <= 0:
+		# Reading only helps before this observer becomes suspicious.
+		var casual := player.blending and suspicion < 20 and not pursuing()
+		if (in_role or casual) and distance >= 3.5 and suspicion < 65 and _notice_cooldown <= 0 and _witness_time <= 0:
 			rate *= 0.4
 		suspicion = minf(100.0, suspicion + delta * rate)
 		if security and (suspicion >= 100.0 or _pursuit_left > 0.0):
@@ -237,6 +251,8 @@ func tick(delta: float, player: Player, mist_reduces_sight: bool, can_notice := 
 			notice_confirmed.emit(patrol_name, "player observed in the open")
 	else:
 		var fading := 18.0 if not screen.is_empty() and suspicion <= 65.0 else 9.0
+		if player.blending and distance >= 3.5 and suspicion < 20 and _witness_time <= 0 and _notice_cooldown <= 0:
+			fading = 18.0
 		suspicion = maxf(0.0, suspicion - delta * fading)
 
 	# Only fresh, first-hand suspicion can draw a crowd. A guard turning
@@ -447,13 +463,15 @@ func can_investigate_coin() -> bool:
 
 
 func _following_coin() -> bool:
-	return _investigation_timer > 0.0 and _investigation_stimulus == "coin sound"
+	return _investigation_timer > 0.0 and _investigation_stimulus in LURE_SOUNDS
 
 
 func investigate(at: Vector3, stimulus: String) -> void:
 	if _pursuit_left > 0.0 or _following_coin():
 		return
 	_cancel_glance()
+	if stimulus in LURE_SOUNDS and patrol.size() == 1 and not is_finite(_post_yaw):
+		_post_yaw = rotation.y
 	var already_following := _investigation_timer > 0.0 and _investigation_stimulus == stimulus
 	if not _activities.is_empty():
 		_stop_timer = 0.0

@@ -21,7 +21,7 @@ shared,rule.coin,v02,One witness remembered a #coin_name# sailing through the ai
 shared,rule.coin,v03,One witness recalled seeing a #coin_name# thrown.,Un testigo recordó haber visto cómo lanzaban una #coin_name#.
 shared,rule.coin_lead,v01,A witness saw a #coin_name# sail through the air. A patrol went to investigate the sound.,Un testigo vio volar una #coin_name#. Una patrulla acudió a investigar el ruido.
 shared,rule.coin_lead,v02,A patrol went to investigate a clatter. A witness traced the sound to a #coin_name# someone had thrown.,"Una patrulla investigó un tintineo. Según un testigo, alguien había arrojado una #coin_name#."
-shared,rule.coin_lead,v03,One clue was small change. A witness saw a #coin_name# tossed and a patrol followed the sound.,La primera pista fue una #coin_name#. Un testigo vio el lanzamiento y una patrulla siguió el sonido.
+shared,rule.coin_lead,v03,A witness saw a #coin_name# tossed and a patrol followed the sound.,Un testigo vio volar una #coin_name# y una patrulla siguió el sonido.
 shared,rule.diversion,v01,#coin# The sound drew a patrol.,#coin# El ruido atrajo a una patrulla.
 shared,rule.diversion,v02,A witness saw a #coin_name# thrown and a patrol went to investigate the sound.,Un testigo vio volar una #coin_name# y una patrulla fue a investigar el ruido.
 shared,rule.diversion,v03,A patrol followed the clatter of a #coin_name#. A witness saw the throw.,Una patrulla siguió el tintineo de una #coin_name#. Un testigo vio el lanzamiento.
@@ -39,6 +39,8 @@ shared,rule.unseen,v02,No eyewitness to the theft has come forward.,No se ha pre
 shared,rule.unseen,v03,No one has reported seeing the thief.,Nadie ha dicho haber visto al ladrón.
 shared,source.open,,player observed in the open,jugador visto al descubierto
 shared,term.coin_name,,coin,moneda
+shared,term.yoyo_name,,wooden yo-yo,peonza de hilo
+shared,term.tin_name,,mint tin,cajita de mentas
 shared,term.ledger_name,,ledger,registro
 shared,text.board,,Mission board,Tablón de misiones
 shared,text.edition,,LINDEN CITY EDITION     •     TEN CENTS,EDICIÓN DE LINDEN     •     DIEZ CENTAVOS

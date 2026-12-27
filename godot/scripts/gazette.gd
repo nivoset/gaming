@@ -30,6 +30,10 @@ func _init(m: Mission, previous_headline := "", edition_seed := -1,
 	copy = Copy.for_job(m.job, locale)
 	section = copy.text.section
 	var rules := copy.rules.duplicate()
+	if m.reported_item == Mission.Kind.YOYO:
+		rules.coin_name = rules.yoyo_name
+	elif m.reported_item == Mission.Kind.TIN:
+		rules.coin_name = rules.tin_name
 	var angle: String
 	var opening: String
 	var details := PackedStringArray()

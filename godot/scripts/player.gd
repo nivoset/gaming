@@ -14,6 +14,7 @@ const MOUSE_SENSITIVITY := 0.0022
 
 var standing_height := STANDING_HEIGHT
 var camera := Camera3D.new()
+var blending := false
 var crouched := false
 var sprinting := false
 var toggle_crouch := false

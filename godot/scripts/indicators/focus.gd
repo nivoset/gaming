@@ -3,6 +3,8 @@ extends Control
 # Kit's eye uses the same opaque world and glass as an interaction ray.
 const Mission := preload("res://scripts/mission.gd")
 const Paper := preload("res://scripts/den_paper.gd")
+const Pocket := preload("res://scripts/pocket_props.gd")
+const Kind := Pocket.Kind
 const GOLD := Color("#ffcf70")
 const MINT := Color("#a6e1cc")
 const RED := Color("#ff9877")
@@ -12,6 +14,9 @@ var marks: Array[Dictionary] = []
 var _camera: Camera3D
 var _active := false
 var _stance := ""
+var _equipped := ""
+var _reading := false
+var _blend := false
 
 
 func _ready() -> void:
@@ -26,8 +31,18 @@ func _physics_process(_delta: float) -> void:
 	var stance := "CROUCHED" if p.crouched else ("SPRINTING" if p.sprinting else "")
 	var held := Input.is_action_pressed("focus_view") and not Input.is_action_pressed("inventory")
 	held = held and p.camera.current and not mission._aiming_coin and not (mission.bank and mission.bank.exchanging())
-	if not held and not _active and stance == _stance:
+	var equipped := ""
+	if not Input.is_action_pressed("inventory") and not (mission.bank and mission.bank.exchanging()) and not p.carrying_bulky:
+		if mission.pocket_counts.max() > 0 or (mission._aiming_coin and not mission.reading):
+			var kind := mission.selected
+			equipped = Pocket.NAMES[kind].to_upper()
+			if kind != Kind.PAPER:
+				equipped += "  ×%d" % mission._count(kind)
+	if not held and not _active and stance == _stance and _equipped == equipped and _reading == mission.reading and _blend == p.blending:
 		return
+	_equipped = equipped
+	_reading = mission.reading
+	_blend = p.blending
 	_stance = stance
 	_active = held
 	marks.clear()
@@ -52,9 +67,11 @@ func _mark(at: Vector3, title: String, radius: float, body: Node = null, color :
 
 func _scan() -> void:
 	var m := mission
-	for coin in m.throw_arc.dropped:
-		if coin.settled:
-			_mark(coin.global_position, "Coin", 0.07)
+	for item in m.throw_arc.stock + m.throw_arc.dropped:
+		if item.settled:
+			_mark(item.global_position, Pocket.NAMES[item.kind], Pocket.RADIUS[item.kind])
+	if m.pocket_counts[Kind.PAPER]:
+		_mark(m.throw_arc.reading_spot, "Read here", 0.18, null, MINT)
 	if m.maplewood:
 		for item in m.maplewood.keepsakes.items:
 			if item.visible:
@@ -104,6 +121,10 @@ func _ticket(center: Vector2, title: String, color: Color) -> void:
 
 
 func _draw() -> void:
+	if not _equipped.is_empty() and not _reading and not _active:
+		_pocket_card()
+	if _reading and not _equipped.is_empty():
+		_newspaper()
 	if not _stance.is_empty():
 		_ticket(Vector2(size.x - 84, 99), _stance, Paper.STOCK)
 	if not _active:
@@ -128,3 +149,37 @@ func _draw() -> void:
 		_ticket(pos - Vector2(0, radius + 24), "%s  %.1f m" % [mark.title, mark.distance], mark.color)
 		if used.size() == 5:
 			break
+
+func _pocket_card() -> void:
+	var kind := mission.selected
+	var at := Vector2(size.x - 276, size.y - 110)
+	var tint := GOLD if kind != Kind.PAPER else MINT
+	draw_rect(Rect2(at, Vector2(253, 72)), Color("#122925f5"))
+	draw_rect(Rect2(at, Vector2(4, 72)), tint)
+	draw_string(Paper.TYPE, at + Vector2(16, 23), _equipped, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Paper.STOCK)
+	draw_string(Paper.TYPE, at + Vector2(177, 23), "R NEXT", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, tint)
+	var label: String = ["Clink", "Soft knock", "Loud rattle", "Hold Q to read"][kind]
+	if kind != Kind.PAPER:
+		label += "   ·   %d m" % Pocket.REACH[kind]
+	draw_string(Paper.TYPE, at + Vector2(16, 43), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, tint)
+	var use := "Q Aim    G Place quietly" if kind != Kind.PAPER else "F Find a reading spot"
+	draw_string(Paper.TYPE, at + Vector2(16, 62), use, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Paper.STOCK)
+
+
+func _newspaper() -> void:
+	# Keep the view above the masthead clear to watch a patrol.
+	var headline: String = ["Glass Moth on display", "Orchid show opens", "Open house on the Crescent",
+		"Finals week at Bellwether", "Vale exhibition opens", "Union marks fifty years"][mission.job]
+	var at := Vector2(size.x * 0.5 - 245, size.y - 204)
+	draw_set_transform(at, -0.024)
+	draw_rect(Rect2(6, 6, 490, 250), Color("#241d1699"))
+	draw_rect(Rect2(0, 0, 490, 250), Paper.STOCK)
+	draw_string(Paper.BLACKLETTER, Vector2(0, 48), "The Linden Gazette", HORIZONTAL_ALIGNMENT_CENTER, 490, 46, Paper.INK)
+	draw_rect(Rect2(19, 58, 452, 3), Paper.INK)
+	draw_string(Paper.TYPE, Vector2(21, 79), "EVENING EDITION                           10¢", HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Paper.RED)
+	draw_rect(Rect2(19, 86, 452, 1), Paper.INK)
+	draw_string(Paper.ROMAN, Vector2(0, 119), headline, HORIZONTAL_ALIGNMENT_CENTER, 490, 29, Paper.INK)
+	for col in 3:
+		for row in 13:
+			draw_rect(Rect2(20 + col * 154, 132 + row * 7, 143 - (row * 13 + col * 8) % 19, 2), Color("#796950"))
+	draw_set_transform(Vector2.ZERO)

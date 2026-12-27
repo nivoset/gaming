@@ -3,6 +3,8 @@ extends Node3D
 
 const MissionAudio := preload("res://scripts/mission_audio.gd")
 const ThrowArc := preload("res://scripts/throw_arc.gd")
+const Pocket := preload("res://scripts/pocket_props.gd")
+const Kind := Pocket.Kind
 const Props := preload("res://scripts/collection_props.gd")
 const SocialGroups := preload("res://scripts/social_groups.gd")
 const SocialCast := preload("res://scripts/social_cast.gd")
@@ -64,6 +66,13 @@ var job: Job
 var route: int
 var player: Player
 var coins := 3
+var pocket_counts := [0, 0, 0, 0]
+var selected := Kind.COIN
+var reported_item := Kind.COIN
+var reading := false
+var _placing := false
+var _item_message := ""
+var _item_until := 0.0
 var silk_lines := 1
 var elapsed := 0.0
 var primary_secured := false
@@ -109,7 +118,6 @@ var _message_until := 0.0
 var _interact_requested := false
 var sounds := MissionAudio.new()
 var throw_arc := ThrowArc.new()
-var _recovered_until := 0.0
 var _aiming_coin := false
 var _coin_requested := false
 var _throw_witnesses: Array[Guard] = []
@@ -173,7 +181,8 @@ func _ready() -> void:
 	player.footstep.connect(_hear_footstep)
 	add_child(player)
 	add_child(throw_arc)
-	throw_arc.coin_found.connect(_npc_found_coin)
+	throw_arc.item_found.connect(_npc_found_item)
+	_furnish_pockets()
 	add_child(sounds)
 	player.footstep.connect(sounds.footstep)
 	if job == Job.GALLERY:
@@ -192,19 +201,116 @@ func _ready() -> void:
 		_log("Silk line used to reach the skylight landing")
 
 
+# Positions are on the finished furniture, independent of which job is active.
+func _furnish_pockets() -> void:
+	match job:
+		Job.MAPLEWOOD:
+			throw_arc.furnish(Kind.PAPER, Vector3(2.08, 0.44, -9.94))
+			# The tea table is private. Read by the public market listing instead.
+			throw_arc.reading_spot = Vector3(-45.15, 1.38, -6.04)
+			throw_arc.furnish(Kind.YOYO, Vector3(8.98, 1.04, -12.24))
+			throw_arc.furnish(Kind.TIN, Vector3(19.99, 0.94, -13.81))
+		Job.COLLEGE:
+			throw_arc.furnish(Kind.PAPER, Vector3(-20.70, 0.42, 12.13))
+			throw_arc.furnish(Kind.YOYO, Vector3(-22.17, 0.74, 10.53))
+			throw_arc.furnish(Kind.TIN, Vector3(18.96, 0.40, -11.05))
+		Job.GALLERY:
+			throw_arc.furnish(Kind.PAPER, Vector3(-15.6, 0.50, 13.54))
+			throw_arc.furnish(Kind.YOYO, Vector3(-15.54, 0.50, 12.34))
+			throw_arc.furnish(Kind.TIN, Vector3(8.49, 1.30, 4.72))
+		Job.CONSERVATORY:
+			throw_arc.furnish(Kind.PAPER, Vector3(8.05, 0.60, 39.11))
+			throw_arc.furnish(Kind.YOYO, Vector3(-8.06, 0.60, 39.13))
+			throw_arc.furnish(Kind.TIN, Vector3(8.99, 1.10, 22.54))
+			throw_arc.furnish(Kind.TIN, Vector3(-19.0, 1.10, -0.77))
+		Job.MUSEUM:
+			throw_arc.furnish(Kind.PAPER, Vector3(19.64, 0.91, 38.18))
+			throw_arc.furnish(Kind.YOYO, Vector3(72.66, 0.91, 38.25))
+			throw_arc.furnish(Kind.TIN, Vector3(46.05, 0.91, 4.51))
+		Job.BANK:
+			throw_arc.furnish(Kind.PAPER, Vector3(-2.01, 1.0, 19.05))
+			throw_arc.furnish(Kind.YOYO, Vector3(-4.01, 1.0, 19.12))
+			throw_arc.furnish(Kind.TIN, Vector3(-6.28, 1.0, 5.29))
+
+
+func _item_note(message: String) -> void:
+	_item_message = message
+	_item_until = elapsed + 1.25
+
+
+func restricted_here() -> bool:
+	if job == Job.CONSERVATORY:
+		return is_staff_area()
+	for venue in [maplewood, bank, museum, college]:
+		if venue:
+			return venue.restricted(player.position)
+	return false
+
+
+func _count(kind: int) -> int:
+	return coins if kind == Kind.COIN else pocket_counts[kind]
+
+
+func _cycle() -> void:
+	for step in Kind.size():
+		var candidate := (selected + step + 1) % Kind.size()
+		if _count(candidate) > 0:
+			selected = candidate
+			return
+	selected = Kind.COIN
+
+
+func _spend(kind: int) -> void:
+	if kind == Kind.COIN:
+		coins -= 1
+	else:
+		pocket_counts[kind] -= 1
+	if _count(kind) == 0:
+		_cycle()
+
+
+func _pocket(item: ThrowArc.LooseItem) -> void:
+	var kind := item.kind
+	throw_arc.collect(item)
+	selected = kind
+	if kind == Kind.COIN:
+		coins += 1
+		_item_note("Coin recovered.")
+	else:
+		pocket_counts[kind] += 1
+		_item_note("Gazette   ·   Hold Q to read" if kind == Kind.PAPER else Pocket.NAMES[kind] + " pocketed.")
+		_log("Picked up " + Pocket.NAMES[kind])
+	sounds.pocket()
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("interact"):
+	if event.is_action_pressed("cycle_item"):
+		cancel_aim()
+		_cycle()
+		_item_note(Pocket.NAMES[selected] + " selected." if _count(selected) else "Pockets empty.")
+	elif event.is_action_pressed("place_item") and not throw_arc.flying:
+		cancel_aim()
+		_placing = true
+	elif event.is_action_pressed("interact"):
 		cancel_aim()
 		_interact_requested = true
 	elif event.is_action_pressed("throw_coin") and not throw_arc.flying:
 		_aiming_coin = true
+		_placing = false
 	elif event.is_action_released("throw_coin") and _aiming_coin:
-		_coin_requested = true
+		if selected == Kind.PAPER:
+			cancel_aim()
+		else:
+			_coin_requested = true
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
 		cancel_aim()
 
 
 func cancel_aim() -> void:
+	_placing = false
+	reading = false
+	if player:
+		player.blending = false
 	_aiming_coin = false
 	_coin_requested = false
 	throw_arc.hide_preview()
@@ -214,22 +320,20 @@ func _physics_process(delta: float) -> void:
 	elapsed += delta
 	sounds.update(delta, player.sprinting, maplewood != null and maplewood.indoors(player.position))
 	var climbing := job == Job.COLLEGE and college.windows.is_active()
-	groups.update(delta, player, _interact_requested or _coin_requested or climbing)
-	if job == Job.COLLEGE and (_interact_requested or _coin_requested or climbing):
+	var conspicuous := _interact_requested or _coin_requested or _placing or climbing
+	groups.update(delta, player, conspicuous)
+	if job == Job.COLLEGE and conspicuous:
 		college.wardrobe.conspicuous_until = elapsed + 1.5
 	_update_throw(delta, climbing)
 	# A deliberately aimed pickup consumes this press before venue actions.
 	throw_arc.update_drops(delta)
-	var pickup: ThrowArc.LooseCoin
+	var pickup: ThrowArc.LooseItem
 	if not (_aiming_coin or climbing or player.carrying_bulky or (bank and bank.exchanging())):
 		pickup = throw_arc.pickup_target(player.camera, player.global_position)
 	var taken := pickup != null and _interact_requested
 	if taken:
 		_interact_requested = false
-		throw_arc.collect(pickup)
-		coins += 1
-		sounds.pocket()
-		_recovered_until = elapsed + 0.92
+		_pocket(pickup)
 	if not throw_arc.dropped.is_empty():
 		var people := []
 		people.append_array(_guards)
@@ -242,13 +346,17 @@ func _physics_process(delta: float) -> void:
 	_update_job(delta)
 	sounds.watch(_guards.any(func(g): return g.observing))
 	if taken:
-		prompt = "Coin recovered."
-	elif pickup:
-		prompt = "E   Pick up coin" if coins else "No coins left   ·   E   Pick up coin"
+		prompt = _item_message
+	elif reading:
+		prompt = "Release Q, then hold F to find a reading spot" if not player.blending else "Blending in   ·   Close looks still count"
 	elif _aiming_coin:
-		prompt = "Release Q to throw   ·   Right-click to cancel" if throw_arc.has_preview() else "Aim at a reachable surface"
-	elif prompt.is_empty() and elapsed < _recovered_until:
-		prompt = "Coin recovered."
+		prompt = "Release Q to throw %s   ·   Right-click to cancel" % Pocket.NAMES[selected].to_lower() if throw_arc.has_preview() else "Aim at a reachable surface"
+	elif pickup:
+		prompt = "E   Pick up " + Pocket.NAMES[pickup.kind].to_lower()
+		if pickup.kind == Kind.COIN and coins == 0:
+			prompt = "No coins left   ·   " + prompt
+	elif elapsed < _item_until and prompt.is_empty():
+		prompt = _item_message
 
 
 func _update_job(delta: float) -> void:
@@ -447,6 +555,11 @@ func _update_window_climb(delta: float) -> void:
 
 func tools_text() -> String:
 	var coin_text := "1 coin" if coins == 1 else "%d coins" % coins
+	for kind in [Kind.YOYO, Kind.TIN, Kind.PAPER]:
+		if pocket_counts[kind]:
+			coin_text += "   /   " + Pocket.NAMES[kind]
+			if pocket_counts[kind] > 1:
+				coin_text += " × %d" % pocket_counts[kind]
 	var line_text := "1 silk line" if silk_lines == 1 else "0 silk lines"
 	if bank:
 		return coin_text + "   /   " + bank.inventory_text()
@@ -904,17 +1017,34 @@ func _update_throw(delta: float, climbing: bool) -> void:
 		var impact := throw_arc.advance(delta)
 		if impact.is_finite():
 			_land_coin(impact)
-	if not _aiming_coin:
+	if not _aiming_coin and not _placing:
 		return
 	if climbing or _interact_requested or (bank and bank.exchanging()):
 		cancel_aim()
 		return
-	if player.carrying_bulky or coins == 0:
+	if player.carrying_bulky or _count(selected) == 0:
 		cancel_aim()
 		if player.carrying_bulky:
 			_say("You need both hands for the case." if job == Job.MUSEUM else "Set down the owl to free your hands.")
 		else:
 			_say("No coins remaining.")
+		return
+	if selected == Kind.PAPER:
+		if _placing:
+			cancel_aim()
+			_item_note("Hold Q to read the Gazette.")
+			return
+		reading = true
+		player.blending = not restricted_here() and throw_arc.can_blend(player) and not _guards.any(func(g): return g.pursuing())
+		return
+	if _placing:
+		_placing = false
+		if throw_arc.place(player.camera, selected):
+			_log(Pocket.NAMES[selected] + " placed quietly")
+			_spend(selected)
+			sounds.pocket()
+		else:
+			_item_note("Look at a nearby flat surface.")
 		return
 	var valid := throw_arc.predict(player.camera)
 	if not _coin_requested:
@@ -925,10 +1055,10 @@ func _update_throw(delta: float, climbing: bool) -> void:
 		return
 	cancel_aim()
 	if not valid:
-		_say("No room to throw. Coin kept.")
+		_say("No room to throw. %s kept." % Pocket.NAMES[selected])
 		return
 	var at := throw_arc.path[-1]
-	if _nearest_guard(at, 14.0, true) == null:
+	if selected == Kind.COIN and _nearest_guard(at, Pocket.REACH[selected], true) == null:
 		_say("Nobody can investigate there. Coin kept.")
 		return
 
@@ -937,21 +1067,24 @@ func _update_throw(delta: float, climbing: bool) -> void:
 	for person in _guards + _visitors:
 		if person.sees_throw(player, in_mist()):
 			_throw_witnesses.append(person)
+			if not diversion_reported:
+				reported_item = selected
 			throw_seen = true
 			person.watch_thrower(player.camera.global_position)
-	coins -= 1
+	var title: String = Pocket.NAMES[selected]
 	sounds.toss()
-	throw_arc.launch()
-	_log("Coin thrown")
-	_say("Coin thrown.", 0.55)
+	throw_arc.launch(selected)
+	_spend(selected)
+	_log(title + " thrown")
+	_say(title + " thrown.", 0.55)
 
 
-func _npc_found_coin(person: Node3D, at: Vector3) -> void:
+func _npc_found_item(person: Node3D, at: Vector3, kind: int) -> void:
 	var who := "A customer"
 	if person is Guard:
 		who = person.patrol_name
 		person.found_coin(at)
-	var note := who + " pocketed the coin."
+	var note: String = who + " pocketed the " + Pocket.NAMES[kind].to_lower() + "."
 	_log(note)
 	sounds.found(at)
 	if player.global_position.distance_to(at) < 8.0 and elapsed >= _message_until:
@@ -959,9 +1092,9 @@ func _npc_found_coin(person: Node3D, at: Vector3) -> void:
 
 
 func _land_coin(at: Vector3) -> void:
-	var listener := _nearest_guard(at, 14.0, true, _throw_witnesses)
+	var listener := _nearest_guard(at, Pocket.REACH[throw_arc.flight_kind], true, _throw_witnesses)
 	if listener != null:
-		listener.investigate(at, "coin sound")
+		listener.investigate(at, Guard.LURE_SOUNDS[throw_arc.flight_kind])
 		if not _throw_witnesses.is_empty():
 			diversion_reported = true
 	if not _throw_witnesses.is_empty():

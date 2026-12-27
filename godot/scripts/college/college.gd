@@ -185,7 +185,11 @@ func objective_text() -> String:
 	if solved:
 		return "Leave by the south bus stop or the service lane"
 	if scenario == EXAM:
-		return "Take the %s final" % EXAM_NAME
+		if not course_known:
+			return "Identify the %s final from the course notice or print job sheet" % EXAM_NAME
+		if printer_closed:
+			return "%s identified. Secure the faculty copy in Records" % EXAM_NAME
+		return "%s identified. Secure the packet from the print room or Records" % EXAM_NAME
 	return "Set the mascot and diploma on the auditorium stage\n%d / 2 props placed" % (int(mascot_placed) + int(diploma_placed))
 
 
@@ -212,6 +216,15 @@ func station_target(player: Player) -> StaticBody3D:
 	var target := space.intersect_ray(query).get("collider") as StaticBody3D
 	if _station_ids.has(target):
 		return target
+	if mascot_staged:
+		var prop_table: StaticBody3D = stations["prop_table"]
+		var owl_point := _held_mascot.global_position + Vector3.UP * 0.82
+		var owl_offset := owl_point - eye
+		if owl_offset.length() < 2.55 and forward.dot(owl_offset.normalized()) > 0.28:
+			query.to = owl_point
+			var owl_sight := space.intersect_ray(query).get("collider") as StaticBody3D
+			if owl_sight == null or owl_sight == prop_table:
+				return prop_table
 	var closest := 2.1
 	var nearest: StaticBody3D
 	for candidate: StaticBody3D in stations.values():
@@ -276,7 +289,9 @@ func use_station(body: StaticBody3D, player: Player) -> String:
 			return "Mock diploma pocketed. Set it at the stage podium."
 		"prop_table":
 			if mascot_carried:
-				_put_mascot_down(player, body.position + Vector3.UP * 0.27)
+				# Leave the owl on the near edge, facing the loading passage. This
+				# keeps its face visible and within reach from the west approach.
+				_put_mascot_down(player, body.position + Vector3(-0.18, 0.27, 0.0), PI * 0.5)
 				mascot_staged = true
 				return "Owl staged. You can collect it here later."
 			if mascot_staged:
@@ -293,18 +308,15 @@ func use_station(body: StaticBody3D, player: Player) -> String:
 func _set_prank(player: Player) -> String:
 	if solved:
 		return "The stage is ready. Head for an exit."
-	var message := "Bring the owl and mock diploma from the residence common room."
 	if mascot_carried:
-		_put_mascot_down(player, LECTERN_POSITION + Vector3(-0.90, 0.0, 0.45))
+		_put_mascot_down(player, LECTERN_POSITION + Vector3(-0.90, 0.0, 0.45), _held_mascot.rotation.y)
 		mascot_placed = true
-		message = "Owl set beside the podium."
 	if diploma_carried:
 		diploma_carried = false
 		diploma_placed = true
 		box("Placed mock diploma", LECTERN_POSITION + Vector3.UP * 0.97, Vector3(0.40, 0.045, 0.27), Color("#ebd59c"), false)
-		message = "Mock diploma placed on the podium."
 	solved = mascot_placed and diploma_placed
-	return "Prank set. Leave before the awards rehearsal." if solved else message
+	return "Prank set. Leave before the awards rehearsal." if solved else _prank_missing_items_text()
 
 
 func _lift_mascot(player: Player) -> bool:
@@ -320,11 +332,26 @@ func _lift_mascot(player: Player) -> bool:
 	return true
 
 
-func _put_mascot_down(player: Player, at: Vector3) -> void:
+func _put_mascot_down(player: Player, at: Vector3, yaw: float) -> void:
 	_held_mascot.reparent(self, false)
 	_held_mascot.position = at
+	_held_mascot.rotation = Vector3(0.0, yaw, 0.0)
 	mascot_carried = false
 	player.carrying_bulky = false
+
+
+func _prank_missing_items_text() -> String:
+	var owl_missing := not mascot_placed and not mascot_carried
+	var diploma_missing := not diploma_placed and not diploma_carried
+	if not owl_missing and not diploma_missing:
+		return "Set the carried prop at the podium."
+	if owl_missing and diploma_missing and not mascot_staged:
+		return "Bring the owl and mock diploma from the residence common room."
+	if owl_missing and diploma_missing:
+		return "Collect the staged owl backstage and bring the mock diploma from the residence common room."
+	if owl_missing:
+		return "Collect the staged owl backstage." if mascot_staged else "Bring the owl from the residence common room."
+	return "Bring the mock diploma from the residence common room."
 
 
 func _build_stations() -> void:

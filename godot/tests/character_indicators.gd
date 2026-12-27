@@ -91,9 +91,14 @@ func _transitions(guard: Guard) -> void:
 	var player := game.mission.player
 	for i in 120:
 		guard.tick(DT, player, false, false)
+	_check(guard.reaction.kind == Kind.SEARCHING, "A pursuing guard searches the last sighting")
+	for i in 125:
+		guard.tick(DT, player, false, false)
 	_check(guard.reaction.kind == Kind.NONE, "Witness response clears")
 	prefs.values.distance = 4
-	guard.position.z = -13
+	# The previous pursuit moved the guard. Restore the isolated sight test pose.
+	guard.position = ORIGIN + Vector3.FORWARD * 13
+	guard.rotation.y = PI
 	guard.tick(DT, player, false)
 	_check(guard.suspicion == 0, "Double display distance cannot extend guard vision")
 	guard.position.z = -4
@@ -104,7 +109,7 @@ func _transitions(guard: Guard) -> void:
 		if stages.has(i):
 			_check(guard.reaction.kind == stages[i], "Detection stage at tick %d" % i)
 	guard.tick(DT, player, false, false)
-	_check(guard.reaction.kind == Kind.ALARMED, "Lost sight ends direct confirmation")
+	_check(guard.reaction.kind == Kind.SEARCHING, "Lost sight ends direct confirmation")
 	for i in 540:
 		guard.tick(DT, player, false, false)
 	_check(guard.reaction.kind == Kind.RELIEVED, "Relief when suspicion subsides")

@@ -104,6 +104,15 @@ func _run() -> void:
 			m.primary_secured = true
 			ui.update_hud(m)
 			_check(ui._slip.visible and "secured" in ui._slip.body.text, "Objective changes appear")
+		if job == Mission.Job.MAPLEWOOD:
+			m.player.position = Vector3(-45.15, 0.03, -4.8)
+			m.player.camera.look_at(m.maplewood.get_node("Folded property listing").global_position)
+			await physics_frame
+			m._interact_requested = true
+			m._update_maplewood(1.0 / 60)
+			ui.update_hud(m)
+			_check(m.maplewood.listing_collected and "Property listing" in ui._slip.body.text,
+				"Listing enters the pocket notes without revealing all directions")
 		if job == Mission.Job.COLLEGE:
 			m.college.solved = true
 			ui.update_hud(m)
@@ -112,6 +121,8 @@ func _run() -> void:
 		m.elapsed += 4.0
 		ui.update_hud(m)
 		_check(ui._notes.visible and not ui._slip.visible and ui._goal(m) in ui._objective.text, "Tab shows full notes")
+		if job == Mission.Job.MAPLEWOOD:
+			_check(m.maplewood.listing_hint() in ui._objective.text, "Tab retains the three side entrance hints")
 		Input.action_release("inventory")
 		ui.update_hud(m)
 		_check(not ui._notes.visible, "Releasing Tab clears notes")

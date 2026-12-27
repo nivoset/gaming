@@ -10,12 +10,12 @@ static func build(mission, prank: bool) -> void:
 	var security_route := [Vector3(0, GROUND, 18.5), Vector3(0, GROUND, 9), Vector3(0, GROUND, -11.5), Vector3(0, GROUND, 9)]
 	if prank:
 		security_route = [Vector3(0, GROUND, -11.5), Vector3(9.2, GROUND, -2), Vector3(9.2, GROUND, 8), Vector3(0, GROUND, 18.5)]
-	_guard(mission, "Campus security", security_route, Color("#566c78"), Guard.Model.COLLINS)
+	_guard(mission, "Campus security", security_route, Color("#566c78"), Guard.Model.COLLINS).security = true
 
 	var service_route := [Vector3(37, GROUND, -30), Vector3(18, GROUND, -35), Vector3(8, GROUND, -35), Vector3(18, GROUND, -35)]
 	if prank:
 		service_route = [Vector3(8, GROUND, -35), Vector3(37, GROUND, -30), Vector3(37, GROUND, -12), Vector3(37, GROUND, -30)]
-	_guard(mission, "Service lane security", service_route, Color("#4d5e68"), Guard.Model.COLLINS)
+	_guard(mission, "Service lane security", service_route, Color("#4d5e68"), Guard.Model.COLLINS).security = true
 
 	var clerk_route := [Vector3(-7, GROUND, -13), Vector3(-7, GROUND, -11.5), Vector3(-10, GROUND, -11.5), Vector3(-7, GROUND, -13)]
 	if prank:

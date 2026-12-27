@@ -125,3 +125,19 @@ static func controls(stand: Node3D) -> void:
 			_box(stand,Vector3(-0.155+i*0.058,0.674,-0.061+j*0.061),Vector3(0.048,0.021,0.048),IVORY)
 	_disc(stand,Vector3(0.114,0.673,0),0.067,0.019,BRASS)
 	_disc(stand,Vector3(0.114,0.698,0),0.051,0.037,RED)
+
+
+# Move a visual copy into the player's pocket. The original belongs to the
+# stand and must become inactive immediately, even during a second pickup.
+static func pocket(model: Node3D, camera: Camera3D) -> void:
+	var item := model.duplicate(0) as Node3D
+	camera.add_child(item)
+	item.global_transform = model.global_transform
+	var motion := item.create_tween().set_trans(Tween.TRANS_SINE)
+	motion.set_ease(Tween.EASE_OUT)
+	motion.tween_property(item, "position", Vector3(0.24, -0.18, -0.60), 0.20)
+	motion.parallel().tween_property(item, "rotation", Vector3(0.74, -0.18, -0.13), 0.20)
+	motion.set_ease(Tween.EASE_IN)
+	motion.tween_property(item, "position", Vector3(0.28, -0.66, -0.36), 0.20)
+	motion.parallel().tween_property(item, "rotation:z", -0.45, 0.20)
+	motion.tween_callback(item.queue_free)

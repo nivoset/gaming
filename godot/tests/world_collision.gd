@@ -209,6 +209,9 @@ func _check_player_cover() -> void:
 	_check(guard._has_sight(player), "Guard can see through the divider opening")
 
 	player.position = Vector3(-8, 0.04, 4.4)
+	player.rotation.y = PI
+	await physics_frame
+	_check(mission._interaction_target() == null, "Facing away keeps the nearby ledger inactive")
 	player.rotation.y = 0.0
 	await physics_frame
 	var object := mission._interaction_target()
@@ -231,6 +234,10 @@ func _check_conservatory_access() -> void:
 
 	await _use_near(mission, Vector3(-6.1, 0.04, 25.3))
 	_check(not mission.visitor_pass, "Reception asks for an invitation or group name")
+	mission.player.position = Vector3(6.4, 0.04, 26.75)
+	mission.player.rotation.y = PI
+	await physics_frame
+	_check(mission._interaction_target() == null, "Facing away keeps the nearby invitation inactive")
 	await _use_near(mission, Vector3(6.4, 0.04, 26.75))
 	_check(mission.has_invitation, "Terrace offers a spare invitation")
 	await _use_near(mission, Vector3(-6.1, 0.04, 25.3))
@@ -349,6 +356,7 @@ func _check_orchid_case() -> void:
 
 	mission = await _start_mission(Mission.Job.CONSERVATORY, 1)
 	await _use_near(mission, Vector3(-27.3, 0.04, 5.0), PI)
+	_check(mission.knows_release_code, "A level glance over the delivery clipboard reads the orders")
 	await _use_near(mission, ballast)
 	await _use_near(mission, release)
 	await _use_near(mission, orchid)

@@ -46,6 +46,7 @@ static func build(mission, m) -> void:
 		["AV technician",H,"#595040",Vector3(62,5.4,16),Vector3(62,5.4,31),Vector3(67,5.4,16),Vector3(62,5.4,36)]
 	]:
 		var staff = mission._add_guard(beat[0],PackedVector3Array([beat[3],beat[4]]),Color(beat[2]),beat[1])
+		staff.security = beat[0] in ["Loan attendant", "Stores officer"]
 		_style(staff)
 		var pin := StaffPin.new()
 		pin.name = "StaffPin"

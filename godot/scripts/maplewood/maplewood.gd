@@ -21,12 +21,15 @@ const UPSTAIRS := {
 }
 
 var visited: Array[String] = []
+var listing_collected := false
 var _room_finishes: Dictionary = {}
+var _listing: StaticBody3D
 
 
 func build() -> void:
 	var surfaces := Street.Surfaces.new()
 	var street_coupe := Street.build(self, surfaces)
+	_build_listing()
 	BennettLayout.build(self)
 	WhitmoreLayout.build(self)
 	ViewingLayout.build(self)
@@ -41,6 +44,54 @@ func build() -> void:
 	ViewingLighting.build(self)
 	for sign: Label3D in find_children("*", "Label3D", true, false):
 		sign.shaded = true
+
+
+func listing_hint() -> String:
+	return "Bennett: lane, side door\nWhitmore: west garden door\nViewing: rear stair to office"
+
+
+func collect_listing() -> void:
+	listing_collected = true
+	if _listing != null:
+		_listing.collision_layer = 0
+		_listing.visible = false
+
+
+func aiming_at_listing(player: Player) -> bool:
+	if _listing == null or listing_collected:
+		return false
+	var eye := player.camera.global_position
+	var query := PhysicsRayQueryParameters3D.create(eye, eye - player.camera.global_basis.z * 2.65, GEOMETRY | GLASS)
+	query.hit_from_inside = true
+	return get_world_3d().direct_space_state.intersect_ray(query).get("collider") == _listing
+
+
+func _build_listing() -> void:
+	# A folded agent's copy sits beside the market hours board at the forecourt.
+	box("Listing support shelf", Vector3(-45.15, 1.13, -6.25), Vector3(0.72, 0.08, 0.38),
+		Color("#72543d"), true, &"oak")
+	_listing = box("Folded property listing", Vector3(-45.15, 1.205, -6.25), Vector3(0.34, 0.07, 0.23),
+		Color("#dfd2b3"), true, &"matte_plaster")
+	_listing.rotation.y = -0.24
+	_listing.set_meta(&"interaction", &"listing")
+	var crease := MeshInstance3D.new()
+	crease.name = "Listing fold crease"
+	var crease_mesh := BoxMesh.new()
+	crease_mesh.size = Vector3(0.08, 0.012, 0.23)
+	crease.mesh = crease_mesh
+	crease.position.y = 0.041
+	crease.material_override = finish_material(&"matte_plaster", Color("#a6906b"))
+	_listing.add_child(crease)
+	var print := Label3D.new()
+	print.name = "Listing printed house numbers"
+	print.text = "02  ·  03  ·  05"
+	print.font_size = 9
+	print.pixel_size = 0.0019
+	print.position.y = 0.042
+	print.rotation.x = -PI / 2.0
+	print.modulate = Color("#4d493d")
+	print.shaded = true
+	_listing.add_child(print)
 
 
 func visit_upper_floor(at: Vector3) -> String:

@@ -22,6 +22,7 @@ func _run() -> void:
 	await _exam_via_print_room()
 	await _prank_via_foyer()
 	await _prank_via_loading()
+	await _prank_staged_owl_recovery()
 	await _check_auditorium_rake()
 	await _check_backstage_annex()
 	await _check_stairs_and_cover()
@@ -46,14 +47,21 @@ func _start(job: int) -> void:
 
 func _exam_via_offices() -> void:
 	await _start(College.EXAM)
+	var initial_objective := _mission.college.objective_text()
+	_check(initial_objective.contains("course notice or print job sheet"), "Exam objective directs the player to identify the packet")
 	# Wait for the first pickup to close, so this route proves the office recovery.
 	_mission.elapsed = College.PRINTS_COLLECTED_AT
 	await physics_frame
 	await physics_frame
 	_check(_mission.college.printer_closed and not _mission.college.stations["exam_print"].visible,
 		"Print collection ends and the office copy remains available")
+	_check(not _mission.college.objective_text().contains("faculty copy in Records"),
+		"Objective still asks the player to identify the packet after print collection ends")
 	await _walk_path([Vector3(0, 0, -15.1), Vector3(-1.85, 0, -15.25)])
 	await _use("exam_notice")
+	_check(_mission.college.objective_text() != initial_objective
+		and _mission.college.objective_text().contains("faculty copy in Records"),
+		"Course notice identifies the packet and directs the player to Records after collection ends")
 	await _walk_path([Vector3(-5, 0, -15.5), Vector3(-5, 3.2, -26.15), Vector3(-2, 3.2, -26.15),
 		Vector3(-2, 3.2, -21.35), Vector3(4.7, 3.2, -21.35), Vector3(5.9, 3.2, -23.85)])
 	await _use("exam_records")
@@ -71,6 +79,8 @@ func _exam_via_print_room() -> void:
 	Input.action_release("run")
 	await _use("print_docket")
 	_check(_mission.college.course_known, "Print-room docket independently identifies the final")
+	_check(_mission.college.objective_text().contains("print room or Records"),
+		"Print job sheet updates the objective and preserves the Records route")
 	await _walk(Vector3(7.65, 0, -28.55))
 	await _use("exam_print")
 	_check(_mission.primary_secured and _mission.college.last_exam_location == "exam_print", "Service entrance reaches the print packet before pickup")
@@ -108,6 +118,55 @@ func _prank_via_loading() -> void:
 	_check(_mission.primary_secured, "Both props can reach the podium from the loading door")
 	await _walk_path([Vector3(26.45, 0, -7.4), Vector3(27, 0, -12.55), Vector3(37.4, 0, -12.55), College.Campus.SERVICE_EXIT])
 	await _exit("Backstage prank route reaches debrief from the service lane")
+
+
+func _prank_staged_owl_recovery() -> void:
+	await _start(College.PRANK)
+	# Both routes are walked above. Isolate the split delivery and aim here.
+	var player := _mission.player
+	player.position = Vector3(-19.7, 0.04, 9.1)
+	await physics_frame
+	await _use("mascot")
+	player.position = Vector3(27, 0.04, -7.7)
+	await physics_frame
+	await _use("prop_table")
+	var staged_pos: Vector3 = _mission.college._held_mascot.global_position
+	_check(staged_pos.x < _mission.college.stations["prop_table"].position.x
+		and is_equal_approx(staged_pos.y, _mission.college.stations["prop_table"].position.y + 0.27)
+		and is_equal_approx(_mission.college._held_mascot.rotation.y, PI * 0.5),
+		"Staged owl rests on the tabletop near edge facing the loading passage")
+	player.position = Vector3(26.45, Auditorium.STAGE_HEIGHT, -5.35)
+	await physics_frame
+	await _use("podium")
+	var podium_instructions := _mission.prompt.to_lower()
+	_check(podium_instructions.contains("collect the staged owl backstage")
+		and podium_instructions.contains("bring the mock diploma from the residence common room")
+		and not podium_instructions.contains("bring the owl and mock diploma"),
+		"Instructions send the player to both correct locations after staging only the owl")
+	_mission.player.position = Vector3(-19.7, 0.04, 9.1)
+	_mission.player.velocity = Vector3.ZERO
+	await physics_frame
+	await _use("diploma")
+	player.position = Vector3(26.45, Auditorium.STAGE_HEIGHT, -5.35)
+	player.velocity = Vector3.ZERO
+	await physics_frame
+	await _use("podium")
+	_check(_mission.college.diploma_placed and not _mission.primary_secured
+		and _mission.prompt.to_lower().contains("collect the staged owl backstage"),
+		"Podium instructions name the staged owl after placing the diploma")
+	player.position = Vector3(27, 0.04, -7.7)
+	player.velocity = Vector3.ZERO
+	await physics_frame
+	_look_at(staged_pos + Vector3.UP * 0.82)
+	await physics_frame
+	_check(_mission.college.station_target(player) == _mission.college.stations["prop_table"],
+		"Owl body can be targeted from the loading passage")
+	await _press_interact()
+	_check(_mission.college.mascot_carried and not _mission.college.mascot_staged,
+		"Staged owl can be picked up from its west approach")
+	await _walk_path([Vector3(26.45, 0, -7.4), Vector3(26.45, Auditorium.STAGE_HEIGHT, -5.35)])
+	await _use("podium")
+	_check(_mission.primary_secured, "Staged owl and already placed diploma complete the prank")
 
 
 func _check_auditorium_rake() -> void:

@@ -1,6 +1,7 @@
 class_name LedgerMission
 extends Node3D
 
+const ThrowArc := preload("res://scripts/throw_arc.gd")
 const Props := preload("res://scripts/collection_props.gd")
 const SocialGroups := preload("res://scripts/social_groups.gd")
 const SocialCast := preload("res://scripts/social_cast.gd")
@@ -80,6 +81,13 @@ var case_key_unlatched := false
 var case_release_until := 0.0
 var tray_hold_until := 0.0
 var tray_inspection_requested := false
+# Keep reportable facts beyond the eight-line debug log and the life of a throw.
+var observers: Array[String] = []
+var pursuit_started := false
+var throw_seen := false
+var diversion_reported := false
+var ballast_swapped := false
+var caught_window := ""
 var notice := ""
 var events: Array[String] = []
 var prompt := ""
@@ -94,7 +102,10 @@ var _message := ""
 var _message_station: StaticBody3D
 var _message_until := 0.0
 var _interact_requested := false
+var throw_arc := ThrowArc.new()
+var _aiming_coin := false
 var _coin_requested := false
+var _throw_witnesses: Array[Guard] = []
 var _mist: MeshInstance3D
 var _walkway: MeshInstance3D
 var gallery_display: StaticBody3D
@@ -150,6 +161,7 @@ func _ready() -> void:
 		player.rotation_degrees.y = -24.0
 	player.footstep.connect(_hear_footstep)
 	add_child(player)
+	add_child(throw_arc)
 	if job in [Job.MAPLEWOOD, Job.COLLEGE, Job.MUSEUM]:
 		player.collision_mask |= College.GLASS
 
@@ -161,27 +173,41 @@ func _ready() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("interact"):
+		cancel_aim()
 		_interact_requested = true
-	elif event.is_action_pressed("throw_coin"):
+	elif event.is_action_pressed("throw_coin") and not throw_arc.flying:
+		_aiming_coin = true
+	elif event.is_action_released("throw_coin") and _aiming_coin:
 		_coin_requested = true
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
+		cancel_aim()
+
+
+func cancel_aim() -> void:
+	_aiming_coin = false
+	_coin_requested = false
+	throw_arc.hide_preview()
 
 
 func _physics_process(delta: float) -> void:
 	elapsed += delta
 	var climbing := job == Job.COLLEGE and college.windows.is_active()
 	groups.update(delta, player, _interact_requested or _coin_requested or climbing)
+	if job == Job.COLLEGE and (_interact_requested or _coin_requested or climbing):
+		college.wardrobe.conspicuous_until = elapsed + 1.5
+	_update_throw(delta, climbing)
+	_update_job(delta)
+	if _aiming_coin:
+		prompt = "Release Q to throw   ·   Right-click to cancel" if throw_arc.has_preview() else "Aim at a reachable surface"
+
+
+func _update_job(delta: float) -> void:
 	if job == Job.MUSEUM:
 		var staff_only := museum.restricted(player.position) or player.carrying_bulky
 		for guard in _guards:
-			guard.tick(delta, player, false, staff_only, groups.screen)
+			guard.tick(delta, player, false, staff_only or guard.pursuing(), groups.screen)
 		for visitor in _visitors:
 			visitor.tick(delta, player, false, false)
-		if _coin_requested:
-			_coin_requested = false
-			if player.carrying_bulky:
-				_say("You need both hands for the case.")
-			else:
-				_throw_coin()
 		museum.tick(delta, self)
 		if prompt.is_empty():
 			prompt = groups.dialogue
@@ -197,15 +223,12 @@ func _physics_process(delta: float) -> void:
 	var mist := in_mist()
 	var restricted := job == Job.GALLERY or is_staff_area()
 	for guard in _guards:
-		guard.tick(delta, player, mist, restricted, groups.screen)
+		guard.tick(delta, player, mist, restricted or guard.pursuing(), groups.screen)
 	for visitor in _visitors:
 		visitor.tick(delta, player, false, false)
 	if job == Job.CONSERVATORY:
 		_update_venue_access(delta)
 
-	if _coin_requested:
-		_coin_requested = false
-		_throw_coin()
 	var target := _interaction_target()
 	if _interact_requested:
 		_interact_requested = false
@@ -224,7 +247,7 @@ func _update_maplewood(delta: float) -> void:
 		_maplewood_margaret.pause_for_inspection(Vector3(26, 0, -5.0), 4.0 if maplewood.after_dark else 8.0)
 	_margaret_at_balcony = margaret_outside
 	for guard in _guards:
-		guard.tick(delta, player, false, restricted, groups.screen)
+		guard.tick(delta, player, false, restricted or guard.pursuing(), groups.screen)
 	for visitor in _visitors:
 		visitor.tick(delta, player, false, false)
 	var visited_house := maplewood.visit_upper_floor(at)
@@ -234,22 +257,26 @@ func _update_maplewood(delta: float) -> void:
 			primary_secured = true
 			_say("All three houses scouted. Return to Arthur’s Market.")
 
-	if _coin_requested:
-		_coin_requested = false
-		_throw_coin()
 	var at_market := primary_secured and at.distance_squared_to(Maplewood.START) < 9.0
-	var door := maplewood.door_target(player)
+	var listing := maplewood.aiming_at_listing(player)
+	var door := maplewood.door_target(player) if not listing else null
 	if _interact_requested:
 		_interact_requested = false
 		if at_market:
 			extracted.emit()
 			return
-		if door != null:
+		if listing:
+			maplewood.collect_listing()
+			_log("Collected the property listing at Arthur’s Market")
+			_say("Property listing pocketed. Hold Tab for side entrances.")
+		elif door != null:
 			_say(maplewood.operate(door))
 	if elapsed < _message_until:
 		prompt = _message
 	elif at_market:
 		prompt = "E   Finish survey"
+	elif listing:
+		prompt = "E   Take the folded property listing"
 	else:
 		prompt = maplewood.door_prompt(door) if door != null else _nearby_cue()
 
@@ -260,19 +287,14 @@ func _update_college(delta: float) -> void:
 	if college.update_schedule(elapsed):
 		_log("The print-room collection has ended. A faculty copy is still in Records.")
 	var restricted := college.restricted(player.position)
-	if _interact_requested or _coin_requested or college.windows.is_active():
-		college.wardrobe.conspicuous_until = elapsed + 1.5
 	var in_role := college.wardrobe.fits_role(player, elapsed)
 	for guard in _guards:
-		guard.tick(delta, player, false, restricted, groups.screen, in_role)
+		guard.tick(delta, player, false, restricted or guard.pursuing(), groups.screen, in_role)
 	for visitor in _visitors:
 		visitor.tick(delta, player, false, false)
 	if college.windows.is_active():
 		_update_window_climb(delta)
 		return
-	if _coin_requested:
-		_coin_requested = false
-		_throw_coin()
 	var exit_ready := primary_secured and college.at_exit(player.position)
 	var light_switch := college.light_controls.target(player)
 	var station := college.station_target(player) if light_switch == null else null
@@ -341,12 +363,12 @@ func _start_window_climb(window: String) -> void:
 
 func _update_window_climb(delta: float) -> void:
 	_interact_requested = false
-	_coin_requested = false
 	var window := college.windows.active_label
 	var result := college.windows.advance(player, delta)
 	var observer := college.windows.witness(player, _guards + _visitors)
 	if observer != null:
 		window_caught = true
+		caught_window = window.to_lower()
 		_confirm_notice(observer.patrol_name, "seen climbing at the " + window.to_lower())
 		attempt_failed.emit()
 		return
@@ -367,7 +389,7 @@ func tools_text() -> String:
 		var tools := "%s   /   %s" % [coin_text, line_text]
 		return tools if carried_items.is_empty() else tools + "   /   " + carried_items
 	if job == Job.MAPLEWOOD:
-		return coin_text
+		return coin_text + "   /   Property listing" if maplewood.listing_collected else coin_text
 	if job == Job.CONSERVATORY:
 		var carried := PackedStringArray([coin_text])
 		if optional_secured:
@@ -387,7 +409,7 @@ func tools_text() -> String:
 		if has_case_ballast:
 			carried.append("Tray ballast")
 		return "   /   ".join(carried)
-	var gallery_items := PackedStringArray([coin_text, line_text])
+	var gallery_items := PackedStringArray([coin_text])
 	if optional_secured:
 		gallery_items.append("Ledger page")
 	if primary_secured:
@@ -549,12 +571,21 @@ func _interaction_target() -> StaticBody3D:
 	var closest := 2.2
 	for item in _interactables:
 		var distance := _target_distance(item)
-		if distance < closest:
+		if distance < closest and _aims_at(item, eye):
 			query.to = item.global_position
 			if space.intersect_ray(query).get("collider") == item:
 				closest = distance
 				nearest = item
 	return nearest
+
+
+func _aims_at(item: StaticBody3D, eye: Vector3) -> bool:
+	# Check the top of low stands as well as their centre. A player looking
+	# over a clipboard can be nearly a metre above its supporting collider.
+	var forward := -player.camera.global_basis.z
+	var center := item.global_position
+	var top := center + Vector3.UP * minf(0.5, maxf(0.0, eye.y - center.y))
+	return forward.dot(eye.direction_to(center)) >= 0.7 or forward.dot(eye.direction_to(top)) >= 0.7
 
 
 func _target_distance(item: StaticBody3D) -> float:
@@ -591,7 +622,7 @@ func _context_prompt(target: StaticBody3D) -> String:
 		Interaction.FOYER_DOOR:
 			return "E   Present visitor pass" if visitor_pass else "E   Check the foyer door"
 		Interaction.INVITATION:
-			return "" if has_invitation else "E   Take a spare invitation"
+			return "" if has_invitation or visitor_pass else "E   Take a spare invitation"
 		Interaction.SHIFT_TAG:
 			return "" if has_shift_tag else "E   Take the shift tag"
 		Interaction.DELIVERY_DOOR:
@@ -667,6 +698,8 @@ func _interact(target: StaticBody3D) -> void:
 				_say("For check-in, bring an invitation from the terrace or learn a group’s name from the guests.")
 				return
 			visitor_pass = true
+			# Leave unused invitations on the terrace for other guests.
+			_interactables.erase(get_node("Spare invitation"))
 			_log("Visitor pass issued • " + ("invitation" if has_invitation else "Briar Society"))
 			_say("Visitor pass issued. Show it at the foyer door.")
 		Interaction.FOYER_DOOR:
@@ -677,7 +710,7 @@ func _interact(target: StaticBody3D) -> void:
 			_log("Foyer door opened with visitor pass" if visitor_pass else "Foyer exit unlatched from inside")
 			_say("Foyer open. The collection beyond is staff only.")
 		Interaction.INVITATION:
-			if not has_invitation:
+			if not has_invitation and not visitor_pass:
 				has_invitation = true
 				_mark_secured(target)
 				_log("Spare invitation picked up on the terrace")
@@ -765,6 +798,7 @@ func _prepare_orchid_pickup() -> bool:
 		return false
 	if has_case_ballast:
 		has_case_ballast = false
+		ballast_swapped = true
 		_log("Ballast swapped into the pressure tray")
 		return true
 	if tray_hold_remaining() > 0:
@@ -776,7 +810,9 @@ func _prepare_orchid_pickup() -> bool:
 func _mark_secured(target: StaticBody3D) -> void:
 	for child in ["Pickup", "Ledger"]:
 		if target.has_node(child):
-			target.get_node(child).hide()
+			var model := target.get_node(child) as Node3D
+			Props.pocket(model, player.camera)
+			model.hide()
 			_interactables.erase(target)
 			return
 	if job == Job.GALLERY:
@@ -785,18 +821,63 @@ func _mark_secured(target: StaticBody3D) -> void:
 	surface.material_override = _secured
 
 
-func _throw_coin() -> void:
-	if coins == 0:
-		_say("No coins remaining.")
+func _update_throw(delta: float, climbing: bool) -> void:
+	if throw_arc.flying:
+		var impact := throw_arc.advance(delta)
+		if impact.is_finite():
+			_land_coin(impact)
+	if not _aiming_coin:
 		return
-	var listener := _nearest_guard(player.position, 14.0)
-	if listener == null:
-		_say("No guard can hear a coin here. Coin preserved.")
+	if climbing or _interact_requested:
+		cancel_aim()
 		return
+	if player.carrying_bulky or coins == 0:
+		cancel_aim()
+		if player.carrying_bulky:
+			_say("You need both hands for the case." if job == Job.MUSEUM else "Set down the owl to free your hands.")
+		else:
+			_say("No coins remaining.")
+		return
+	var valid := throw_arc.predict(player.camera)
+	if not _coin_requested:
+		if valid:
+			throw_arc.preview(player.camera)
+		else:
+			throw_arc.hide_preview()
+		return
+	cancel_aim()
+	if not valid:
+		_say("No room to throw. Coin kept.")
+		return
+	var at := throw_arc.path[-1]
+	if _nearest_guard(at, 14.0, true) == null:
+		_say("Nobody can investigate there. Coin kept.")
+		return
+
+	# Remember who saw the release, before anyone moves or turns to the sound.
+	_throw_witnesses.clear()
+	for person in _guards + _visitors:
+		if person.sees_throw(player, in_mist()):
+			_throw_witnesses.append(person)
+			throw_seen = true
+			person.watch_thrower(player.camera.global_position)
 	coins -= 1
-	_log("Coin thrown • sound stimulus recorded")
-	listener.investigate(player.position, "coin sound")
-	_say("Coin thrown. Nearest eligible listener investigates.")
+	throw_arc.launch()
+	_log("Coin thrown")
+	_say("Coin thrown.", 0.55)
+
+
+func _land_coin(at: Vector3) -> void:
+	var listener := _nearest_guard(at, 14.0, true, _throw_witnesses)
+	if listener != null:
+		listener.investigate(at, "coin sound")
+		if not _throw_witnesses.is_empty():
+			diversion_reported = true
+	if not _throw_witnesses.is_empty():
+		_say("Someone saw you throw it.", 1.6)
+	elif listener == null:
+		_say("No one followed the sound.", 1.4)
+	_throw_witnesses.clear()
 
 
 func _hear_footstep(at: Vector3, crouched: bool) -> void:
@@ -811,7 +892,7 @@ func _hear_footstep(at: Vector3, crouched: bool) -> void:
 		listener.investigate(at, "footsteps")
 
 
-func _nearest_guard(at: Vector3, hearing_range: float) -> Guard:
+func _nearest_guard(at: Vector3, hearing_range: float, coin := false, excluded: Array[Guard] = []) -> Guard:
 	var closest := hearing_range
 	var nearest: Guard
 	# A coin or a step travels from the floor, independently of the player's
@@ -819,6 +900,8 @@ func _nearest_guard(at: Vector3, hearing_range: float) -> Guard:
 	var source := at + Vector3.UP * 0.15
 	var space := get_world_3d().direct_space_state
 	for guard in _guards:
+		if coin and (guard in excluded or not guard.can_investigate_coin()):
+			continue
 		var distance := guard.global_position.distance_to(at)
 		if distance >= closest or absf(at.y - guard.global_position.y) > 2.0:
 			continue
@@ -841,6 +924,12 @@ func _pressure_crossed(body: Node3D) -> void:
 
 
 func _confirm_notice(patrol_name: String, stimulus: String) -> void:
+	for guard in _guards:
+		if guard.pursuing():
+			pursuit_started = true
+			break
+	if patrol_name not in observers:
+		observers.append(patrol_name)
 	notice = patrol_name + " / " + stimulus
 	_log("Confirmed notice • " + notice)
 
@@ -892,8 +981,8 @@ func _build_world() -> void:
 	if job == Job.GALLERY:
 		Gallery.new().build(self)
 		_build_navigation()
-		_add_guard("Gallery patrol", [Vector3(-2, 0, 2), Vector3(8, 0, 2), Vector3(8, 0, -5), Vector3(-2, 0, -5)])
-		_add_guard("Night guard", [Vector3(10, 0, -10), Vector3(-9, 0, -10), Vector3(-9, 0, 9), Vector3(10, 0, 9)])
+		_add_guard("Gallery patrol", [Vector3(-2, 0, 2), Vector3(8, 0, 2), Vector3(8, 0, -5), Vector3(-2, 0, -5)]).security = true
+		_add_guard("Night guard", [Vector3(10, 0, -10), Vector3(-9, 0, -10), Vector3(-9, 0, 9), Vector3(10, 0, 9)]).security = true
 		return
 	var accent := _plant
 	_build_lighting()
@@ -1087,7 +1176,8 @@ func _build_lighting() -> void:
 
 func _add_conservatory_cast() -> void:
 	_collection_guard = _add_guard("Collection guard", [Vector3(-2, 0, 2), Vector3(8, 0, 2), Vector3(8, 0, -5), KEY_AUDIT_POINT], Color("#344d55"))
-	_add_guard("Foyer security", [Vector3(3.6, 0, 12.3), Vector3(-6.1, 0, 12.2), Vector3(-1.5, 0, 8.25), Vector3(2, 0, 11.2)], Color("#344d55"))
+	_collection_guard.security = true
+	_add_guard("Foyer security", [Vector3(3.6, 0, 12.3), Vector3(-6.1, 0, 12.2), Vector3(-1.5, 0, 8.25), Vector3(2, 0, 11.2)], Color("#344d55")).security = true
 	_groundskeeper = _add_guard("Groundskeeper", [Vector3(-22.5, 0, 12.7), Vector3(-25.7, 0, 10.0), Vector3(-23.1, 0, 3.5), Vector3(-18.2, 0, 2.65), Vector3(-19.4, 0, 6.8)], Color("#6b6147"), Guard.Model.HAROLD)
 	_add_visitor("Reception host", [Vector3(-6.1, 0, 22.7)], Color("#80594f"), "May I see your invitation?", Guard.Model.MARGARET)
 	_usher = _add_visitor("Preview usher", [Vector3(3.2, 0, 20.8), Vector3(0, 0, 18.3), Vector3(0.9, 0, 19.8), Vector3(4.9, 0, 23.9), Vector3(5.4, 0, 27.5)], Color("#80594f"), "I’ll hold the foyer door on my next round.", Guard.Model.HAROLD)

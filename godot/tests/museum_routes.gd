@@ -187,6 +187,23 @@ func _cup(evidence: String, exit_id: String, interrupted: bool) -> void:
 	await _press()
 	_check(mission.primary_secured and player.carrying_bulky,"Case original • "+evidence+" "+mission.prompt)
 	_check(not cart._cups[cart.original].visible and cart._cups[1-cart.original].visible,"One original")
+	if evidence=="photo" and not interrupted:
+		var clerk = venue.watches[0]
+		var original_position: Vector3 = clerk.position
+		clerk.position = Museum.DESKS.ticket[0] + Vector3(1, 0, 2)
+		await _visit("ticket")
+		_check(not venue._case_stashed and player.carrying_bulky and "handoff" in mission.notice, "Witness stops the handoff")
+		clerk.position = original_position
+		await _visit("ticket")
+		_check(venue._case_stashed and not player.carrying_bulky and is_instance_valid(venue._held),"Stash one visible fitted case and free both hands")
+		_check(venue.inventory_text().contains("at information desk") and venue.objective_text().contains("Retrieve"),"Inventory and objective record the stashed case")
+		_check(venue._held.get_parent() == venue and is_equal_approx(venue._held.position.y, 1.03), "Case rests on the desk")
+		_check(venue.prompt_for("ticket",player).contains("Retrieve"),"Desk prompt offers case retrieval")
+		_check(venue.prompt_for(exit_id,player).contains("Retrieve"),"Exit prompt requires case retrieval")
+		await _visit(exit_id)
+		_check(game.screen==game.Screen.PLAYING,"Cannot leave while case is stashed")
+		await _visit("ticket")
+		_check(not venue._case_stashed and player.carrying_bulky,"Retrieve case before departure")
 	await _visit(exit_id)
 	_check(game.screen==game.Screen.DEBRIEF,"Exit with original via "+exit_id)
 	print(evidence," • ",venue.method," • ",exit_id)
@@ -198,11 +215,29 @@ func _opening(sequence: Array, exit_id: String) -> void:
 	_check(venue.method.is_empty(),"No early projection")
 	for id in sequence:
 		await _visit(id)
+		if id=="print":
+			_check(venue.inventory_text()=="LC 38 • Caption strip","Printed strip remains in inventory until mounted")
+			_check(not venue.prompt_for("print",mission.player).contains("Set Ada Vale"),"Printed order no longer advertises printing")
+		if id=="label" and venue.route_flags.has("printed"):
+			# Alice may acknowledge the caption in the same tick.
+			_check(venue.method == "Gallery caption" and not venue.inventory_text().contains("Caption strip"),"Mounted strip leaves inventory")
+			_check(not venue.prompt_for("label",mission.player).contains("Mount the corrected strip"),"Mounted caption is not offered again")
+		if id=="photo" or id=="demo":
+			_check(venue.inventory_text()=="Frame 12","Frame remains in inventory until loaded")
+		if id=="projection":
+			_check(venue.inventory_text()=="Slide loaded","Loaded slide remains until cued")
+		if id=="library":
+			_check(venue.prompt_for("library",mission.player).contains("Proof examined"),"Examined proof prompt reflects completed task")
+		if id=="register" and sequence.has("library"):
+			_check(venue.prompt_for("register",mission.player).contains("Release collected"),"Collected release prompt reflects completed task")
+		if id=="curator":
+			_check(venue.prompt_for("curator",mission.player).contains("Approval granted"),"Approved correction prompt reflects completed task")
 	for i in 900:
 		if mission.primary_secured:
 			break
 		await physics_frame
 	_check(mission.primary_secured and not venue._reader_name.is_empty(),"Visitor acknowledged "+str(sequence))
+	_check(venue.inventory_text()=="Ada Vale credited","Completed opening does not show a waiting state")
 	await _visit(exit_id)
 	_check(game.screen==game.Screen.DEBRIEF,"Leave opening via "+exit_id)
 	print(venue.method," • ",venue._reader_name," • ",exit_id)

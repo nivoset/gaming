@@ -30,6 +30,10 @@ const SOCIAL_RANGE := 5.0
 const GLANCE_SECONDS := 2.1
 const GLANCE_COOLDOWN := 5.0
 const SPEED := 1.65
+const PURSUIT_SPEED := 5.3
+const PURSUIT_ACCEL := 12.0
+const PURSUIT_MEMORY := 4.0
+const STANDOFF := 1.0
 const BODY_RADIUS := 0.36
 const BODY_HEIGHT := 1.78
 const INVESTIGATION_TIMEOUT := 15.0
@@ -43,6 +47,9 @@ var suspicion := 0.0
 var character_model := Model.COLLINS
 var skin_color := Color.TRANSPARENT
 var visitor := false
+var security := false
+var _pursuit_left := 0.0
+var _last_seen := Vector3.INF
 var social_target := Vector3.INF
 var social_focus := Vector3.INF
 var screened := false
@@ -116,7 +123,14 @@ func _ready() -> void:
 func tick(delta: float, player: Player, mist_reduces_sight: bool, can_notice := true, screen: Array[Vector3] = [], in_role := false) -> void:
 	var start := global_position
 	_advance_glance(delta)
-	if _investigation_timer > 0.0:
+	if _pursuit_left > 0.0:
+		# Steering uses the last verified position, never the hidden player's transform.
+		_move_toward(_last_seen, PURSUIT_SPEED, delta, true)
+		_pursuit_left = maxf(0.0, _pursuit_left - delta)
+		if _pursuit_left <= 0.0:
+			collision_layer &= ~Player.PURSUER_LAYER
+			collision_mask &= ~Player.PLAYER_LAYER
+	elif _investigation_timer > 0.0:
 		_move_toward(_investigation_point, SPEED * 1.25 * _personal_pace, delta)
 		if position.distance_to(_investigation_point) < 0.65:
 			_investigation_timer -= delta
@@ -167,7 +181,10 @@ func tick(delta: float, player: Player, mist_reduces_sight: bool, can_notice := 
 			_move_toward(patrol[_waypoint], (1.25 if visitor else SPEED) * _personal_pace, delta)
 	if _locomotion != null:
 		var travel := global_position - start
-		_locomotion.step(delta, Vector2(travel.x, travel.z).length())
+		# The imported patrol cycle has a walking stride. Lengthen it at a
+		# sprint so the feet do not cycle four times per second.
+		var stride_scale := 1.0 + smoothstep(2.2, PURSUIT_SPEED, _move_speed)
+		_locomotion.step(delta, Vector2(travel.x, travel.z).length() / stride_scale)
 	if visitor:
 		_update_face(delta, player, false)
 		return
@@ -180,7 +197,7 @@ func tick(delta: float, player: Player, mist_reduces_sight: bool, can_notice := 
 		sight_range = 5.0
 	var facing := distance < 3.0 or -global_basis.z.dot(offset.normalized()) > 0.05
 	var seen := can_notice and distance < sight_range and facing and _has_sight(player)
-	screened = (seen and distance >= 3.5 and suspicion <= 65.0 and _notice_cooldown <= 0.0
+	screened = (seen and _pursuit_left <= 0.0 and distance >= 3.5 and suspicion <= 65.0 and _notice_cooldown <= 0.0
 			and _witness_time <= 0.0 and _behind_group(player.position, screen))
 	seen = seen and not screened
 	observing = seen
@@ -191,6 +208,8 @@ func tick(delta: float, player: Player, mist_reduces_sight: bool, can_notice := 
 		if in_role and distance >= 3.5 and suspicion < 65 and _notice_cooldown <= 0 and _witness_time <= 0:
 			rate *= 0.4
 		suspicion = minf(100.0, suspicion + delta * rate)
+		if security and (suspicion >= 100.0 or _pursuit_left > 0.0):
+			_pursue(player.position)
 		if suspicion >= 100.0 and _notice_cooldown <= 0.0:
 			_notice_cooldown = 10.0
 			face.react(Face.Mood.STERN, 1.2)
@@ -209,7 +228,7 @@ func tick(delta: float, player: Player, mist_reduces_sight: bool, can_notice := 
 
 
 func distracted() -> bool:
-	return _glance_point.is_finite() or _investigation_timer > 0 or _witness_time > 0 or suspicion > 20
+	return _pursuit_left > 0.0 or _glance_point.is_finite() or _investigation_timer > 0 or _witness_time > 0 or suspicion > 20
 
 
 # Cover is directional and belongs to this observer. Leave the physical sight
@@ -231,7 +250,7 @@ func _draw_attention(point: Vector3) -> void:
 
 
 func follow_attention(source: LedgerGuard, point: Vector3) -> void:
-	if source == self or _glance_cooldown > 0 or suspicion > 20 or _investigation_timer > 0:
+	if source == self or _pursuit_left > 0.0 or _glance_cooldown > 0 or suspicion > 20 or _investigation_timer > 0:
 		return
 	if _witness_time > 0 or face.is_looking_elsewhere() or not is_visible_in_tree():
 		return
@@ -279,12 +298,32 @@ func _cancel_glance() -> void:
 	_resume_heading = INF
 
 
+func pursuing() -> bool:
+	return _pursuit_left > 0.0
+
+
+func _pursue(at: Vector3) -> void:
+	if _pursuit_left <= 0.0:
+		# Only pursuing security can block the escape. Crowds stay passable.
+		collision_layer |= Player.PURSUER_LAYER
+		collision_mask |= Player.PLAYER_LAYER
+		_cancel_glance()
+		_investigation_timer = 0.0
+		_investigation_stimulus = ""
+		_stop_timer = 0.0
+		_look_toward = Vector3.INF
+	_pursuit_left = PURSUIT_MEMORY
+	_last_seen = Vector3(at.x, position.y, at.z)
+
+
 func confirm_witness(at: Vector3) -> void:
 	# A witnessed lift at Linden can interrupt the theft in a public room
 	# without going through the normal suspicion meter.
 	_cancel_glance()
 	if _glance_cooldown <= 0:
 		_draw_attention(at)
+	if security:
+		_pursue(at)
 	_witness_time = 1.8
 	face.react(Face.Mood.STERN, _witness_time, at)
 	reaction.set_kind(Cue.CONFIRMED, 0.0)
@@ -292,8 +331,10 @@ func confirm_witness(at: Vector3) -> void:
 
 func _update_reaction(delta: float, seen: bool, greeting: bool) -> void:
 	_witness_time = maxf(0.0, _witness_time - delta)
-	if _witness_time > 0 or (seen and suspicion >= 100.0):
+	if (_witness_time > 0 and not pursuing()) or (seen and (suspicion >= 100.0 or pursuing())):
 		reaction.set_kind(Cue.CONFIRMED, delta)
+	elif _pursuit_left > 0.0:
+		reaction.set_kind(Cue.SEARCHING, delta, _last_seen)
 	elif suspicion > 65.0:
 		reaction.set_kind(Cue.ALARMED, delta)
 	elif suspicion > 20.0 and (seen or _investigation_timer <= 0):
@@ -314,7 +355,7 @@ func _update_reaction(delta: float, seen: bool, greeting: bool) -> void:
 func _update_face(delta: float, player: Player, seen: bool) -> void:
 	var mood := Face.Mood.CALM
 	var target := Vector3.INF
-	if suspicion >= 100.0:
+	if suspicion >= 100.0 or (seen and pursuing()):
 		mood = Face.Mood.STERN
 	elif suspicion > 65.0:
 		mood = Face.Mood.ALARMED
@@ -328,6 +369,8 @@ func _update_face(delta: float, player: Player, seen: bool) -> void:
 	var offset := player.camera.global_position - eye
 	if seen:
 		target = player.camera.global_position
+	elif pursuing():
+		target = _last_seen + Vector3.UP * 1.4
 	elif _investigation_timer > 0:
 		target = _investigation_point
 	elif _glance_left > 0 and mood == Face.Mood.CALM:
@@ -346,10 +389,35 @@ func _update_face(delta: float, player: Player, seen: bool) -> void:
 	_update_reaction(delta, seen, greeting and face.mood == Face.Mood.FRIENDLY)
 
 
-func investigate(at: Vector3, stimulus: String) -> void:
-	_cancel_glance()
-	if _investigation_timer > 0.0 and _investigation_stimulus == "coin sound":
+func sees_throw(player: Player, mist: bool) -> bool:
+	# Public areas still have eyewitnesses. A close sound behind someone
+	# is not visual evidence of who threw it.
+	var offset := player.camera.global_position - eye_position()
+	var reach := 5.0 if mist else (8.0 if player.crouched else 12.0)
+	return is_visible_in_tree() and offset.length_squared() < reach * reach \
+		and -global_basis.z.dot(offset.normalized()) > 0.05 and _has_sight(player)
+
+
+func watch_thrower(at: Vector3) -> void:
+	# No automatic crime report. Hold the glance on the release point, even
+	# for a visitor, without tracking the player through cover.
+	if _witness_time > 0.0 or suspicion > 65.0:
 		return
+	face.react(Face.Mood.CURIOUS, 1.6, at)
+
+
+func can_investigate_coin() -> bool:
+	return is_visible_in_tree() and _witness_time <= 0.0 and _pursuit_left <= 0.0 and not _following_coin()
+
+
+func _following_coin() -> bool:
+	return _investigation_timer > 0.0 and _investigation_stimulus == "coin sound"
+
+
+func investigate(at: Vector3, stimulus: String) -> void:
+	if _pursuit_left > 0.0 or _following_coin():
+		return
+	_cancel_glance()
 	var already_following := _investigation_timer > 0.0 and _investigation_stimulus == stimulus
 	if not _activities.is_empty():
 		_stop_timer = 0.0
@@ -363,7 +431,7 @@ func investigate(at: Vector3, stimulus: String) -> void:
 
 
 func pause_for_inspection(target: Vector3, seconds: float) -> bool:
-	if _investigation_timer > 0.0:
+	if _pursuit_left > 0.0 or _investigation_timer > 0.0:
 		return false
 	_cancel_glance()
 	_stop_timer = maxf(_stop_timer, seconds)
@@ -371,7 +439,7 @@ func pause_for_inspection(target: Vector3, seconds: float) -> bool:
 	return true
 
 
-func _move_toward(target: Vector3, speed: float, delta: float) -> void:
+func _move_toward(target: Vector3, speed: float, delta: float, pursuing := false) -> void:
 	var direction := target - global_position
 	var horizontal := Vector2(direction.x, direction.z)
 	if horizontal.length_squared() <= 0.01:
@@ -394,10 +462,17 @@ func _move_toward(target: Vector3, speed: float, delta: float) -> void:
 		_navigation_target = Vector3.INF
 
 	var heading := atan2(-travel_direction.x, -travel_direction.y)
-	rotation.y = rotate_toward(rotation.y, heading, TURN_RATE * delta)
+	var turn_rate := 10.0 if pursuing else TURN_RATE
+	rotation.y = rotate_toward(rotation.y, heading, turn_rate * delta)
 	var alignment := cos(angle_difference(rotation.y, heading))
 	var wanted_speed := speed if alignment > 0.05 else 0.0
-	_move_speed = move_toward(_move_speed, wanted_speed, (ACCELERATION if wanted_speed > _move_speed else BRAKING) * delta)
+	var rate := ACCELERATION if wanted_speed > _move_speed else BRAKING
+	if pursuing:
+		rate = PURSUIT_ACCEL
+		# Brake within a stride of the suspect rather than circling the target.
+		var gap := maxf(0.0, horizontal.length() - STANDOFF)
+		wanted_speed = minf(wanted_speed, sqrt(2.0 * rate * gap))
+	_move_speed = move_toward(_move_speed, wanted_speed, rate * delta)
 	# Drive in the direction the model faces. This makes sharp turns resolve as
 	# a turn in place followed by forward travel instead of lateral/backward drift.
 	var facing := Vector2(-sin(rotation.y), -cos(rotation.y))

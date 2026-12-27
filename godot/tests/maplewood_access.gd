@@ -18,6 +18,7 @@ func _run() -> void:
 	await _check_solid_sight_and_movement()
 	await _check_player_pace()
 	await _check_stairs()
+	await _check_listing()
 	await _check_house_approaches(false)
 	await _check_house_approaches(true)
 	quit(0 if _failures == 0 else 1)
@@ -112,6 +113,31 @@ func _check_stairs() -> void:
 				break
 		_check(player.global_position.distance_to(upper) < 0.8, "%s ramp is traversable by the player capsule" % label)
 		_check(player.global_position.y < upper.y + 0.25, "%s does not launch the player through the upper wall" % label)
+	map.queue_free()
+	await physics_frame
+
+
+func _check_listing() -> void:
+	var map := await _new_map(false)
+	var player := Player.new()
+	map.add_child(player)
+	player.set_physics_process(false)
+	player.position = Vector3(-45.15, 0.0, -4.8)
+	await physics_frame
+	player.camera.look_at(map.get_node("Folded property listing").global_position)
+	_check(not map.listing_collected and map.aiming_at_listing(player),
+		"Arthur’s Market listing is available when deliberately aimed at")
+	var hint: String = map.listing_hint()
+	_check(hint.contains("lane, side door") and hint.contains("west garden door") and hint.contains("rear stair to office"),
+		"The optional listing retains side and rear access directions")
+	_check(map.visited.is_empty(), "The optional listing does not count as a surveyed house")
+	player.rotation.y += PI
+	player.camera.rotation = Vector3.ZERO
+	_check(not map.aiming_at_listing(player), "Facing away leaves the market listing untargeted")
+	map.collect_listing()
+	_check(map.listing_collected and not map.aiming_at_listing(player)
+		and map.get_node("Folded property listing").collision_layer == 0,
+		"Collecting the listing records it and removes its target")
 	map.queue_free()
 	await physics_frame
 

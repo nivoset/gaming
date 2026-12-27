@@ -1,0 +1,219 @@
+scope,key,variant,en,es
+shared,headline.ledger,v01,#item# and #ledger_name# page both missing,Faltan la #item# y una hoja del #ledger_name#
+shared,headline.ledger,v02,"A gap in the #ledger_name#, a missing #item#",Una hoja menos en el #ledger_name# y ni rastro de la #item#
+shared,headline.missing,v01,#item# vanishes from display,Desaparece la #item#
+shared,headline.missing,v02,Where is the #item#?,¿Dónde está la #item#?
+shared,headline.missing,v03,Search for missing #item#,Buscan la #item# desaparecida
+shared,headline.missing,v04,#item# disappears without a witness,La #item# desaparece sin testigos
+shared,headline.pursuit,v01,#item# thief eludes pursuit,Huida tras el robo de la #item#
+shared,headline.pursuit,v02,Security gives chase as #item# vanishes,Persecución por el robo de la #item#
+shared,headline.pursuit,v03,Thief slips away with the #item#,El ladrón escapa con la #item#
+shared,headline.pursuit,v04,Chase ends with #item# still missing,"Tras la persecución, sigue sin aparecer la #item#"
+shared,headline.sighting,v01,Witness comes forward in #item# case,Un testigo en el caso de la #item#
+shared,headline.sighting,v02,Sighting reported as #item# vanishes,Avistan al sospechoso del robo de la #item#
+shared,headline.sighting,v03,"#item# missing, suspect seen",Falta la #item# y hay testigos
+shared,rule.chase,v01,"Security gave chase, but the suspect got away.","Los vigilantes emprendieron la persecución, pero el sospechoso escapó."
+shared,rule.chase,v02,The suspect eluded a security patrol in the chase.,El sospechoso logró eludir a la patrulla que lo perseguía.
+shared,rule.chase,v03,A pursuit by security ended without an arrest.,La persecución de los vigilantes terminó sin detenciones.
+shared,rule.chase,v04,Security lost the suspect in the chase.,Los vigilantes perdieron de vista al sospechoso durante la persecución.
+shared,rule.coin,v01,A witness saw someone toss a #coin_name#.,Un testigo vio a alguien lanzar una #coin_name#.
+shared,rule.coin,v02,One witness remembered a #coin_name# sailing through the air.,Un testigo recordó una #coin_name# que atravesó el aire.
+shared,rule.coin,v03,One witness recalled seeing a #coin_name# thrown.,Un testigo recordó haber visto cómo lanzaban una #coin_name#.
+shared,rule.coin_lead,v01,A witness saw a #coin_name# sail through the air. A patrol went to investigate the sound.,Un testigo vio volar una #coin_name#. Una patrulla acudió a investigar el ruido.
+shared,rule.coin_lead,v02,A patrol went to investigate a clatter. A witness traced the sound to a #coin_name# someone had thrown.,"Una patrulla investigó un tintineo. Según un testigo, alguien había arrojado una #coin_name#."
+shared,rule.coin_lead,v03,One clue was small change. A witness saw a #coin_name# tossed and a patrol followed the sound.,La primera pista fue una #coin_name#. Un testigo vio el lanzamiento y una patrulla siguió el sonido.
+shared,rule.diversion,v01,#coin# The sound drew a patrol.,#coin# El ruido atrajo a una patrulla.
+shared,rule.diversion,v02,A witness saw a #coin_name# thrown and a patrol went to investigate the sound.,Un testigo vio volar una #coin_name# y una patrulla fue a investigar el ruido.
+shared,rule.diversion,v03,A patrol followed the clatter of a #coin_name#. A witness saw the throw.,Una patrulla siguió el tintineo de una #coin_name#. Un testigo vio el lanzamiento.
+shared,rule.ledger,v01,A page is also missing from the #ledger_name#.,También falta una hoja del #ledger_name#.
+shared,rule.ledger,v02,"A page has disappeared from the #ledger_name#, too.",Del #ledger_name# también ha desaparecido una página.
+shared,rule.ledger,v03,A check of the #ledger_name# revealed a missing page.,Al revisar el #ledger_name# se descubrió que faltaba una hoja.
+shared,rule.several,v01,More than one witness reported seeing the suspect.,Más de un testigo declaró haber visto al sospechoso.
+shared,rule.several,v02,Several people caught sight of the intruder.,Varias personas vieron al intruso.
+shared,rule.several,v03,Separate accounts place the suspect on the premises.,Distintos testimonios sitúan al sospechoso en el recinto.
+shared,rule.single,v01,A witness reported seeing an intruder.,Un testigo declaró haber visto a un intruso.
+shared,rule.single,v02,One account places an intruder on the premises.,Un testimonio sitúa a un intruso en el recinto.
+shared,rule.single,v03,A witness caught sight of the suspect.,Un testigo alcanzó a ver al sospechoso.
+shared,rule.unseen,v01,No one reported seeing the theft.,Nadie declaró haber visto el robo.
+shared,rule.unseen,v02,No eyewitness to the theft has come forward.,No se ha presentado ningún testigo del robo.
+shared,rule.unseen,v03,No one has reported seeing the thief.,Nadie ha dicho haber visto al ladrón.
+shared,source.open,,player observed in the open,jugador visto al descubierto
+shared,term.coin_name,,coin,moneda
+shared,term.ledger_name,,ledger,registro
+shared,text.board,,Mission board,Tablón de misiones
+shared,text.edition,,LINDEN CITY EDITION     •     TEN CENTS,EDICIÓN DE LINDEN     •     DIEZ CENTAVOS
+shared,text.ghost,,Ghost eligible,Sin rastro
+shared,text.ledger,,Ledger page secured,Hoja del registro obtenida
+shared,text.masthead,,The Gazette,La Gaceta
+shared,text.notice,,Confirmed notice,Avistamiento confirmado
+shared,text.recovery,,Recovery,Recuperación
+shared,text.replay,,Replay route,Repetir recorrido
+shared,text.section,,CITY DESK,CIUDAD
+gallery,headline.mat,v01,Mat records crossing as #item# vanishes,El sensor se activa al desaparecer la #item#
+gallery,headline.mat,v02,Pressure mat offers clue in #item# case,Una pista en el suelo en el caso de la #item#
+gallery,headline.mat,v03,"#item# gone, a trace left underfoot",La #item# desaparece y deja una huella
+gallery,rule.gallery,v01,Visitors to #show# at the Museum Gallery will find an empty case where the #item# stood.,Quienes visiten #show# en la galería del museo encontrarán una vitrina vacía donde estaba la #item#.
+gallery,rule.gallery,v02,"The #item#, centrepiece of #show#, has vanished from its case at the Museum Gallery.","La #item#, pieza central de #show#, ha desaparecido de su vitrina en la galería del museo."
+gallery,rule.gallery,v03,An empty case greets visitors at the Museum Gallery. The #item# is missing from #show#.,Una vitrina vacía recibe a los visitantes de la galería del museo. Falta la #item# en #show#.
+gallery,rule.gallery,v04,The Museum Gallery is one specimen short. The #item# has disappeared from #show#.,La galería del museo tiene un ejemplar menos. La #item# ha desaparecido de #show#.
+gallery,rule.mat_hit,v01,The #mat_name# registered a crossing.,La #mat_name# registró un paso.
+gallery,rule.mat_hit,v02,Someone stepped on the #mat_name# beside the case.,Alguien pisó la #mat_name# junto a la vitrina.
+gallery,rule.mat_hit,v03,The #mat_name# recorded a footfall at the display.,La #mat_name# detectó una pisada junto al expositor.
+gallery,rule.mat_quiet,v01,The #mat_name# around the case recorded no crossing.,La #mat_name# que rodea la vitrina no registró ningún paso.
+gallery,rule.mat_quiet,v02,The #mat_name# registered nothing.,La #mat_name# no registró nada.
+gallery,rule.mat_quiet,v03,There was no reading on the #mat_name#.,No hubo señal en la #mat_name#.
+gallery,rule.show,v01,the “Wings at Dusk” exhibition,la muestra «Alas al ocaso»
+gallery,rule.show,v02,the exhibition “Wings at Dusk”,la exposición «Alas al ocaso»
+gallery,source.guard,,Night guard,Vigilante nocturno
+gallery,source.patrol,,Gallery patrol,Patrulla de la galería
+gallery,term.item,,Glass Moth,Polilla de Cristal
+gallery,term.mat_name,,pressure mat,alfombrilla de presión
+gallery,text.quiet,,Mat quiet,Sensor intacto
+gallery,text.route_0,,Service route,Acceso de servicio
+gallery,text.route_1,,Skylight route,Ruta del tragaluz
+gallery,text.triggered,,Mat triggered,Sensor activado
+conservatory,rule.mist,v01,Mist from an open valve hung over the wet walkway.,La bruma de una válvula abierta cubría el paseo mojado.
+conservatory,rule.mist,v02,"An irrigation valve stood open, leaving the walk wet with mist.",Una válvula de riego quedó abierta y la bruma mojó el paseo.
+conservatory,rule.mist,v03,Mist drifted across the path from an open irrigation valve.,De una válvula de riego abierta salía una neblina que cruzaba el camino.
+conservatory,rule.orchid,v01,Aster Conservatory is missing its prize bloom. The #item# has disappeared from its display tray.,El conservatorio Aster ha perdido su flor más preciada. La #item# desapareció de la bandeja de exposición.
+conservatory,rule.orchid,v02,The display tray is still in place at Aster Conservatory. The #item# is gone.,La bandeja sigue en su sitio en el conservatorio Aster. La #item# ya no está.
+conservatory,rule.orchid,v03,Keepers at Aster Conservatory found the #item# missing from its case.,El personal del conservatorio Aster descubrió que faltaba la #item# de la vitrina.
+conservatory,rule.weight,v01,A matching weight lay in the orchid’s place.,Un contrapeso ocupaba el lugar de la orquídea.
+conservatory,rule.weight,v02,"On the tray, keepers found a matching weight.",El personal encontró en la bandeja una pesa equivalente.
+conservatory,rule.weight,v03,A matching weight took the place of the bloom.,Una pesa equivalente sustituyó a la flor.
+conservatory,source.foyer,,Foyer security,Seguridad del vestíbulo
+conservatory,source.guard,,Collection guard,Vigilante de la colección
+conservatory,source.keeper,,Groundskeeper,Jardinero
+conservatory,term.item,,Moon Orchid,Orquídea Lunar
+conservatory,text.route_0,,Arrival drive,Acceso principal
+conservatory,text.route_1,,Garden road,Camino del jardín
+maplewood,headline.listing,v01,A house for sale on Maplewood Crescent,Una casa en venta en Maplewood Crescent
+maplewood,headline.listing,v02,No. 05 goes on the market,Sale a la venta el n.º 05
+maplewood,headline.listing,v03,Maplewood home awaits a buyer,Una casa de Maplewood busca dueño
+maplewood,headline.trespass,v01,Trespass reported on Maplewood Crescent,Denuncian una intrusión en Maplewood Crescent
+maplewood,headline.trespass,v02,Intruder seen on the crescent,Ven a un intruso en la calle
+maplewood,headline.trespass,v03,Maplewood reports a trespasser,Maplewood denuncia una intrusión
+maplewood,rule.evening,v01,"With the shops shut for the evening, Officer Collins is making his rounds along the crescent.","Con los comercios cerrados, el agente Collins hace la ronda nocturna."
+maplewood,rule.evening,v02,"After dark, Officer Collins walks the crescent past the shuttered shops.","Al caer la noche, el agente Collins recorre la calle frente a las tiendas cerradas."
+maplewood,rule.evening,v03,The shops have closed for the day. Officer Collins is on the evening beat.,Las tiendas ya han cerrado. El agente Collins ha comenzado su ronda nocturna.
+maplewood,rule.listing,v01,The house at No. 05 on Maplewood Crescent is for sale. A folded listing at Arthur’s Market describes the property.,La casa del n.º 05 de Maplewood Crescent está en venta. En la tienda de Arthur hay un folleto con los detalles.
+maplewood,rule.listing,v02,A new listing at Arthur’s Market offers No. 05 on Maplewood Crescent for sale.,Un anuncio en la tienda de Arthur ofrece en venta el n.º 05 de Maplewood Crescent.
+maplewood,rule.listing,v03,"House hunters can find particulars of No. 05, Maplewood Crescent, at Arthur’s Market.",Los interesados en el n.º 05 de Maplewood Crescent pueden consultar los detalles en la tienda de Arthur.
+maplewood,rule.morning,v01,Morning deliveries are under way. At No. 02 the garage is open for bicycle repairs.,Ya ha comenzado el reparto de la mañana. El garaje del n.º 02 abre para reparar bicicletas.
+maplewood,rule.morning,v02,"Along the crescent, deliveries have begun and the bicycle repair bench at No. 02 is open for business.",Comienza el reparto en la calle y el taller de bicicletas del n.º 02 ya está abierto.
+maplewood,rule.morning,v03,The morning rounds take delivery drivers past the open garage at No. 02.,"En su ronda matinal, los repartidores pasan frente al garaje abierto del n.º 02."
+maplewood,rule.trespass,v01,A trespasser was spotted on Maplewood Crescent #when#. Nothing has been reported missing.,Vieron a un intruso en Maplewood Crescent #when#. No se han denunciado pérdidas.
+maplewood,rule.trespass,v02,An intruder was seen #when# on Maplewood Crescent. There is no report of a theft.,Vieron a un intruso #when# en Maplewood Crescent. No hay denuncias de robo.
+maplewood,rule.trespass,v03,Reports of trespass on Maplewood Crescent came in #when#. No loss has been reported.,Las denuncias de intrusión en Maplewood Crescent llegaron #when#. No se han comunicado pérdidas.
+maplewood,source.caretaker,,Viewing house caretaker,Encargado de la casa en venta
+maplewood,source.collins,,Officer Collins,Agente Collins
+maplewood,source.host,,Viewing host,Agente inmobiliario
+maplewood,text.day,,during the morning rounds,durante la ronda matinal
+maplewood,text.night,,after dark,al anochecer
+maplewood,text.route_0,,Morning,Por la mañana
+maplewood,text.route_1,,After dark,Al anochecer
+maplewood,text.section,,NEIGHBOURHOOD,BARRIO
+maplewood,text.survey,,Three houses scouted,Tres casas exploradas
+college,headline.exam,v01,Bellwether final missing from #room#,Falta un examen en #room#
+college,headline.exam,v02,History 204 exam goes missing,Desaparece el examen de Historia 204
+college,headline.exam,v03,Sealed exam vanishes at Bellwether,Se pierde un examen sellado en Bellwether
+college,headline.prank,v01,Cardboard owl upstages the dean,Un búho de cartón eclipsa al decano
+college,headline.prank,v02,An honorary degree for an owl,Un título honorífico para un búho
+college,headline.prank,v03,Bellwether’s newest graduate has wings,El nuevo graduado de Bellwether tiene alas
+college,headline.prank,v04,A wise choice for the college podium,Sabia elección para el atril de Bellwether
+college,headline.window,v01,Climber spotted at Bellwether,Sorprenden a alguien trepando en Bellwether
+college,headline.window,v02,Witness foils college window entry,Un testigo frustra la entrada por una ventana
+college,headline.window,v03,Climb cut short at Bellwether College,Ascenso frustrado en Bellwether
+college,rule.exam,v01,A sealed copy of the History 204 examination is missing from the #room# in Academic Hall at Bellwether College.,Falta una copia sellada del examen de Historia 204 en #room# del edificio académico de Bellwether.
+college,rule.exam,v02,Bellwether College is short one sealed packet. The History 204 final has vanished from the #room# in Academic Hall.,En Bellwether falta un sobre sellado. El examen final de Historia 204 desapareció de #room# del edificio académico.
+college,rule.exam,v03,The History 204 paper disappeared from the #room# at Bellwether College. The examination was in a sealed packet.,El examen de Historia 204 desapareció de #room# en Bellwether. Estaba en un sobre sellado.
+college,rule.interrupted,v01,The attempt ended there. The climber’s purpose remains unknown.,El intento terminó allí. Se desconoce el propósito de la visita.
+college,rule.interrupted,v02,The climber got no further. What drew the visitor to the college is unclear.,La persona no llegó más lejos. Se ignora qué la llevó al campus.
+college,rule.interrupted,v03,The attempt came to an abrupt end. No motive has been established.,El intento terminó de golpe. Se desconoce el motivo.
+college,rule.owl,v01,A cardboard owl from the residence common room now stands beside the podium at Bellwether College. It has a diploma of its own.,Un búho de cartón de la sala común de la residencia se ha instalado junto al atril de Bellwether. Tiene su propio diploma.
+college,rule.owl,v02,Bellwether College’s cardboard owl has moved from the common room to the auditorium. A diploma awaits it at the podium.,El búho de cartón de Bellwether pasó de la sala común al auditorio. Le espera un diploma en el atril.
+college,rule.owl,v03,A new scholar and a mock diploma have appeared at the Bellwether College podium. It is the cardboard owl from the residence hall.,Un nuevo alumno con un diploma de broma ha aparecido junto al atril de Bellwether. Es el búho de cartón de la residencia.
+college,rule.prank,v01,The diploma is a mock one. No one has claimed credit for the prank.,El diploma es de mentira. Nadie se ha atribuido la broma.
+college,rule.prank,v02,The degree is a joke. The prankster remains anonymous.,El título es una broma. Su autor permanece en el anonimato.
+college,rule.prank,v03,Who arranged the mock graduation is still a campus mystery.,La identidad de quien organizó la falsa graduación sigue siendo un misterio en el campus.
+college,rule.window,v01,A witness spotted someone climbing at the #window_name# at Bellwether College.,Un testigo vio a alguien trepando por #window_name# en Bellwether.
+college,rule.window,v02,A climb at the #window_name# at Bellwether College ended when a witness spotted the climber.,"En Bellwether, un testigo sorprendió a una persona que trepaba por #window_name#."
+college,rule.window,v03,"At Bellwether College, a witness caught sight of a climber at the #window_name#.","En el campus de Bellwether, un testigo vio a alguien trepar por #window_name#."
+college,source.academic,,academic office window,la ventana del despacho académico
+college,source.academic_office_clerk,,Academic office clerk,Auxiliar de secretaría
+college,source.accompanist,,Accompanist,Pianista
+college,source.auditorium,,auditorium balcony window,la ventana del anfiteatro
+college,source.auditorium_usher,,Auditorium usher,Acomodador
+college,source.campus_security,,Campus security,Seguridad del campus
+college,source.choir_alto,,Choir alto,Contralto del coro
+college,source.choir_bass,,Choir bass,Bajo del coro
+college,source.choir_tenor,,Choir tenor,Tenor del coro
+college,source.department_secretary,,Department secretary,Secretaría del departamento
+college,source.dorm,,residence room window,la ventana del dormitorio
+college,source.drama_tutor,,Drama tutor,Docente de teatro
+college,source.elm,,residence elm,el olmo de la residencia
+college,source.evening_class_student,,Evening class student,Estudiante del turno de noche
+college,source.faculty_assistant,,Faculty assistant,Auxiliar docente
+college,source.library_student,,Library student,Estudiante de la biblioteca
+college,source.office_junior,,Office junior,Auxiliar de oficina
+college,source.records_supervisor,,Records supervisor,Responsable de archivos
+college,source.rehearsal_assistant,,Rehearsal assistant,Ayudante de ensayo
+college,source.residence_porter,,Residence porter,Conserje de la residencia
+college,source.service_lane_security,,Service lane security,Vigilante del acceso de servicio
+college,source.stage_manager,,Stage manager,Regidor
+college,source.student_heading_home,,Student heading home,Estudiante de vuelta a casa
+college,source.student_reader,,Student reader,Estudiante de lectura
+college,source.teaching_fellow,,Teaching fellow,Docente auxiliar
+college,text.caught,,Caught at window,Descubierto al trepar
+college,text.climbing,,seen climbing at the {window},visto trepando por {window}
+college,text.print,,print room,la imprenta
+college,text.records,,upstairs records office,la oficina de archivos del piso superior
+college,text.route_0,,Final Papers,Exámenes finales
+college,text.route_1,,Dean for a Day,Decano por un día
+college,text.section,,CAMPUS NEWS,CAMPUS
+college,text.upper,,upper window,una ventana alta
+museum,headline.credit,v01,Ada Vale’s name returns to the gallery,El nombre de Ada Vale vuelve a la galería
+museum,headline.credit,v02,Museum restores credit to Ada Vale,El museo reconoce la autoría de Ada Vale
+museum,headline.credit,v03,The painter behind a 1938 canvas,La pintora detrás de un lienzo de 1938
+museum,headline.credit,v04,Ada Vale gets her due at Linden,Linden reconoce a Ada Vale
+museum,rule.announcement,v01,"With the curator’s approval, a loudspeaker announcement corrected the credit.","Con la aprobación del conservador, un anuncio por megafonía corrigió la atribución."
+museum,rule.announcement,v02,The curator approved an announcement over the rotunda loudspeakers.,El conservador aprobó un anuncio por los altavoces de la rotonda.
+museum,rule.caption,v01,A fresh strip of type on the loan gallery label gives the painter her due.,Una tira impresa en la cartela de la sala de préstamos reconoce a la pintora.
+museum,rule.caption,v02,The correction appeared on a new caption in the loan gallery.,La corrección apareció en una nueva cartela en la sala de préstamos.
+museum,rule.credit,v01,"At Linden City Museum, #reader# read Ada Vale’s name on a work dated 1938. #correction#","En el Museo de la Ciudad de Linden, #reader# leyó el nombre de Ada Vale en una obra de 1938. #correction#"
+museum,rule.credit,v02,"#correction# At Linden City Museum, #reader# recognised Ada Vale as the painter of the 1938 work.","#correction# En el Museo de la Ciudad de Linden, #reader# reconoció a Ada Vale como autora de la obra de 1938."
+museum,rule.credit,v03,Linden City Museum now credits a 1938 painting to Ada Vale. #reader# read the new credit. #correction#,El Museo de la Ciudad de Linden atribuye ahora una obra de 1938 a Ada Vale. #reader# leyó el nuevo crédito. #correction#
+museum,rule.cup,v01,Only the teaching copy of the #item# remains at Linden City Museum. The original vanished during a public inspection.,En el Museo de la Ciudad de Linden solo queda la réplica didáctica de la #item#. La original desapareció durante una inspección pública.
+museum,rule.cup,v02,"Linden City Museum put two cups on view. The teaching copy remains, but the original #item# is gone.","El Museo de la Ciudad de Linden expuso dos copas. Queda la réplica didáctica, pero falta la #item# original."
+museum,rule.cup,v03,The #item# disappeared during a public inspection at Linden City Museum. A teaching copy was left behind.,La #item# desapareció durante una inspección pública en el Museo de la Ciudad de Linden. Solo quedó la réplica didáctica.
+museum,rule.slide,v01,An uncropped slide in the lecture theatre revealed the painter’s signature.,Una diapositiva sin recortar reveló la firma de la pintora en el auditorio.
+museum,rule.slide,v02,The projected slide showed the signature missing from the cropped print.,La diapositiva proyectada mostró la firma ausente en la copia recortada.
+museum,rule.staff,v01,Museum staff reported a suspicious encounter during the exhibition.,El personal del museo informó de un encuentro sospechoso durante la exposición.
+museum,rule.staff,v02,Staff at the museum reported seeing a suspect.,El personal del museo declaró haber visto a un sospechoso.
+museum,rule.staff,v03,The museum has an eyewitness account from its staff.,El museo cuenta con el testimonio de su personal.
+museum,rule.studio,v01,The museum had credited the picture to Venn Studio.,El museo había atribuido el cuadro al estudio Venn.
+museum,rule.studio,v02,The earlier credit named only Venn Studio.,La atribución anterior solo mencionaba al estudio Venn.
+museum,rule.studio,v03,"Until the correction, visitors knew the painting as a work of Venn Studio.","Hasta la corrección, el público conocía el cuadro como obra del estudio Venn."
+museum,source.announcement,,Public announcement,Anuncio público
+museum,source.attendant,,Loan attendant,Auxiliar de préstamos
+museum,source.av,,AV technician,Técnico audiovisual
+museum,source.caption,,Gallery caption,Cartela de la galería
+museum,source.court,,Sculpture court,Patio de esculturas
+museum,source.docent,,Court docent,Guía del patio
+museum,source.education,,Education officer,Responsable de educación
+museum,source.handoff,,noticed the case handoff,entrega del estuche observada
+museum,source.loan,,Loan landing,Rellano de préstamos
+museum,source.registrar,,Registrar,Responsable del registro
+museum,source.room,,Loan gallery,Galería de préstamos
+museum,source.slide,,Projected signature,Firma proyectada
+museum,source.staff,,Museum staff,Personal del museo
+museum,source.stores,,Stores officer,Responsable del almacén
+museum,source.tray,,interrupted at the tray,interrupción en la bandeja
+museum,term.item,,Founders’ Cup,Copa de los Fundadores
+museum,text.arts,,ARTS & LETTERS,ARTES Y LETRAS
+museum,text.route_0,,The Second Casting,La segunda fundición
+museum,text.route_1,,Opening Night,Noche inaugural
+gallery,text.preview_title,,Glass Moth comes to Linden,La Polilla de Cristal llega a Linden
+gallery,text.preview_lead,,The Museum Gallery opens “Wings at Dusk” this evening. The Glass Moth will be on view for the first time in Linden.,La galería del museo inaugura esta tarde «Alas al ocaso». Por primera vez se podrá ver la Polilla de Cristal en Linden.
+shared,text.read,,Read clipping,Leer recorte
+shared,text.back,,Back to the ledger,Volver al cuaderno

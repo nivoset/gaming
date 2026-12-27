@@ -59,7 +59,8 @@ func _play_route(route: int) -> void:
 	if route == 0:
 		await _walk(p, Vector3(1, 0, 13))
 	await _walk(p, Vector3(1, 0, 2.38 if route == 0 else -2.38))
-	p.camera.look_at(m.get_node("Exhibit/Glass Moth").global_position)
+	var moth_position: Vector3 = m.get_node("Exhibit/Glass Moth").global_position
+	p.camera.look_at(moth_position)
 	await _wait(2)
 	_check(m._interaction_target() == m.gallery_display and "Outside pressure" in m.prompt,
 		"Route %d has a safe prompt aiming at the moth at %s" % [route, p.position])
@@ -98,6 +99,10 @@ func _pressure() -> void:
 		p.position = CENTER + direction * 3.4
 		await _wait(4)
 		m.sensor_triggered = false
+	p.position = CENTER + Vector3.BACK * 2.04
+	p.camera.look_at(p.camera.global_position + Vector3.BACK)
+	await _wait(2)
+	_check(m._interaction_target() == null, "Turning away at 2.04 m defeats proximity pickup")
 	# A thin partition must stop both aimed and proximity interactions.
 	p.position = CENTER + Vector3.BACK * 2.0
 	p.camera.look_at(m.get_node("Exhibit/Glass Moth").global_position)

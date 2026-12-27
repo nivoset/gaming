@@ -8,6 +8,7 @@ const Finishes := preload("res://scripts/museum/finishes.gd")
 const Cast := preload("res://scripts/museum/cast.gd")
 const Cart := preload("res://scripts/museum/trolley.gd")
 const START := Vector3(23,0.04,82)
+const CASE_IN_HAND := Vector3(0, -0.38, -0.56)
 const CUP := 0
 const OPENING := 1
 const FOOT := "Crescent repair"
@@ -46,6 +47,7 @@ var watches: Array = []
 var readers: Array = []
 var _finishes := {}
 var _held: Node3D
+var _case_stashed := false
 var _credit_at := Vector3.ZERO
 var _reader_name := ""
 var _examined := [false,false]
@@ -129,7 +131,7 @@ func restricted(p: Vector3) -> bool:
 func objective_text() -> String:
 	if solved:
 		if scenario == CUP:
-			return "Carry the original to the garden gate or education pickup outside."
+			return "Retrieve the fitted case at the information desk, then carry it to an exit." if _case_stashed else "Carry the original to the garden gate or education pickup outside."
 		return "Vale credited • depart by the main steps, garden gate or school."
 	if not method.is_empty():
 		return "Wait for a visitor to notice the new credit."
@@ -157,13 +159,30 @@ func objective_text() -> String:
 func inventory_text() -> String:
 	if scenario == CUP:
 		if solved:
-			return "Fitted case • both hands"
+			return "Fitted case • at information desk" if _case_stashed else "Fitted case • both hands"
 		if route_flags.has("evidence"):
 			return FOOT+" / "+MARK
 		return "Bank program"
+	if solved:
+		return "Ada Vale credited"
+	if not method.is_empty():
+		return "Waiting for a visitor to notice the credit."
 	var found := PackedStringArray()
-	for entry: String in route_flags:
-		found.append(route_flags[entry])
+	if route_flags.has("printed"):
+		found.append("LC 38 • Caption strip")
+	elif route_flags.has("number"):
+		found.append("LC 38")
+	if route_flags.has("loaded"):
+		found.append("Slide loaded")
+	elif route_flags.has("slide"):
+		found.append("Frame 12")
+	if route_flags.has("approved"):
+		found.append("Approval")
+	else:
+		if route_flags.has("proof"):
+			found.append("Proof")
+		if route_flags.has("release"):
+			found.append("Release")
 	return "Opening program" if found.is_empty() else " · ".join(found)
 
 
@@ -207,14 +226,49 @@ func prompt_for(id: String, player: Player) -> String:
 		return "E   Inspect cup "+label+"   •   Aim at either piece"
 	if id.is_empty():
 		return ""
+	if id in ["lift", "down"]:
+		return "E   "+DESKS[id][2]
+	if id.ends_with("_exit"):
+		if not solved:
+			return "Finish the job before leaving."
+		if scenario == CUP and (_case_stashed or not player.carrying_bulky):
+			return "Retrieve the fitted case from the information desk before leaving."
+		return "E   Leave the museum with the fitted case" if scenario == CUP else "E   Leave the museum"
+	if solved and scenario == CUP and id == "ticket":
+		return "E   Retrieve the fitted case" if _case_stashed else "E   Stash the fitted case at the information desk"
+	if solved or not method.is_empty():
+		return objective_text()
 	if scenario==CUP and id not in ["register","demo","photo","lift","down"] and not id.ends_with("_exit"):
 		return "E   Check the installation program"
-	if id=="print" and route_flags.has("number"):
-		return "E   Set Ada Vale’s caption"
-	if id=="label" and route_flags.has("printed"):
-		return "E   Mount the corrected strip"
-	if id=="register" and scenario==OPENING:
-		return "E   Collect the artist’s signed release"
+	if scenario==CUP and route_flags.has("evidence") and id in ["register","demo","photo"]:
+		return "Evidence recorded • inspect both cups on the trolley."
+	if scenario==OPENING:
+		match id:
+			"print":
+				if route_flags.has("printed"): return "Reprint complete • take the caption strip to Venn Studio."
+				if route_flags.has("number"): return "E   Print the corrected caption strip"
+			"label":
+				if route_flags.has("printed"): return "E   Mount the corrected strip"
+				return "E   Check the exhibition caption"
+			"photo", "demo":
+				if route_flags.has("loaded"): return "Slide matched • cue the lecturer below."
+				if route_flags.has("slide"): return "Frame 12 found • take it to the projection booth."
+			"projection":
+				if route_flags.has("loaded"): return "Slide matched • cue the lecturer below."
+				if route_flags.has("slide"): return "E   Match frame 12"
+			"lecture":
+				if route_flags.has("loaded"): return "E   Cue the restored slide"
+			"library", "register":
+				if route_flags.has("approved"): return "Approval granted • request the public correction."
+				if route_flags.has("proof") and route_flags.has("release"):
+					return "Release collected • show both documents to the curator."
+				if id == "register":
+					return "Release collected • compare it with the library proof." if route_flags.has("release") else "E   Collect the artist’s signed release"
+				if route_flags.has("proof"): return "Proof examined • find the signed release at the register."
+			"curator":
+				if route_flags.has("approved"): return "Approval granted • request the public correction."
+			"mic":
+				if route_flags.has("approved"): return "E   Request the public correction"
 	return "E   "+DESKS[id][2]
 
 
@@ -232,8 +286,8 @@ func _witness(player: Player) -> Guard:
 
 func use(id: String, player: Player, mission) -> String:
 	if id.ends_with("_exit"):
-		if not solved:
-			return "Finish the job before leaving."
+		if not solved or (scenario==CUP and (_case_stashed or not player.carrying_bulky)):
+			return prompt_for(id, player)
 		mission.extracted.emit()
 		return "Left the museum."
 	if id in ["lift","down"]:
@@ -241,6 +295,28 @@ func use(id: String, player: Player, mission) -> String:
 		player.velocity = Vector3.ZERO
 		player.rotation.y = -PI/2
 		return "Lift doors open • "+room_at(player.position)
+	if scenario==CUP and id=="ticket" and solved:
+		if _case_stashed:
+			if player.crouched:
+				return "Stand to lift the fitted case."
+			_case_stashed = false
+			_held.reparent(player.camera,false)
+			_held.position = CASE_IN_HAND
+			player.carrying_bulky = true
+			return "You retrieve the fitted case from the information desk."
+		if not player.carrying_bulky:
+			return "The fitted case is already with the information desk staff."
+		var witness := _witness(player)
+		if witness:
+			witness.confirm_witness(player.camera.global_position)
+			mission._confirm_notice("Museum staff","noticed the case handoff")
+			return "Staff notice the case handoff. Keep carrying it or try again when unobserved."
+		_held.reparent(self, false)
+		# The desk is 0.91 m high with a document on the counter.
+		_held.position = DESKS.ticket[0] + Vector3(0, 1.03, 0.10)
+		_case_stashed = true
+		player.carrying_bulky = false
+		return "Case stashed at the information desk. Retrieve it before leaving."
 	if not method.is_empty():
 		return objective_text()
 	if scenario == CUP:
@@ -281,8 +357,9 @@ func use(id: String, player: Player, mission) -> String:
 			player.carrying_bulky = true
 			_held = Node3D.new()
 			player.camera.add_child(_held)
-			_mesh_box("Case",Vector3(0,-0.38,-0.56),Vector3(0.53,0.18,0.34),Color("#453a2d"),_held,&"case_oak")
-			_mesh_box("Brass clasp",Vector3(0,-0.34,-0.388),Vector3(0.075,0.06,0.01),Layout.GOLD,_held)
+			_held.position = CASE_IN_HAND
+			_mesh_box("Case",Vector3.ZERO,Vector3(0.53,0.18,0.34),Color("#453a2d"),_held,&"case_oak")
+			_mesh_box("Brass clasp",Vector3(0,0.04,0.172),Vector3(0.075,0.06,0.01),Layout.GOLD,_held)
 			return "Original secured. Leave by the garden gate or school pickup."
 		return "Inspection program • registrar north of the court. B1 sessions via N or E stair."
 	match id:

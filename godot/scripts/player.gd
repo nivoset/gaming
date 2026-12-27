@@ -3,6 +3,8 @@ extends CharacterBody3D
 
 signal footstep(at: Vector3, crouched: bool)
 
+const PLAYER_LAYER := 2
+const PURSUER_LAYER := 1 << 5
 const STANDING_HEIGHT := 1.8
 const CROUCH_HEIGHT := 1.05
 const RUN_SPEED := 4.1
@@ -21,8 +23,8 @@ var _bob := 0.0
 
 
 func _ready() -> void:
-	collision_layer = 2
-	collision_mask = 1
+	collision_layer = PLAYER_LAYER
+	collision_mask = 1 | PURSUER_LAYER
 	_capsule.radius = 0.36
 	_shape.shape = _capsule
 	add_child(_shape)

@@ -6,12 +6,23 @@ Import `project.godot` in Godot 4 and press **F5**. To launch from a terminal in
 
 - **WASD** or **arrow keys** move, **mouse** looks, and **Shift** crouches.
 - You walk by default in all five locations. Hold **Space** to run. Footsteps and camera movement follow the distance you cover.
-- **E** interacts, **Q** throws a coin, and holding **Tab** shows your field notes.
+- **E** interacts with the object you face. Hold **Tab** to see field notes.
+- Hold **Q** and move the mouse to aim a coin. The dashed arc and gold ring mark its first impact. Release **Q** to throw. **Right-click while holding Q** to cancel and keep the coin. Pausing or interacting also cancels your aim.
 - **Esc** pauses. The pause menu can resume, restart the route, or return to the mission board.
+
+The mission board hangs in her den. Click the framed newspaper or choose **Read clipping** to enlarge it. **Esc** returns to the job index. The first clipping advertises *Wings at Dusk*. Each results screen replaces it with the latest public story, saved locally in `user://framed-gazette.json` in the language it was printed in. Private route details stay on a separate slip. Leaving a mission early keeps the previous clipping.
 
 Choose a destination on the mission board. In the Museum Gallery and Conservatory, recover the primary objective and reach the south gate. Both recovery missions also have an optional ledger page. A clean extraction earns **Ghost eligible** when the attempt has neither a confirmed person notice nor a pressure-sensor crossing.
 
+The coin travels along the previewed arc. A closing door can intercept it. The nearest available guard investigates the sound at impact. Guards and visitors who saw you release it recognize the source and ignore that distraction. A witnessed throw still spends a coin. If all nearby guards are already investigating coins or the spot is out of hearing range, you keep it. The owl and the fitted case each occupy both hands.
+
 Guards can hear a coin within 14 m and ordinary footsteps within 4.2 m in restricted areas. A solid wall or glass between the noise and the listener halves the range. A floor-height difference over 2 m excludes that listener. Walking into a wall makes no footsteps. Wet steps on the Conservatory walkway carry up to 7 m.
+
+### Pursuit and the next edition
+
+When security confirms a sighting, the officer abandons distractions and accelerates to 5.3 m/s. The player runs at 4.1 m/s. A pursuing officer can block your path, but contact alone does not end the job. Break the sightline at a corner or behind a solid partition. Security searches the last visible position for four seconds before returning to patrol. A civilian can report what happened without joining the chase.
+
+The Gazette prints a fresh story when a job ends. A witnessed coin toss might open one edition while the next leads with the empty display case. The paper keeps the same edition if the results screen redraws and skips the previous headline on replay. It draws from lasting facts about the attempt, including confirmed witnesses, physical traces and the objective. A sighting and a pressure reading are independent. For example, security can chase a thief who left the mat untouched. A quiet survey in Maplewood leaves the property listing in the local news. The private record below the newspaper keeps your route, time and result separate from the public account.
 
 ### The Museum Gallery
 
@@ -35,6 +46,8 @@ Choose **Scout Maplewood Crescent** and select **Morning** or **After dark**. Fr
 
 Bennett’s garage extension and bicycle repairs, Whitmore’s older veranda and garden supplies, and the Viewing House’s half-packed bedroom give each property a different history. The market puts out produce and newspapers for the morning schedule and covers its bins for the evening schedule.
 
+Look beside the market hours sign for an optional folded property listing. Press **E** to pocket it. **Tab** keeps the side and rear access notes for the rest of the attempt. Each upper floor still needs a visit.
+
 The market, neighboring lots, trees, and parked cars come from `Maplewood-Night-80.blend`. The three playable shells and their rooms were built in Godot around the source lot layout. Bennett has a side garage door from the lane, Whitmore has a west garden entrance, and No. 05 has a rear exterior stair to the office. See the [Maplewood house review](docs/maplewood-house-review.md) for the interior layouts and route checks.
 
 ### Bellwether College
@@ -55,7 +68,7 @@ See the [signage review](docs/signage-review.md) for the locations checked in Be
 
 Select **Explore Linden City Museum**. Both visits start at the fountain facing the 1908 entrance. The garden and the school doors to the right are also open. The north passage links the wings on all three floors. Behind the stair doors, the left flight goes up and the right flight goes down. The public lift near the rotunda serves G and 2. Look at the desk, post or door you want to use and press **E**.
 
-- **The Second Casting** takes place during installation. Check a repair record at the registrar’s desk or visit conservation or photography on B1. Find the moving trolley on G. Aim at each cup and press **E** to inspect. Compare the mark and the foot, then press **E** on the inspected candidate to try the case. A witness can interrupt you. The tray makes another circuit. Carry the case to the garden or school pickup post outside.
+- **The Second Casting** takes place during installation. Check a repair record at the registrar’s desk or visit conservation or photography on B1. Find the moving trolley on G. Aim at each cup and press **E** to inspect. Compare the mark and the foot, then press **E** on the inspected candidate to try the case. A witness can interrupt you. The tray makes another circuit. Carry the case to the garden or school pickup post outside. To free your hands, use **E** at the information desk while no staff member is watching. Return to that desk to collect the case before leaving.
 - **Opening Night** takes place at dusk. Restore Ada Vale’s credit through the label workshop, lecture projection or curator. Look for the name of the guest who recognizes the correction. Leave by the main steps, garden or school pickup.
 
 The [museum brief](docs/museum-level.md) records the playable scope and the longer-term design. The [route atlas](docs/museum-plan.html) shows the floor plan and evidence trails.
@@ -139,6 +152,9 @@ Observers closer than 3.5 m, alarmed guards and recent witnesses can see past th
 Run the headless check from this folder to verify starts, patrol navigation around solid cover, player collision, sight and interaction blocking, alternate Conservatory access, both orchid interlocks, and the imported NPC meshes and costume overrides.
 
 ```sh
+godot --headless --path . --fixed-fps 60 --script res://tests/pursuit.gd
+godot --headless --path . --fixed-fps 60 --script res://tests/gazette.gd
+godot --headless --path . --fixed-fps 60 --script res://tests/den.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/gallery_stealth.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/world_collision.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/character_alignment.gd
@@ -163,6 +179,8 @@ The patrol check runs both Maplewood schedules, both Bellwether jobs and both mu
 ## Project structure
 
 - `main.tscn` and `scripts/game.gd` connect the mission board, route selection, pause, and debrief.
+- `scripts/gazette.gd` selects the facts and news angle for the debrief. Edit [gazette.csv](localization/gazette.csv) to add wording or languages for the newspaper and results screen. See the [translation guide](localization/README.md) for shared phrases, map overrides and testing. Use `Gazette.new(mission, "", 1972, "es")` to reproduce a Spanish sample with a fixed seed.
+- `third_party/gdtracery/` contains the grammar engine from [GDTracery](https://github.com/Althar93/GDTracery/tree/f87e454480ce2699bd0efa59a8deb003c35f03ef), a GDScript port of Kate Compton’s Tracery, under [Apache 2.0](third_party/gdtracery/LICENSE.txt). The unused English modifiers are omitted. The game generates articles offline.
 - `scripts/mission.gd` launches the maps and manages tools, interactions, and attempt state.
 - `scripts/conservatory_grounds.gd` builds Aster Conservatory's exterior, foyer, and delivery court.
 - `scripts/maplewood/` builds the neighborhood from the original street asset and separates each playable house's layout, decoration, and lighting.
@@ -185,8 +203,13 @@ For a costume run, choose Bellwether College and **Dean for a Day**. Take the di
 - A matching outfit slows visual suspicion to 40% of the ordinary rate at 3.5 m or farther. Close inspection, alarm, crouching, running and 1.5 seconds after an interaction or coin throw remove that advantage. Clothing never erases evidence. The outfits give no special access to the dorms, academic offices, windows or locked doors.
 - This is first-person. Clothing is modeled on the racks and tracked in field notes. There is no new player body or dressing animation.
 
-Run the scripted pickup, matching-sightline and full costume route checks with the following command.
+Run the scripted aiming, cancellation, witness, pickup and costume checks with the following commands.
 
 ```sh
+godot --headless --path . --fixed-fps 60 --script res://tests/coin_throw.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/pickups_wardrobe.gd
 ```
+
+### Den artwork and type
+
+The den background and the Glass Moth engraving in `assets/den/` are original AI-generated artwork. Godot draws the frame, mounting corners, paper and print at runtime. The bundled [Courier Prime](https://github.com/google/fonts/tree/main/ofl/courierprime), [Fraunces](https://github.com/google/fonts/tree/main/ofl/fraunces), [Source Serif 4](https://github.com/google/fonts/tree/main/ofl/sourceserif4) and [UnifrakturMaguntia](https://github.com/google/fonts/tree/main/ofl/unifrakturmaguntia) fonts use the SIL Open Font License. Each license is included next to its font and in the export presets.

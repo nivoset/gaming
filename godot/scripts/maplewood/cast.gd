@@ -7,6 +7,7 @@ const NIGHT_COLLINS := [Vector3(32.8, 0, -4.98), Vector3(32.8, 0, 5.0), Vector3(
 
 static func build(mission, dark: bool) -> Guard:
 	var collins := _guard(mission, "Officer Collins", NIGHT_COLLINS if dark else DAY_COLLINS)
+	collins.security = true
 	collins.rotation.y = 0.0 if dark else -PI * 0.5
 	collins.linger_at(0, Vector3(25, 0, -3.5) if dark else Vector3(-42, 0, -13), 3.5)
 	var landing := Vector3(24.8, 3.2, -12.0)

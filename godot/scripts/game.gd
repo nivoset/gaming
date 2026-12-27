@@ -3,7 +3,7 @@ extends Node
 const Mission := preload("res://scripts/mission.gd")
 const FieldUI := preload("res://scripts/field_ui.gd")
 
-enum Screen { BOARD, BRIEFING, PLAYING, PAUSED, DEBRIEF, ACCESSIBILITY }
+enum Screen { BOARD, BRIEFING, PLAYING, PAUSED, DEBRIEF, ACCESSIBILITY, CLIPPING }
 
 var screen := Screen.BOARD
 var _settings_origin := Screen.BOARD
@@ -19,6 +19,7 @@ func _ready() -> void:
 	_ui.mission_chosen.connect(_brief)
 	_ui.route_chosen.connect(_start)
 	_ui.board_requested.connect(_board)
+	_ui.clipping_requested.connect(_clipping)
 	_ui.resume_requested.connect(_resume)
 	_ui.restart_requested.connect(_replay)
 	_ui.accessibility_requested.connect(_accessibility)
@@ -48,7 +49,7 @@ func _input(event: InputEvent) -> void:
 			_resume()
 		Screen.ACCESSIBILITY:
 			_close_settings()
-		Screen.BRIEFING, Screen.DEBRIEF:
+		Screen.BRIEFING, Screen.DEBRIEF, Screen.CLIPPING:
 			_board()
 
 
@@ -66,12 +67,19 @@ func _close_settings() -> void:
 		Screen.PAUSED: _pause()
 		Screen.BRIEFING: _brief(job)
 		_: _board()
+	_ui.restore_options_focus()
+
+
+func _clipping() -> void:
+	_set_screen(Screen.CLIPPING)
+	_ui.show_clipping()
 
 
 func _board() -> void:
+	var was_reading := screen == Screen.CLIPPING
 	_clear_mission()
 	_set_screen(Screen.BOARD)
-	_ui.show_board()
+	_ui.show_board(was_reading)
 
 
 func _brief(selection: Mission.Job) -> void:
@@ -100,6 +108,7 @@ func _replay() -> void:
 
 
 func _pause() -> void:
+	mission.cancel_aim()
 	_set_screen(Screen.PAUSED)
 	_ui.show_pause()
 
@@ -112,6 +121,7 @@ func _resume() -> void:
 func _debrief() -> void:
 	_set_screen(Screen.DEBRIEF)
 	_ui.show_debrief(mission)
+	_ui.keep_issue()
 
 
 func _focus_lost() -> void:

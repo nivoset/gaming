@@ -17,8 +17,8 @@ class Item:
 	var location := Location.ORIGINAL
 	var prepared := false
 	var covered := false
-	var looker: Node3D
-	var scrutiny := 0.0
+	var scrutiny := {}
+	var discovered_by := {}
 
 	func spot() -> Vector3:
 		return home + offset()
@@ -87,13 +87,17 @@ func _cover(item: Item) -> void:
 	_mission._log("Left the " + item.substitute + " in place")
 
 
+func _sees(person: Node3D, point: Vector3, reach: float) -> bool:
+	if not person.is_visible_in_tree():
+		return false
+	var to: Vector3 = point - person.eye_position()
+	return to.length_squared() < reach * reach and -person.global_basis.z.dot(to.normalized()) > 0.45 \
+			and person._can_see_point(point)
+
+
 func _observer(point: Vector3, reach: float, require_player := false) -> Node3D:
 	for person in _mission._guards + _mission._visitors:
-		if not person.is_visible_in_tree():
-			continue
-		var to: Vector3 = point - person.eye_position()
-		if to.length_squared() < reach * reach and -person.global_basis.z.dot(to.normalized()) > 0.45 \
-				and person._can_see_point(point) and (not require_player or person.sees_throw(_mission.player, _mission.in_mist())):
+		if _sees(person, point, reach) and (not require_player or person.sees_throw(_mission.player, _mission.in_mist())):
 			return person
 	return null
 
@@ -133,24 +137,29 @@ func _inspect(delta: float) -> void:
 	_next_check = 0.1
 	if _mission.notice.is_empty():
 		_check_carry()
-	if not evidence.is_empty():
-		return
 	for item in items:
 		if item.location == Location.ORIGINAL or item.covered:
 			continue
-		var person := _observer(item.spot(), 3.7)
-		if person == null or person != item.looker:
-			item.scrutiny = 0
-			item.looker = person
-			continue
-		item.scrutiny += 0.1
-		if item.scrutiny >= 0.9:
-			evidence = person.patrol_name + " noticed the missing " + item.title
+		for person in _mission._guards + _mission._visitors:
+			if item.discovered_by.has(person):
+				continue
+			if not _sees(person, item.spot(), 3.7):
+				item.scrutiny.erase(person)
+				continue
+			# Ten consecutive sightings span nine 0.1 second intervals.
+			var sightings: int = item.scrutiny.get(person, 0) + 1
+			item.scrutiny[person] = sightings
+			if sightings < 10:
+				continue
+			item.scrutiny.erase(person)
+			item.discovered_by[person] = true
+			var report: String = person.patrol_name + " noticed the missing " + item.title
+			if evidence.is_empty():
+				evidence = report
 			person.investigate(item.spot(), "missing " + item.title)
 			_mission.sounds.alarm()
-			_mission._say(evidence, 3.0)
-			_mission._log(evidence)
-			return
+			_mission._say(report, 3.0)
+			_mission._log(report)
 
 
 func _aim(point: Vector3, body: Node3D = null, reach := 2.55) -> bool:
@@ -227,7 +236,7 @@ func cached_goal() -> String:
 func _issue() -> String:
 	if not evidence.is_empty():
 		return evidence
-	if not _mission.notice.is_empty() or _mission.sensor_triggered or _mission.throw_seen:
+	if _mission.evidence_recorded():
 		return "Witness or alarm recorded"
 	if _mission.throw_arc.flying or not _mission.throw_arc.dropped.is_empty():
 		return "Recover every distraction"
@@ -251,7 +260,7 @@ func no_trace() -> bool:
 func summary() -> String:
 	var issue := _issue()
 	var note := "No trace   /   " + ("Ready" if issue.is_empty() else issue)
-	if _mission.notice.is_empty() and evidence.is_empty() and not _mission.primary_secured:
+	if not _mission.evidence_recorded() and not _mission.primary_secured:
 		note += "\nUse the waste chute to pass empty-handed. Recover the goods from the bin."
 	return note
 

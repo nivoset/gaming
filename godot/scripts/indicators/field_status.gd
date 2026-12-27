@@ -41,7 +41,7 @@ func update(mission: Mission) -> void:
 			next = Sight.WATCHED
 		elif guard.screened and next != Sight.WATCHED:
 			next = Sight.SCREENED
-	var recorded := not mission.notice.is_empty() or mission.sensor_triggered or (mission.clean != null and not mission.clean.evidence.is_empty())
+	var recorded := mission.evidence_recorded()
 	if sight != next or evidence != recorded:
 		sight = next
 		evidence = recorded

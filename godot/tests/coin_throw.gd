@@ -104,6 +104,11 @@ func _run() -> void:
 	_check(not arc.flying and watcher._investigation_timer == 0, "Watching guard ignores impact even after turning away")
 	_check(listener._investigation_stimulus == "coin sound" and listener._investigation_point.distance_to(landing) < 0.04, "Unaware guard investigates the previewed landing spot")
 	_check(m._throw_witnesses.is_empty(), "Witness list ends with this throw")
+	Input.action_press("inventory")
+	game._ui.update_hud(m)
+	_check(game._ui._status.evidence and "Evidence recorded" in game._ui._objective.text,
+		"HUD records witnessed throw")
+	Input.action_release("inventory")
 	_check(m.throw_seen and m.diversion_reported, "The newspaper retains the witnessed diversion")
 	# Keep the first listener out of reach for the two-coin recovery test.
 	listener.position = Vector3(-16, 50, -3)

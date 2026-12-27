@@ -102,7 +102,60 @@ func _round_trip(m: Mission) -> void:
 	m.free()
 
 
+func _pie_after(prior: String) -> void:
+	var m := await _level(Mission.Job.MAPLEWOOD, 0)
+	if prior == "comic":
+		var comic := m.clean.items[0]
+		await _press(m, HOMES[0], comic.home + Vector3.UP * 0.032)
+		m.player.position = Mission.Maplewood.START
+		var reader := m.get_node("Bennett reader") as Mission.Guard
+		reader.show()
+		reader.position = Vector3(1.15, 0, -9.18)
+		reader.look_at(Vector3(comic.home.x, 0, comic.home.z))
+		for tick in 14:
+			m.clean.update(0.12, false)
+		_check(reader._investigation_stimulus == "missing " + comic.title, "Reader investigates first")
+	elif prior == "distraction":
+		m._npc_found_item(m._guards[0], m._guards[0].position, 0)
+	var first := m.clean.evidence
+	var pie := m.clean.items[1]
+	await _press(m, HOMES[1], pie.home + Vector3.UP * 0.032)
+	m.player.position = Mission.Maplewood.START
+	var baker := m.get_node("Whitmore baker") as Mission.Guard
+	baker.show()
+	baker.position = Vector3(19.6, 0, -15.24)
+	baker.look_at(Vector3(pie.home.x, 0, pie.home.z))
+	for tick in 14:
+		m.clean.update(0.12, false)
+	_check(baker._investigation_stimulus == "missing " + pie.title and m.notice.is_empty(),
+		"Whitmore baker investigates after " + prior)
+	_check(first.is_empty() or first == m.clean.evidence, "Original evidence retained")
+	baker._investigation_timer = 0
+	for tick in 15:
+		m.clean.update(0.12, false)
+	_check(baker._investigation_timer == 0, "No repeat alarm for the same discovery")
+	if prior == "nothing":
+		var second := m.get_node("Bennett reader") as Mission.Guard
+		second.position = Vector3(19.15, 0, -15.35)
+		second.show()
+		second.look_at(Vector3(pie.home.x, 0, pie.home.z))
+		for tick in 6:
+			m.clean.update(0.12, false)
+		second.rotate_y(PI)
+		m.clean.update(0.12, false)
+		second.rotate_y(PI)
+		for tick in 6:
+			m.clean.update(0.12, false)
+		_check(second._investigation_timer == 0, "Interrupted glimpses do not accumulate")
+		for tick in 6:
+			m.clean.update(0.12, false)
+		_check(second._investigation_stimulus == "missing " + pie.title, "Second observer discovers the same gap")
+	m.free()
+
+
 func _run() -> void:
+	for prior in ["nothing", "comic", "distraction"]:
+		await _pie_after(prior)
 	for mode in 2:
 		for job in [Mission.Job.MAPLEWOOD, Mission.Job.GALLERY]:
 			var m := await _level(job, mode)

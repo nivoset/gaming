@@ -608,6 +608,10 @@ func tools_text() -> String:
 	return "   /   ".join(gallery_items)
 
 
+func evidence_recorded() -> bool:
+	return not notice.is_empty() or sensor_triggered or throw_seen or (clean != null and not clean.evidence.is_empty())
+
+
 func ghost_eligible() -> bool:
 	return primary_secured and notice.is_empty() and not sensor_triggered
 

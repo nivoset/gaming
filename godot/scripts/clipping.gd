@@ -14,7 +14,7 @@ static func printed(issue: Gazette) -> Dictionary:
 
 
 static func preview(locale: String) -> Dictionary:
-	var copy: Dictionary = Gazette.Copy.for_job(Gazette.Mission.Job.GALLERY, locale).text
+	var copy: Dictionary = Gazette.Copy.for_job(Gazette.Mission.Job.MAPLEWOOD, locale).text
 	return {"masthead": copy.masthead, "section": copy.section, "edition": copy.edition,
 		"headline": copy.preview_title, "lead": copy.preview_lead, "account": ""}
 

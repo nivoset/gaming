@@ -139,10 +139,10 @@ func _run() -> void:
 	m.free()
 
 	m = _mission(Mission.Job.MAPLEWOOD)
-	_sample(m, "Quiet survey", ["no. 05", "arthur’s market"], ["trespass", "intruder", "scouted", "theft"], ["maplewood crescent", "tienda de arthur"])
+	_sample(m, "Missing pie", ["morning rounds", "cherry pie"], ["trespass", "intruder", "green ledger", "kit mercer"], ["maplewood crescent", "pastel de cereza"])
 	m._confirm_notice("Officer Collins", "seen")
 	m.route = 1
-	_sample(m, "Night sighting", ["after dark", "maplewood crescent"], ["morning", "coin"], ["maplewood crescent", "noche"])
+	_sample(m, "Night sighting", ["after dark", "maplewood crescent", "cherry pie"], ["morning", "coin", "kit mercer"], ["maplewood crescent", "noche"])
 	m.free()
 
 	m = _mission(Mission.Job.COLLEGE)

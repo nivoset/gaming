@@ -1,6 +1,8 @@
 # The Quiet Ledger
 
-A first-person stealth game set in Linden City in 1972. Choose a job from the ledger, plan a route past witnesses, and see how the local paper covers the result. The latest clipping hangs in your den.
+A first-person stealth game set in Linden City from 1960 to 1972. At ten, Kit Mercer takes a cherry pie and discovers the pleasure of hearing the neighbours argue about who did it. Twelve years later, Detective Collins has a theory about the thief and a stack of newspaper cuttings.
+
+Start on Maplewood Crescent, choose **Kit’s ledger** for her memories, or pick any of the five playable locations. Union Mercantile Bank is the sixth and final chapter, currently a story preview.
 
 ## Play in Godot
 

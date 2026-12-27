@@ -51,7 +51,7 @@ func _navigation(game: Game) -> void:
 	await _key(KEY_RIGHT)
 	_check(root.gui_get_focus_owner().name == "Job1", "A trip to the clipping keeps the focused job")
 	await _key(KEY_ENTER)
-	_check(game.screen == Game.Screen.BRIEFING and game.job == Game.Mission.Job.CONSERVATORY, "Open a job from its illustrated row")
+	_check(game.screen == Game.Screen.BRIEFING and game.job == Game.Mission.Job.COLLEGE, "Open a job from its illustrated row")
 	await _key(KEY_ESCAPE)
 	_check(root.gui_get_focus_owner().name == "Job1", "Back returns to the chosen job")
 	ui._controls.grab_focus()
@@ -182,6 +182,21 @@ func _run() -> void:
 	_check(game.screen == Game.Screen.CLIPPING, "Keyboard opens the same clipping")
 	await _key(KEY_ENTER)
 	_check(game.screen == Game.Screen.BOARD, "Reader back button returns to the index")
+	await _key(KEY_LEFT)
+	await _key(KEY_ENTER)
+	_check(game.screen == Game.Screen.DIARY, "Open Kit’s ledger from the board")
+	for page in 6:
+		for i in 4:
+			await process_frame
+		var next := root.gui_get_focus_owner() as Button
+		_check(next.get_global_rect().end.y <= root.get_visible_rect().end.y, "Ledger page %d fits" % (page + 1))
+		if page == 4:
+			_check(next.text == "Read ending", "The last page warns of the ending")
+		if page < 5:
+			await _key(KEY_ENTER)
+	await _key(KEY_ESCAPE)
+	_check(root.gui_get_focus_owner() == ui._diary, "Closing the story restores the diary button")
+	await _key(KEY_RIGHT)
 	await _navigation(game)
 	await _bank_preview(game)
 	for origin in [Game.Screen.BOARD, Game.Screen.BRIEFING, Game.Screen.PAUSED]:

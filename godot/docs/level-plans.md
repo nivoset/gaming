@@ -1,6 +1,23 @@
 # The Quiet Ledger · Level plans and art direction
 
-Five destinations are playable. The Marlowe is the next design study. The bank is a concept. The city museum has a playable first pass. Map numbers follow the design sequence. Jobs can take place in different years.
+The board follows [Kit’s ledger](../scripts/kit_ledger.gd). Five destinations are playable. The final chapter has a briefing and a written ending. The Marlowe remains a separate design study.
+
+## The story on the board
+
+| Chapter | Place and year | What changes for Kit |
+|---|---|---|
+| 01 | Maplewood Crescent · 1960 | Kit steals a comic, a pie and a bank ledger. She starts writing down the neighbours’ guesses before she’s even tasted the pie. |
+| 02 | Bellwether College · 1968 | She gets the same rush twice, once on the stage and once reading about it. She nearly tells her roommate Ruth. |
+| 03 | Museum Gallery · 1969 | She posts back the Glass Moth wrapped in the college clipping. Collins connects the two cases. Kit stays to hear him talk. |
+| 04 | Aster Conservatory · 1970 | Ruth loses pay over the Moon Orchid. Kit sends the evidence that clears her to the Gazette. Collins wonders why she chose a newspaper. |
+| 05 | Linden City Museum · October 1972 | Ruth wants her aunt Ada credited. Kit discovers who held the door at college. In the programme she spots the dollar from her childhood ledger. |
+| 06 | Union Mercantile Bank · December 1972 | The bank balances to the penny. A child spots the switch. Collins knows where to find the thief and still has a whole crowd to choose from. |
+
+The memoir follows *Dean for a Day* and *Opening Night*. The Gazette reports the chosen job and any witnesses. Kit’s response belongs on the private slip. A witness can see what happened without learning her name.
+
+## Production index
+
+The map numbers below follow the original design sequence.
 
 | Map | Player question | Design record |
 |---|---|---|
@@ -37,6 +54,8 @@ The first four rows are selected sRGB inputs from [mission materials](../scripts
 | The Last Dividend | Recover a widow’s original share certificate. Link the married name on her letter to the maiden name in a staff photograph. A trustee brings the disputed packet to a private viewing. | Start with her appointment, trace an unclaimed dividend during the payroll clinic, or pursue the packet at the board’s evening arbitration. A clerk records its next stop. Leave via the clock steps or arcade. |
 | The Founders’ Cup | Prove who commissioned the cup. Match the maker’s sketch to the names under its base. Get the workers’ dedication read at the unveiling. | Join the history society’s rehearsal, help the photographer set up a detail shot, or bring the retired engraver’s testimony to the master of ceremonies. Hear the corrected dedication, then join the dispersing crowd or leave through the community stair. |
 
+**Planned final scene.** Both jobs converge at the bank’s first-dollar exhibition. Keep the public outcome of the chosen job in the Gazette. Give the player the final exchange of bills and the closing of the little green ledger. A child comparing the souvenir reproduction with the frame calls attention to the serial number. Cut back to the crate outside Arthur’s Market in the opening scene. Collins buys the crowd its papers. End when Kit goes back for Ruth’s copy.
+
 **First test.** Build the queue, one interview room and the community stair. Let the player see a single packet change hands from below and from the mezzanine. A late arrival can pursue the hearing. Make the window closing, change of staff and crowd movement readable without a timer.
 
 ## 07 · Linden City Museum
@@ -45,7 +64,7 @@ The first four rows are selected sRGB inputs from [mission materials](../scripts
 
 **Theme — Which version survives?** The same cup is on loan for an exhibition on local craft. The bank’s program shows it with the handles reversed. A press photograph could have been printed backwards. Find an independent detail before deciding which piece to take.
 
-Keep the existing Glass Moth gallery as the introductory mission. Linden is a separate destination on the mission board. Its central challenge is identifying a moving work as it passes between specialists. Players can start here without having visited the bank.
+Keep the Glass Moth gallery as the third chapter and the introduction to pressure sensors. Linden is a separate destination on the mission board. Its central challenge is identifying a moving work as it passes between specialists. Players can start here without having visited the bank.
 
 **Look.** A 1908 stone museum has a roof-lit sculpture court, peacock walls and modest gilt labels. A concrete education wing opened in 1966. Its cork boards, plum curtains and stackable chairs feel different under fluorescent light. A pale rectangle on a gallery wall and abandoned screw holes show where a painting hung yesterday. In conservation, raking light reveals a repaired seam that the glossy catalog hides.
 

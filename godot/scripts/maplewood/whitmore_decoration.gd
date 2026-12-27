@@ -39,7 +39,7 @@ static func build(map) -> void:
 	map.box("Whitmore breakfast chair", Vector3(19.45, 0.52, -13.16), Vector3(0.42, 0.9, 0.42), fabric)
 	if not map.after_dark:
 		map.box("Whitmore breakfast cloth", Vector3(19.45, 0.96, -14.0), Vector3(0.95, 0.025, 0.6), cream, false)
-		map.box("Whitmore breakfast teapot", Vector3(19.3, 1.08, -13.97), Vector3(0.22, 0.18, 0.2), Color("#eee6d4"), false)
+		map.box("Whitmore breakfast teapot", Vector3(19.39, 1.08, -13.97), Vector3(0.22, 0.18, 0.2), Color("#eee6d4"), false)
 		map.box("Whitmore breakfast cups", Vector3(19.68, 1.05, -13.97), Vector3(0.3, 0.1, 0.16), brass, false)
 
 	# Reading corner: armchair faces the front window; side table and book are

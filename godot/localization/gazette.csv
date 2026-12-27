@@ -87,24 +87,26 @@ conservatory,source.keeper,,Groundskeeper,Jardinero
 conservatory,term.item,,Moon Orchid,Orquídea Lunar
 conservatory,text.route_0,,Arrival drive,Acceso principal
 conservatory,text.route_1,,Garden road,Camino del jardín
-maplewood,headline.listing,v01,A house for sale on Maplewood Crescent,Una casa en venta en Maplewood Crescent
-maplewood,headline.listing,v02,No. 05 goes on the market,Sale a la venta el n.º 05
-maplewood,headline.listing,v03,Maplewood home awaits a buyer,Una casa de Maplewood busca dueño
+maplewood,headline.pie,v01,Who took the Whitmore pie?,¿Quién se llevó el pastel de los Whitmore?
+maplewood,headline.pie,v02,One pie short on Maplewood Crescent,Falta un pastel en Maplewood Crescent
+maplewood,headline.pie,v03,"Cherry pie vanishes, tin and all",Desaparece un pastel de cereza con todo y molde
+maplewood,rule.pie,v01,A cherry pie disappeared from the Whitmore breakfast table on Maplewood Crescent #when#.,Un pastel de cereza desapareció de la mesa de los Whitmore en Maplewood Crescent #when#.
+maplewood,rule.pie,v02,Mrs Whitmore reports that a cherry pie went missing on Maplewood Crescent #when#.,La señora Whitmore informó de la desaparición de un pastel de cereza en Maplewood Crescent #when#.
+maplewood,rule.pie,v03,A search for a missing cherry pie began on Maplewood Crescent #when#. The tin is gone too.,La búsqueda de un pastel de cereza comenzó en Maplewood Crescent #when#. También falta el molde.
+maplewood,rule.trespass,v01,A trespasser was spotted on Maplewood Crescent #when#. Mrs Whitmore is missing a cherry pie.,Vieron a un intruso en Maplewood Crescent #when#. A la señora Whitmore le falta un pastel de cereza.
+maplewood,rule.trespass,v02,An intruder was seen #when# on Maplewood Crescent. A cherry pie is missing from the Whitmore home.,Vieron a un intruso #when# en Maplewood Crescent. Falta un pastel de cereza en casa de los Whitmore.
+maplewood,rule.trespass,v03,"Reports of trespass on Maplewood Crescent came in #when#, followed by a call about a missing cherry pie.",Se denunció una intrusión en Maplewood Crescent #when#. Luego llegó un aviso por la desaparición de un pastel de cereza.
+maplewood,rule.rumour,v01,Officer Collins can vouch for the dog. It was riding with him.,El agente Collins responde por el perro. Iba con él en el coche.
+maplewood,rule.rumour,v02,Opinion at Arthur’s Market is divided between the dog and a gang of boys.,En la tienda de Arthur unos culpan al perro y otros a una pandilla de chicos.
+maplewood,rule.rumour,v03,Mr Bennett doubts a dog could manage two fences without spilling a cherry.,El señor Bennett duda que un perro pueda saltar dos vallas sin perder una cereza.
+maplewood,text.keepsakes,,Comic • Pie • Ledger,Cómic • Pastel • Libro
+maplewood,text.preview_title,,Cherry season on the Crescent,Temporada de cerezas en el barrio
+maplewood,text.preview_lead,,Mrs Whitmore has promised a cherry pie for Saturday’s social. Bring a fork. Plates will be provided.,La señora Whitmore ha prometido un pastel de cereza para la fiesta del sábado. Traigan tenedor. Habrá platos.
+shared,text.next_chapter,,Next chapter,Capítulo siguiente
+shared,text.finale,,Bank preview,Avance del banco
 maplewood,headline.trespass,v01,Trespass reported on Maplewood Crescent,Denuncian una intrusión en Maplewood Crescent
 maplewood,headline.trespass,v02,Intruder seen on the crescent,Ven a un intruso en la calle
 maplewood,headline.trespass,v03,Maplewood reports a trespasser,Maplewood denuncia una intrusión
-maplewood,rule.evening,v01,"With the shops shut for the evening, Officer Collins is making his rounds along the crescent.","Con los comercios cerrados, el agente Collins hace la ronda nocturna."
-maplewood,rule.evening,v02,"After dark, Officer Collins walks the crescent past the shuttered shops.","Al caer la noche, el agente Collins recorre la calle frente a las tiendas cerradas."
-maplewood,rule.evening,v03,The shops have closed for the day. Officer Collins is on the evening beat.,Las tiendas ya han cerrado. El agente Collins ha comenzado su ronda nocturna.
-maplewood,rule.listing,v01,The house at No. 05 on Maplewood Crescent is for sale. A folded listing at Arthur’s Market describes the property.,La casa del n.º 05 de Maplewood Crescent está en venta. En la tienda de Arthur hay un folleto con los detalles.
-maplewood,rule.listing,v02,A new listing at Arthur’s Market offers No. 05 on Maplewood Crescent for sale.,Un anuncio en la tienda de Arthur ofrece en venta el n.º 05 de Maplewood Crescent.
-maplewood,rule.listing,v03,"House hunters can find particulars of No. 05, Maplewood Crescent, at Arthur’s Market.",Los interesados en el n.º 05 de Maplewood Crescent pueden consultar los detalles en la tienda de Arthur.
-maplewood,rule.morning,v01,Morning deliveries are under way. At No. 02 the garage is open for bicycle repairs.,Ya ha comenzado el reparto de la mañana. El garaje del n.º 02 abre para reparar bicicletas.
-maplewood,rule.morning,v02,"Along the crescent, deliveries have begun and the bicycle repair bench at No. 02 is open for business.",Comienza el reparto en la calle y el taller de bicicletas del n.º 02 ya está abierto.
-maplewood,rule.morning,v03,The morning rounds take delivery drivers past the open garage at No. 02.,"En su ronda matinal, los repartidores pasan frente al garaje abierto del n.º 02."
-maplewood,rule.trespass,v01,A trespasser was spotted on Maplewood Crescent #when#. Nothing has been reported missing.,Vieron a un intruso en Maplewood Crescent #when#. No se han denunciado pérdidas.
-maplewood,rule.trespass,v02,An intruder was seen #when# on Maplewood Crescent. There is no report of a theft.,Vieron a un intruso #when# en Maplewood Crescent. No hay denuncias de robo.
-maplewood,rule.trespass,v03,Reports of trespass on Maplewood Crescent came in #when#. No loss has been reported.,Las denuncias de intrusión en Maplewood Crescent llegaron #when#. No se han comunicado pérdidas.
 maplewood,source.caretaker,,Viewing house caretaker,Encargado de la casa en venta
 maplewood,source.collins,,Officer Collins,Agente Collins
 maplewood,source.host,,Viewing host,Agente inmobiliario
@@ -113,7 +115,6 @@ maplewood,text.night,,after dark,al anochecer
 maplewood,text.route_0,,Morning,Por la mañana
 maplewood,text.route_1,,After dark,Al anochecer
 maplewood,text.section,,NEIGHBOURHOOD,BARRIO
-maplewood,text.survey,,Three houses scouted,Tres casas exploradas
 college,headline.exam,v01,Bellwether final missing from #room#,Falta un examen en #room#
 college,headline.exam,v02,History 204 exam goes missing,Desaparece el examen de Historia 204
 college,headline.exam,v03,Sealed exam vanishes at Bellwether,Se pierde un examen sellado en Bellwether
@@ -213,7 +214,12 @@ museum,term.item,,Founders’ Cup,Copa de los Fundadores
 museum,text.arts,,ARTS & LETTERS,ARTES Y LETRAS
 museum,text.route_0,,The Second Casting,La segunda fundición
 museum,text.route_1,,Opening Night,Noche inaugural
-gallery,text.preview_title,,Glass Moth comes to Linden,La Polilla de Cristal llega a Linden
-gallery,text.preview_lead,,The Museum Gallery opens “Wings at Dusk” this evening. The Glass Moth will be on view for the first time in Linden.,La galería del museo inaugura esta tarde «Alas al ocaso». Por primera vez se podrá ver la Polilla de Cristal en Linden.
 shared,text.read,,Read clipping,Leer recorte
 shared,text.back,,Back to the ledger,Volver al cuaderno
+maplewood,text.memory,,“I sat there for an hour listening to them guess. I hadn’t even cut the pie.”,«Pasé una hora oyendo sus teorías. Ni siquiera había cortado el pastel.»
+college,text.memory_0,,“I knew one answer on that paper. Who took it.”,«Solo sabía una respuesta del examen. Quién se lo había llevado.»
+college,text.memory_1,,“A boy from the rowing club took the credit. I bought him a piece of pie.”,«Un chico del club de remo se atribuyó la hazaña. Le compré un trozo de pastel.»
+gallery,text.memory,,“Three days later I posted it back. I wanted to get into the papers again.”,«A los tres días la devolví por correo. Quería volver a salir en los periódicos.»
+conservatory,text.memory,,“They sent Ruth home on half pay. I spent the evening trying to put it right.”,«Mandaron a Ruth a casa con medio sueldo. Pasé la tarde tratando de arreglarlo.»
+museum,text.memory_0,,“Tucked inside the cup was a bank invitation. I knew that dollar.”,«Dentro de la copa había una invitación del banco. Conocía ese billete.»
+museum,text.memory_1,,"“When the stranger said ‘Ada Vale’, Ruth squeezed my hand under the programme.”","«Cuando oímos “Ada Vale”, Ruth me apretó la mano debajo del programa.»"

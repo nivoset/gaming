@@ -26,19 +26,19 @@ enum Interaction {
 }
 
 const TITLES := ["The Museum Gallery", "The Conservatory", "Maplewood Crescent", "Bellwether College", "Linden City Museum"]
-const TARGETS := ["Glass Moth", "Moon Orchid", "Neighborhood survey", "Campus job", "Museum job"]
+const TARGETS := ["Glass Moth", "Moon Orchid", "Cherry pie, comic and ledger", "Campus job", "Museum job"]
 const ROUTES := [["Service route", "Skylight route"], ["Arrival drive", "Garden road"], ["Morning", "After dark"], ["Final Papers", "Dean for a Day"], ["The Second Casting", "Opening Night"]]
 const BRIEFINGS := [
-	"Take the Glass Moth and leave by the south gate. Stop at the brass line and aim at the moth to avoid the red pressure mat.",
-	"Recover the Moon Orchid and leave from the south gate. Scout how guests and staff get inside. The case has a locked latch and a separate pressure tray. Look for show orders and watch the collection guard’s rounds.",
-	"Start at Arthur’s Market. Scout the upper floors at Bennett No. 02, Whitmore No. 03, and Viewing House No. 05, then return to the market. Watch the street and follow the rear lanes if a front entrance is busy.",
-	"Start at the south bus stop. The residence is west, the auditorium is east, and Academic Hall is across the quad. Use a silk line or the residence elm to reach an open upstairs window. Being seen climbing ends the job. Leave by the bus stop or the north service lane.",
-	"Autumn 1972. Start at the fountain facing the old rotunda. The open garden connects the west galleries to the east lecture wing. Stairs along the north corridor reach the workshops below."
+	"“I want to see what Collins makes of a jewel thief.” Take the Glass Moth and leave by the south gate. Stop at the brass line to avoid the pressure mat.",
+	"“Ruth made me promise I wouldn’t touch the orchids. I lasted until July.” Take the Moon Orchid to the south gate. The case has a latch and a pressure tray. Look for the show orders.",
+	"“I only went out for a comic.” Take the comic from Bennett’s tea table, the cherry pie from Whitmore’s breakfast table and the green ledger upstairs at No. 05. Return to Arthur’s Market.",
+	"“I want the dean to have to explain this.” Start at the south bus stop. The residence is west, the auditorium east and Academic Hall north. A witnessed climb ends the job. Leave by the bus stop or service lane.",
+	"“Ruth wants her aunt’s name in the paper. I know the feeling.” From the fountain, head west for the galleries or east for the lecture wing. The north stairs lead to the workshops."
 ]
 const ROUTE_NOTES := [
 	["Enter from the west service side.", "Enter at the north landing using one silk line."],
 	["Walk through the South Gate to the public terrace.", "Follow the garden service entrance to the delivery court."],
-	["Deliveries are underway, the garage bay is up, and the viewing is open.", "Shops are closed, Collins changes his rounds, and the rear lanes stay open."],
+	["The garage at No. 02 is open. Look for the pie at No. 03. Follow the house hunters to No. 05.", "Collins changes his rounds. Try the side lanes at No. 02 and No. 03, and the rear stair at No. 05."],
 	["Find the History 204 final in the print room or upstairs in Academic Hall.", "Carry the owl and diploma from the residence to the podium. The prop table frees your hands for a change of clothes in the dressing rooms."],
 	["Tell two cups apart and leave with the original. Watch the porter and avoid witnesses.", "Return Ada Vale’s name to the exhibition. A visitor must learn who painted the picture."]
 ]
@@ -149,6 +149,7 @@ func _ready() -> void:
 	elif job == Job.COLLEGE:
 		player.position = College.Campus.START
 	elif job == Job.MAPLEWOOD:
+		player.standing_height = 1.42
 		player.position = Maplewood.START
 		player.rotation.y = -PI * 0.5
 	elif job == Job.CONSERVATORY:
@@ -250,22 +251,26 @@ func _update_maplewood(delta: float) -> void:
 		guard.tick(delta, player, false, restricted or guard.pursuing(), groups.screen)
 	for visitor in _visitors:
 		visitor.tick(delta, player, false, false)
-	var visited_house := maplewood.visit_upper_floor(at)
-	if not visited_house.is_empty():
-		_log(visited_house + " upper floor scouted")
-		if maplewood.visited.size() == Maplewood.UPSTAIRS.size():
-			primary_secured = true
-			_say("All three houses scouted. Return to Arthur’s Market.")
-
 	var at_market := primary_secured and at.distance_squared_to(Maplewood.START) < 9.0
-	var listing := maplewood.aiming_at_listing(player)
-	var door := maplewood.door_target(player) if not listing else null
+	var target := maplewood.keepsakes.target(player)
+	var listing := target == null and maplewood.aiming_at_listing(player)
+	var door := maplewood.door_target(player) if not listing and target == null else null
 	if _interact_requested:
 		_interact_requested = false
 		if at_market:
 			extracted.emit()
 			return
-		if listing:
+		if target != null:
+			var item := maplewood.keepsakes.take(target)
+			_log("Took the " + item)
+			primary_secured = maplewood.keepsakes.complete()
+			var line := "Took the " + item + "."
+			if item == "green ledger":
+				line = "There’s a picture of the bank’s first dollar inside."
+			if primary_secured:
+				line += " Back to Arthur’s Market."
+			_say(line, 3.0)
+		elif listing:
 			maplewood.collect_listing()
 			_log("Collected the property listing at Arthur’s Market")
 			_say("Property listing pocketed. Hold Tab for side entrances.")
@@ -274,7 +279,9 @@ func _update_maplewood(delta: float) -> void:
 	if elapsed < _message_until:
 		prompt = _message
 	elif at_market:
-		prompt = "E   Finish survey"
+		prompt = "E   Listen to the gossip at Arthur’s"
+	elif target != null:
+		prompt = "E   Take the " + target.name
 	elif listing:
 		prompt = "E   Take the folded property listing"
 	else:

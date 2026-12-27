@@ -40,15 +40,10 @@ func _init(m: Mission, previous_headline := "", edition_seed := -1,
 		opening = "#window#"
 		reports.append("#interrupted#")
 	elif m.job == Mission.Job.MAPLEWOOD:
-		if seen:
-			angle = "trespass"
-			rules.when = copy.text.night if m.route == 1 else copy.text.day
-			opening = "#trespass#"
-		else:
-			# An unnoticed survey leaves the property listing in the news.
-			angle = "listing"
-			opening = "#listing#"
-			reports.append("#evening#" if m.route == 1 else "#morning#")
+		rules.when = copy.text.night if m.route == 1 else copy.text.day
+		angle = "trespass" if seen else "pie"
+		opening = "#trespass#" if seen else "#pie#"
+		reports.append("#rumour#")
 	elif m.job == Mission.Job.COLLEGE:
 		if m.route == Mission.College.EXAM:
 			angle = "exam"

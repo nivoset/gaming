@@ -72,7 +72,6 @@ static func build(map) -> void:
 	# staged public showroom below. Keep the office door swing clear at z=11.1.
 	Casework.desk(map, "Walnut listing desk", Vector3(-6.2, 3.20, 13.1), Vector3(2.20, 0.75, 0.91), Casework.Desk.FACULTY)
 	map.box("Office paperwork", Vector3(-6.35, 3.971, 13.05), Vector3(0.62, 0.035, 0.48), paper, false, &"matte_plaster")
-	map.box("Office ledger", Vector3(-5.65, 3.98, 13.0), Vector3(0.38, 0.06, 0.50), red, false, &"fabric")
 	Furniture.faculty_chair(map, "Broker’s swivel chair", Vector3(-6.2, 3.67, 14.08), Vector3(0.70, 0.94, 0.73),
 		timber, green)
 	map.box("Office filing cabinet", Vector3(-8.0, 3.72, 16.2), Vector3(0.72, 1.04, 0.62), wood_light)

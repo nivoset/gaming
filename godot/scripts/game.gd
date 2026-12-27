@@ -3,12 +3,12 @@ extends Node
 const Mission := preload("res://scripts/mission.gd")
 const FieldUI := preload("res://scripts/field_ui.gd")
 
-enum Screen { BOARD, BRIEFING, PLAYING, PAUSED, DEBRIEF, ACCESSIBILITY, CLIPPING, CONTROLS, CONFIRM, BANK_PREVIEW }
+enum Screen { BOARD, BRIEFING, PLAYING, PAUSED, DEBRIEF, ACCESSIBILITY, CLIPPING, CONTROLS, CONFIRM, BANK_PREVIEW, DIARY }
 
 var screen := Screen.BOARD
 var _pending: FieldUI.Action
 var _menu_origin := Screen.BOARD
-var job := Mission.Job.GALLERY
+var job := Mission.Job.MAPLEWOOD
 var route := 0
 var mission: Mission
 var _ui := FieldUI.new()
@@ -19,6 +19,8 @@ func _ready() -> void:
 	add_child(_ui)
 	_ui.mission_chosen.connect(_brief)
 	_ui.bank_preview_requested.connect(_bank_preview)
+	_ui.next_chapter_requested.connect(_next_chapter)
+	_ui.diary_requested.connect(_diary)
 	_ui.route_chosen.connect(_start)
 	_ui.board_requested.connect(_board)
 	_ui.clipping_requested.connect(_clipping)
@@ -57,7 +59,7 @@ func _input(event: InputEvent) -> void:
 			_close_settings()
 		Screen.CONTROLS, Screen.CONFIRM:
 			_cancel()
-		Screen.BRIEFING, Screen.DEBRIEF, Screen.CLIPPING, Screen.BANK_PREVIEW:
+		Screen.BRIEFING, Screen.DEBRIEF, Screen.CLIPPING, Screen.BANK_PREVIEW, Screen.DIARY:
 			_board()
 
 
@@ -110,11 +112,27 @@ func _clipping() -> void:
 	_ui.show_clipping()
 
 
+func _diary() -> void:
+	_set_screen(Screen.DIARY)
+	_ui.show_diary()
+
+
+func _next_chapter() -> void:
+	var slot := FieldUI.Ledger.ORDER.find(job) + 1
+	_clear_mission()
+	if slot == FieldUI.Ledger.ORDER.size():
+		_bank_preview()
+	else:
+		_brief(FieldUI.Ledger.ORDER[slot])
+
+
 func _board() -> void:
-	var was_reading := screen == Screen.CLIPPING
+	var previous := screen
 	_clear_mission()
 	_set_screen(Screen.BOARD)
-	_ui.show_board(was_reading)
+	_ui.show_board(previous == Screen.CLIPPING)
+	if previous == Screen.DIARY:
+		_ui.restore_diary_focus()
 
 
 func _bank_preview() -> void:

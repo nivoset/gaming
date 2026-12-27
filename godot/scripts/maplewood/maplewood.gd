@@ -20,6 +20,7 @@ const UPSTAIRS := {
 	"Viewing House No. 05": Rect2(-8.44, 7.96, 13.98, 13.27),
 }
 
+var keepsakes := preload("res://scripts/maplewood/keepsakes.gd").new()
 var visited: Array[String] = []
 var listing_collected := false
 var _room_finishes: Dictionary = {}
@@ -38,6 +39,7 @@ func build() -> void:
 	BennettDecoration.build(self, street_coupe)
 	WhitmoreDecoration.build(self)
 	ViewingDecoration.build(self)
+	add_child(keepsakes)
 	_build_lighting()
 	BennettLighting.build(self)
 	WhitmoreLighting.build(self)

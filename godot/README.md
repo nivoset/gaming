@@ -14,11 +14,15 @@ Import `project.godot` in Godot 4 and press **F5**. To launch from a terminal in
 
 Use the arrow keys and **Enter**, or click a print in the ledger to open its briefing. Each location has its own illustration. Choose either route, time or job to start. The description is part of the button. **Esc** returns to the same row in the ledger.
 
+The opening row is **01 · Maplewood Crescent**. After a successful job, **Next chapter** follows Kit to Bellwether College, the Museum Gallery, the Conservatory and Linden City Museum. All five locations are open for replay. **Bank preview** follows the museum.
+
+Choose **Kit’s ledger** beneath the framed paper to read six memories in her own words. For the route Kit remembers, choose **Dean for a Day** at college and **Opening Night** at the museum. Each results slip reflects the job you actually chose. **Read ending** reveals the bank finale.
+
 **06 · Union Mercantile Bank** opens a preview of *The Last Dividend* and *The Founders’ Cup*. Neither job is playable yet. Choose **Mission board** or press **Esc** to return to the bank row.
 
 **Controls** opens a reference sheet from the board or pause menu. **Quit** closes the game after confirmation.
 
-The mission board hangs in her den. Click the framed newspaper or choose **Read clipping** to enlarge it. **Esc** returns to the job index. The first clipping advertises *Wings at Dusk*. Each results screen replaces it with the latest public story, saved locally in `user://framed-gazette.json` in the language it was printed in. Private route details stay on a separate slip. Leaving a mission early keeps the previous clipping.
+The mission board hangs in her den. Click the framed newspaper or choose **Read clipping** to enlarge it. **Esc** returns to the job index. The first clipping advertises the Saturday pie social. Each results screen replaces it with the latest public story, saved locally in `user://framed-gazette.json` in the language it was printed in. Private route details stay on a separate slip. Leaving a mission early keeps the previous clipping.
 
 Choose a destination on the mission board. In the Museum Gallery and Conservatory, recover the primary objective and reach the south gate. Both recovery missions also have an optional ledger page. A clean extraction earns **Ghost eligible** when the attempt has neither a confirmed person notice nor a pressure-sensor crossing.
 
@@ -50,11 +54,17 @@ For the pressure tray, bring the matched ballast from the back of the potting ro
 
 ### Maplewood Crescent
 
-Choose **Scout Maplewood Crescent** and select **Morning** or **After dark**. From Arthur's Market, scout the upper floors of Bennett No. 02, Whitmore No. 03, and Viewing House No. 05, then return to the market. The garage bay and public viewing close after dark. Use the sides and rear lanes, and watch for Collins's changed rounds and Margaret at Whitmore's balcony. Restart restores the selected schedule, door positions, and props.
+Choose **Morning** or **After dark**. At ten years old, Kit sees the houses from a lower viewpoint. Look at each object and press **E** in any order.
+
+- **Bennett No. 02** has a red Moonbound comic on the low tea table.
+- **Whitmore No. 03** has a cherry pie on the breakfast table.
+- **Viewing House No. 05** has a green bank ledger on the upstairs desk.
+
+Hold **Tab** for the checklist. Bring all three back to Arthur’s Market and press **E** for the gossip. The garage bay and public viewing close after dark. Use the sides and rear lanes, and watch for Collins's changed rounds and Margaret at Whitmore's balcony. Restart restores the selected schedule, door positions, and props.
 
 Bennett’s garage extension and bicycle repairs, Whitmore’s older veranda and garden supplies, and the Viewing House’s half-packed bedroom give each property a different history. The market puts out produce and newspapers for the morning schedule and covers its bins for the evening schedule.
 
-Look beside the market hours sign for an optional folded property listing. Press **E** to pocket it. **Tab** keeps the side and rear access notes for the rest of the attempt. Each upper floor still needs a visit.
+Look beside the market hours sign for an optional folded property listing. Press **E** to pocket it. **Tab** keeps the side and rear access notes for the rest of the attempt. The listing is separate from the three keepsakes.
 
 The market, neighboring lots, trees, and parked cars come from `Maplewood-Night-80.blend`. The three playable shells and their rooms were built in Godot around the source lot layout. Bennett has a side garage door from the lane, Whitmore has a west garden entrance, and No. 05 has a rear exterior stair to the office. See the [Maplewood house review](docs/maplewood-house-review.md) for the interior layouts and route checks.
 
@@ -171,6 +181,7 @@ godot --headless --path . --fixed-fps 60 --script res://tests/character_indicato
 godot --headless --path . --fixed-fps 60 --script res://tests/field_hud.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/shared_attention.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/social_groups.gd
+godot --headless --path . --fixed-fps 60 --script res://tests/childhood.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/maplewood_access.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/college_routes.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/museum_routes.gd

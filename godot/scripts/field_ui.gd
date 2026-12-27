@@ -3,6 +3,7 @@ extends CanvasLayer
 
 const Mission := preload("res://scripts/mission.gd")
 
+const Ledger := preload("res://scripts/kit_ledger.gd")
 const Gazette := preload("res://scripts/gazette.gd")
 const FieldStatus := preload("res://scripts/indicators/field_status.gd")
 const Indicators := preload("res://scripts/indicators/overlay.gd")
@@ -13,6 +14,8 @@ enum Action { NONE, RESTART, LEAVE, QUIT }
 
 signal mission_chosen(job: Mission.Job)
 signal bank_preview_requested
+signal diary_requested
+signal next_chapter_requested
 signal route_chosen(route: int)
 signal board_requested
 signal resume_requested
@@ -29,7 +32,7 @@ const Paper := preload("res://scripts/den_paper.gd")
 const Clipping := preload("res://scripts/clipping.gd")
 const ISSUE_WIDTH := 940
 const WALL := preload("res://assets/den/wall.png")
-const ENGRAVING := preload("res://assets/den/engraving.png")
+const ENGRAVING := preload("res://assets/den/prints/pie.svg")
 const KEY_MARK := preload("res://assets/den/key.svg")
 const BANK_PRINT := preload("res://assets/den/prints/bank.svg")
 const BANK_NAME := "Union Mercantile Bank"
@@ -52,6 +55,7 @@ var _headline_face := Paper.face(Paper.ROMAN, 760)
 var clipping_path := Clipping.PATH
 var _kept := {}
 var _options: Button
+var _diary: Button
 var _controls: Button
 var _quit: Button
 var _selected := 0  # Board row. The bank preview follows the playable jobs.
@@ -99,7 +103,7 @@ func keep_issue() -> void:
 
 func _clipping_labels() -> Dictionary:
 	# The bank has no Gazette catalogue yet. Use the shared reader labels.
-	var job := _selected if _selected < Mission.Job.size() else Mission.Job.GALLERY
+	var job: int = Ledger.ORDER[_selected] if _selected < Ledger.ORDER.size() else Mission.Job.MAPLEWOOD
 	return Gazette.Copy.for_job(job, TranslationServer.get_locale()).text
 
 
@@ -122,13 +126,16 @@ func show_board(returning_from_clipping := false) -> void:
 			clipping_requested.emit()
 	)
 	var labels := _clipping_labels()
-	var read := _button(labels.read, clipping_requested.emit, _slip_actions(mount, 250))
+	var slips := _slip_actions(mount, 456)
+	_diary = _button("Kit’s ledger", diary_requested.emit, slips)
+	var read := _button(labels.read, clipping_requested.emit, slips)
 	_stationery(row, 560)
 	_body.add_theme_constant_override("separation", 5)
-	_heading("LINDEN CITY    /    AUTUMN 1972", "The Quiet Ledger", 43)
-	for job in Mission.Job.values():
-		_board_entry(read, job, Mission.TITLES[job], PRINTS[job], mission_chosen.emit.bind(job))
-	var bank := _board_entry(read, Mission.Job.size(), BANK_NAME, BANK_PRINT, bank_preview_requested.emit)
+	_heading("LINDEN CITY    /    1960–1972", "The Quiet Ledger", 43)
+	for slot in Ledger.ORDER.size():
+		var job: int = Ledger.ORDER[slot]
+		_board_entry(read, slot, Mission.TITLES[job], PRINTS[job], mission_chosen.emit.bind(job))
+	var bank := _board_entry(read, Ledger.ORDER.size(), BANK_NAME, BANK_PRINT, bank_preview_requested.emit)
 	bank.accessibility_description = "Job preview only"
 	var stamp := _label("PREVIEW", 15, Paper.RED, Paper.TYPE)
 	bank.add_child(stamp)
@@ -172,6 +179,31 @@ func _board_entry(read: Button, slot: int, title: String, art: Texture2D, callba
 	if slot == _selected:
 		entry.grab_focus()
 	return entry
+
+
+func restore_diary_focus() -> void:
+	_diary.grab_focus()
+
+
+func show_diary(page := 0, backwards := false) -> void:
+	_stationery(_wall(), 880)
+	_heading("KIT MERCER   /   %s   /   AGE %d" % [Ledger.DATES[page], Ledger.AGES[page]], Ledger.TITLES[page])
+	for paragraph: String in Ledger.PAGES[page]:
+		_sheet_note(_body, paragraph)
+	_rule(_body, 1)
+	var nav := _actions(_body)
+	var previous: Button
+	if page > 0:
+		previous = _button("Previous page", show_diary.bind(page - 1, true), nav)
+	var back := _button("Mission board", board_requested.emit, nav)
+	var next := back
+	if page < Ledger.PAGES.size() - 1:
+		var caption := "Read ending" if page == Ledger.PAGES.size() - 2 else "Next page"
+		next = _button(caption, show_diary.bind(page + 1), nav)
+	if backwards and previous:
+		previous.grab_focus()
+	else:
+		next.grab_focus()
 
 
 func restore_quit_focus() -> void:
@@ -218,7 +250,7 @@ func show_clipping() -> void:
 func _briefing_sheet(slot: int, title: String, art: Texture2D, description: String) -> VBoxContainer:
 	_selected = slot
 	_stationery(_wall(), 966)
-	_heading("JOB NO. %02d    /    LINDEN CITY" % (slot + 1), title)
+	_heading("CHAPTER %02d    /    %s    /    KIT, AGE %d" % [slot + 1, Ledger.DATES[slot], Ledger.AGES[slot]], title)
 	var spread := HBoxContainer.new()
 	spread.add_theme_constant_override("separation", 28)
 	_body.add_child(spread)
@@ -237,15 +269,15 @@ func _briefing_sheet(slot: int, title: String, art: Texture2D, description: Stri
 
 
 func show_bank_preview() -> void:
-	var page := _briefing_sheet(Mission.Job.size(), BANK_NAME, BANK_PRINT,
-		"It’s payday at the foundry. From the newspaper kiosk opposite the bank clock, you can see two queues. One is for wages. The other is for the founders’ silver exhibition.")
+	var page := _briefing_sheet(Ledger.ORDER.size(), BANK_NAME, BANK_PRINT,
+		"“I’ve known that dollar since I was ten. Now I want the real one.” Start at the kiosk opposite the clock. Both stories lead to the bank’s first dollar, on display for one day.")
 	_add_label(page, "PREVIEW    /    NOT YET PLAYABLE", 18, Paper.RED, Paper.TYPE)
 	_rule(page, 1)
 	_add_label(page, "The Last Dividend", 25, FOREST, _headline_face)
 	_sheet_note(page, "A widow’s shares are still in her maiden name. Find her in the staff photograph and recover her certificate at a private viewing or the evening hearing.")
 	_rule(page, 1)
 	_add_label(page, "The Founders’ Cup", 25, FOREST, _headline_face)
-	_sheet_note(page, "The foundry workers paid for the silver cup. Match the maker’s sketch to the names on its base and get their dedication read at the unveiling.")
+	_sheet_note(page, "The cup has come home from the museum. Match its inscription to the maker’s sketch and get the workers’ names read at the unveiling.")
 	_rule(_body, 2)
 	_button("Mission board", board_requested.emit, _actions(_body)).grab_focus()
 
@@ -258,7 +290,7 @@ func _sheet_note(page: VBoxContainer, text: String) -> Label:
 
 
 func show_briefing(job: Mission.Job) -> void:
-	var choices := _briefing_sheet(job, Mission.TITLES[job], PRINTS[job], Mission.BRIEFINGS[job])
+	var choices := _briefing_sheet(Ledger.ORDER.find(job), Mission.TITLES[job], PRINTS[job], Mission.BRIEFINGS[job])
 	var prompt := "Choose a route to begin"
 	if job == Mission.Job.MAPLEWOOD:
 		prompt = "Choose a time to begin"
@@ -477,10 +509,7 @@ func _goal(mission: Mission) -> String:
 	elif mission.job == Mission.Job.COLLEGE:
 		goal = mission.college.objective_text()
 	elif mission.job == Mission.Job.MAPLEWOOD:
-		var visited := mission.maplewood.visited
-		goal = "Return to Arthur’s Market" if mission.primary_secured else "Scout the upper floors   %d / 3" % visited.size()
-		for house: String in Mission.Maplewood.UPSTAIRS:
-			goal += "\n%s %s" % ["✓" if house in visited else "○", house]
+		goal = mission.maplewood.keepsakes.checklist()
 	elif mission.primary_secured:
 		goal += " secured"
 	else:
@@ -525,7 +554,7 @@ func _update_debug(mission: Mission) -> void:
 
 func show_pause(mission: Mission, return_to := Action.NONE) -> void:
 	_stationery(_wall(), 584)
-	_heading("FIELD NOTES    /    JOB NO. %02d" % (mission.job + 1), "Paused")
+	_heading("FIELD NOTES    /    CHAPTER %02d" % (Ledger.ORDER.find(mission.job) + 1), "Paused")
 	var summary := _actions(_body)
 	summary.add_child(_picture(PRINTS[mission.job], Vector2(144, 72)))
 	var details := VBoxContainer.new()
@@ -559,7 +588,7 @@ func show_confirmation(action: Action) -> void:
 		title = "Leave mission"
 		message = "You’ll lose this attempt and return to the mission board."
 		accept = board_requested.emit
-	_heading("LINDEN CITY    /    AUTUMN 1972" if action == Action.QUIT else "FIELD NOTES    /    PAUSED", title + "?")
+	_heading("LINDEN CITY    /    1960–1972" if action == Action.QUIT else "FIELD NOTES    /    PAUSED", title + "?")
 	_copy(message)
 	var row := _actions(_body)
 	_button("Cancel", cancel_requested.emit, row).grab_focus()
@@ -675,7 +704,7 @@ func show_debrief(mission: Mission) -> void:
 		result = copy.caught
 	var facts := PackedStringArray([result, _clock(mission.elapsed), copy["route_" + str(mission.route)]])
 	if mission.job == Mission.Job.MAPLEWOOD:
-		facts.append(copy.survey)
+		facts.append(copy.keepsakes)
 	if mission.job == Mission.Job.MUSEUM:
 		facts.append(_issue.museum_result(mission))
 	if mission.job == Mission.Job.GALLERY:
@@ -687,9 +716,15 @@ func show_debrief(mission: Mission) -> void:
 	if not mission.notice.is_empty():
 		var notice := _add_label(_body, copy.notice + "   /   " + _issue.notice_text(mission), 16, Paper.RED, Paper.TYPE)
 		notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if not mission.window_caught:
+		var memory := "memory_" + str(mission.route) if mission.job in [Mission.Job.COLLEGE, Mission.Job.MUSEUM] else "memory"
+		_sheet_note(_body, copy[memory])
 	var actions := _actions(_body)
 	_button(copy.replay, restart_requested.emit, actions).grab_focus()
 	_button(copy.board, board_requested.emit, actions)
+	if not mission.window_caught:
+		var last: bool = mission.job == Ledger.ORDER.back()
+		_button(copy.finale if last else copy.next_chapter, next_chapter_requested.emit, actions)
 
 
 func _frame(parent: Container, article: Dictionary, width: int) -> Paper:

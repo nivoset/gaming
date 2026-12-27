@@ -12,6 +12,7 @@ const WALK_SPEED := 1.8
 const CROUCH_SPEED := 1.12
 const MOUSE_SENSITIVITY := 0.0022
 
+var standing_height := STANDING_HEIGHT
 var camera := Camera3D.new()
 var crouched := false
 var on_wet_walkway := false
@@ -32,7 +33,7 @@ func _ready() -> void:
 	camera.fov = 76.0
 	camera.near = 0.06
 	add_child(camera)
-	_set_height(STANDING_HEIGHT)
+	_set_height(standing_height)
 	camera.make_current()
 
 
@@ -48,10 +49,10 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _physics_process(delta: float) -> void:
 	var wants_crouch := not carrying_bulky and Input.is_action_pressed("crouch")
-	var height := CROUCH_HEIGHT if wants_crouch else STANDING_HEIGHT
+	var height := CROUCH_HEIGHT if wants_crouch else standing_height
 	if wants_crouch or _can_stand():
 		_set_height(move_toward(_capsule.height, height, 4.0 * delta))
-	crouched = wants_crouch or _capsule.height < STANDING_HEIGHT - 0.05
+	crouched = wants_crouch or _capsule.height < standing_height - 0.05
 
 	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var movement := transform.basis * Vector3(input.x, 0.0, input.y)
@@ -93,13 +94,13 @@ func _set_height(height: float) -> void:
 
 
 func _can_stand() -> bool:
-	if is_equal_approx(_capsule.height, STANDING_HEIGHT):
+	if is_equal_approx(_capsule.height, standing_height):
 		return true
 	var standing := CapsuleShape3D.new()
 	standing.radius = _capsule.radius
-	standing.height = STANDING_HEIGHT
+	standing.height = standing_height
 	var query := PhysicsShapeQueryParameters3D.new()
 	query.shape = standing
-	query.transform.origin = global_position + Vector3.UP * (STANDING_HEIGHT / 2.0 + 0.02)
+	query.transform.origin = global_position + Vector3.UP * (standing_height / 2.0 + 0.02)
 	query.collision_mask = collision_mask
 	return get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty()

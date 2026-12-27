@@ -22,6 +22,7 @@ const UPSTAIRS := {
 
 var keepsakes := preload("res://scripts/maplewood/keepsakes.gd").new()
 var visited: Array[String] = []
+var calls := preload("res://scripts/maplewood/household_calls.gd").new()
 var listing_collected := false
 var _room_finishes: Dictionary = {}
 var _listing: StaticBody3D
@@ -50,7 +51,7 @@ func build() -> void:
 
 
 func listing_hint() -> String:
-	return "Bennett: lane, side door\nWhitmore: west garden door\nViewing: rear stair to office"
+	return "F + E to call once at each door\nBennett: lane, side door · call at rear\nWhitmore: west garden door · call here\nViewing: rear stair to office · call at rear kitchen"
 
 
 func collect_listing() -> void:

@@ -111,6 +111,10 @@ func _scan() -> void:
 		for door: StaticBody3D in venue.doors.values():
 			var locked: bool = door.get_meta("locked")
 			var title := "Locked" if locked else ("Door" if door.visible else "Open doorway")
+			if venue == m.maplewood:
+				var call_option := m.maplewood.calls.option(m, door)
+				if not call_option.is_empty():
+					title = call_option
 			_mark(door.global_position, title, 0.42, door, RED if locked else MINT)
 
 

@@ -78,6 +78,8 @@ var _locomotion: MaplewoodLocomotion
 var _navigation_agent := NavigationAgent3D.new()
 var _navigation_target := Vector3.INF
 var _stop_timer := 0.0
+var _answering := false
+var _listening := 0.0
 var _move_speed := 0.0
 var _personal_pace := 1.0
 var _activities: Dictionary[int, Vector4] = {}
@@ -126,6 +128,7 @@ func _ready() -> void:
 
 func tick(delta: float, player: Player, mist_reduces_sight: bool, can_notice := true, screen: Array[Vector3] = [], in_role := false) -> void:
 	var start := global_position
+	_listening = maxf(0.0, _listening - delta)
 	_advance_glance(delta)
 	if _pursuit_left > 0.0:
 		# Steering uses the last verified position, never the hidden player's transform.
@@ -198,7 +201,8 @@ func tick(delta: float, player: Player, mist_reduces_sight: bool, can_notice := 
 			_waypoint = (_waypoint + 1) % patrol.size()
 			if _activities.has(arrived):
 				var task := _activities[arrived]
-				_stop_timer = task.w
+				_stop_timer = maxf(14.0, task.w) if _answering else task.w
+				_answering = false
 				_look_toward = Vector3(task.x, task.y, task.z)
 			elif visitor and _activities.is_empty():
 				_stop_timer = 0.75 + float(posmod(patrol_name.hash(), 8)) * 0.25
@@ -378,6 +382,8 @@ func _update_reaction(delta: float, seen: bool, greeting: bool) -> void:
 		reaction.set_kind(Cue.SUSPICIOUS, delta)
 	elif _investigation_timer > 0:
 		reaction.set_kind(Cue.SEARCHING, delta, _investigation_point)
+	elif _listening > 0:
+		reaction.set_kind(Cue.SEARCHING, delta, _look_toward)
 	elif seen or face.mood == Face.Mood.CURIOUS:
 		reaction.set_kind(Cue.CURIOUS, delta)
 	elif greeting:
@@ -476,12 +482,31 @@ func investigate(at: Vector3, stimulus: String) -> void:
 	if not _activities.is_empty():
 		_stop_timer = 0.0
 		_look_toward = Vector3.INF
+	_answering = false
+	_listening = 0.0
 	_investigation_point = Vector3(at.x, position.y, at.z)
 	_investigation_stimulus = stimulus
 	_investigation_timer = 5.0
 	_investigation_travel_elapsed = 0.0
 	if not already_following:
 		event_logged.emit(patrol_name + " investigating " + stimulus)
+
+
+func answer_call() -> bool:
+	if distracted() or coin_target.is_finite() or social_target.is_finite() or _listening > 0:
+		return false
+	_answering = true
+	_stop_timer = 0.0
+	_waypoint = 0
+	return true
+
+
+func hear_report(source: Vector3) -> void:
+	if distracted() or coin_target.is_finite() or social_target.is_finite():
+		return
+	_listening = 4.0
+	_stop_timer = maxf(_stop_timer, _listening)
+	_look_toward = source
 
 
 func pause_for_inspection(target: Vector3, seconds: float) -> bool:

@@ -427,6 +427,8 @@ func _update_maplewood(delta: float) -> void:
 	var target := maplewood.keepsakes.target(player)
 	var listing := target == null and maplewood.aiming_at_listing(player)
 	var door := maplewood.door_target(player) if not listing and target == null else null
+	var call_option := maplewood.calls.option(self, door)
+	var calling := not call_option.is_empty() and Input.is_action_pressed("focus_view")
 	if _interact_requested:
 		_interact_requested = false
 		if at_market:
@@ -450,7 +452,9 @@ func _update_maplewood(delta: float) -> void:
 			maplewood.collect_listing()
 			sounds.pocket()
 			_log("Collected the property listing at Arthur’s Market")
-			_say("Property listing pocketed. Hold Tab for side entrances.")
+			_say("Property listing pocketed. Hold Tab for entrances and calls.")
+		elif calling:
+			maplewood.calls.call_out(self, door)
 		elif door != null:
 			_say(maplewood.operate(door))
 	if elapsed < _message_until:
@@ -461,6 +465,8 @@ func _update_maplewood(delta: float) -> void:
 		prompt = "E   Take the " + target.name
 	elif listing:
 		prompt = "E   Take the folded property listing"
+	elif calling:
+		prompt = "F + E   " + call_option
 	else:
 		prompt = maplewood.door_prompt(door) if door != null else _nearby_cue()
 

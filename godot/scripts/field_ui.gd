@@ -448,7 +448,7 @@ func update_hud(mission: Mission) -> void:
 	_status.update(mission)
 	if held:
 		_objective.text += "\n" + FieldStatus.TITLES[_status.sight]
-		_objective.text += "   /   " + ("Evidence recorded" if _status.evidence else "Clean")
+		_objective.text += "   /   " + ("Evidence recorded" if _status.evidence else "No evidence recorded")
 		if mission.bank and mission.bank.exchanging():
 			_objective.text += "\n" + mission.bank.cue_text()
 		if mission.job == Mission.Job.MUSEUM:

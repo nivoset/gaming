@@ -15,6 +15,26 @@ Import `project.godot` in Godot 4 and press **F5**. To launch from a terminal in
 - Find a paper beside the comic at Bennett’s and a yo-yo on the garage workbench. Try Arthur’s Market for a place to read. In the gallery look for the upholstered bench by the west wall. At the bank, check both ends of the newsstand and the deposit counter.
 - **Esc** pauses. The pause sheet shows your location, route and elapsed time. Restart and Leave ask for confirmation. Press **Esc** to cancel and stay paused.
 
+### Maplewood calls and warnings
+
+Take the folded property listing at Arthur’s Market. Hold **Tab** to see where to try a call. Face the doorway, hold **F** to see the pretext and press **E** while holding **F** to use it. Pressing **E** alone still operates the door.
+
+| Door | What Kit calls | Who steps away |
+| --- | --- | --- |
+| Bennett rear | Paper delivery! | Reader |
+| Whitmore garden | Flour delivery! | Baker |
+| Viewing House rear kitchen | Here for the viewing! | Estate agent |
+
+Each household answers once per attempt. A busy resident may ignore the call, so try again when things settle. Pack a substitute first and plan a second entrance. Watch the resident turn away before taking the prize. A call gives you time to make a swap, but anyone with a clear view can still witness it.
+
+Someone who notices a gap can call out to another member of that household. The listener may turn to check. A missing object is evidence even if nobody saw Kit take it.
+
+To check Collins’s morning and night circuits for 15 simulated minutes each, run the following from the Godot project folder.
+
+```sh
+godot --headless --fixed-fps 60 --script res://tests/collins.gd -- --long
+```
+
 ### The den
 
 Use the arrow keys and **Enter**, or click a print in the ledger to open its briefing. Each location has its own illustration. Choose either route, time or job to start. The description is part of the button. **Esc** returns to the same row in the ledger.

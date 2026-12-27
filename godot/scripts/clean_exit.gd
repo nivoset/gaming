@@ -160,6 +160,8 @@ func _inspect(delta: float) -> void:
 			_mission.sounds.alarm()
 			_mission._say(report, 3.0)
 			_mission._log(report)
+			if _mission.maplewood:
+				_mission.maplewood.calls.report(_mission, items.find(item), person)
 
 
 func _aim(point: Vector3, body: Node3D = null, reach := 2.55) -> bool:

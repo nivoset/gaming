@@ -32,6 +32,8 @@ Guards can hear a coin within 14 m and ordinary footsteps within 4.2 m in restri
 
 ### Union Mercantile Bank
 
+Small groups arrive through the clock doors and leave by the arcade. Watch for depositors at the writing desk, passbook holders on the vinyl benches and cheque customers heading straight to windows 01, 03 and 05. Kit can pass through the lines. Customers don’t count as witnesses during the exchange.
+
 - **The Last Dividend** takes you left to Nell at Payroll. Compare the staff number and her old name with the certificates. Take the west staircase down, turn right and follow the green runner to Room 1. Turn left at the landing for the attendant and the safe deposit grille. Face the locked gate and press **E** for a closer look into the open vault. Press **E** again or move to step back. For the alternate route, go up the east stairs and cross the bridge to the trust hearing.
 - **The Founders’ Cup** takes you right to the arcade. Read the rubbing, choose a corrected dedication at rehearsal upstairs and take it to the lectern. You can also bring the engraver straight to the microphone below the hall clock.
 - **The first dollar** is on the red table. Stand on the entrance side and look at each bill. Compare its last two digits and crease with the souvenir. A missed guess is harmless.

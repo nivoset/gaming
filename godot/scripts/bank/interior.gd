@@ -1,5 +1,6 @@
 extends "res://scripts/bank/hall_lighting.gd"
 
+const Customers := preload("res://scripts/bank/customers.gd")
 const Cup := preload("res://scripts/museum/founders_cup.gd")
 const DESKS := {
 	"kiosk": Vector3(-3, 0, 18.8),
@@ -17,6 +18,7 @@ const NOTES := ["A 486", "R 486", "A 468", "K 712"]
 const FOLDS := ["star", "clock", "star", "edge"]
 const FRAME := Vector3(-0.68, 1.23, 3.56)
 const BOOK := Vector3(0.68, 1.04, 3.72)
+var customers: Customers
 var mounts: Array[Node3D] = []
 var ceremony := Node3D.new()
 var first: Node3D
@@ -362,6 +364,9 @@ func furnish() -> void:
 	_exhibition()
 	_period_details()
 	_light_wings()
+	customers = Customers.new()
+	add_child(customers)
+	customers.build(self)
 
 
 func _period_details() -> void:

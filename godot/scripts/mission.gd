@@ -216,7 +216,7 @@ func _update_job(delta: float) -> void:
 		for visitor in _visitors:
 			visitor.tick(delta, player, false, false)
 		if bank:
-			bank.tick(self)
+			bank.tick(delta, self)
 		else:
 			museum.tick(delta, self)
 		if prompt.is_empty():

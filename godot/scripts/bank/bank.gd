@@ -53,7 +53,7 @@ func build(m) -> void:
 
 
 func _cast(m) -> void:
-	m._add_guard("Hall porter", PackedVector3Array([Vector3(-5, 0, -5.9), Vector3(2, 0, -5.9)]), Color("#335047"), Guard.Model.HAROLD)
+	m._add_guard("Hall porter", PackedVector3Array([Vector3(-2.7, 0, -0.76), Vector3(1.32, 0, -0.76)]), Color("#335047"), Guard.Model.HAROLD)
 	m._add_guard("Bank steward", PackedVector3Array([Vector3(-18, 0, 8), Vector3(-10, 0, 8)]), Color("#695744"), Guard.Model.HAROLD)
 	clerk = _guest(m, "Bank clerk", Vector3(1.25, 0, 2.28), "#377770", Guard.Model.CONNIE)
 	photographer = _guest(m, "Photographer", Vector3(-1.38, 0, 2.3), "#805336", Guard.Model.HAROLD)
@@ -155,7 +155,8 @@ func cue_text() -> String:
 	return "%d/3   ·   %s   ·   %s" % [moves.size() + 1, cue.title, watch]
 
 
-func tick(m) -> void:
+func tick(delta: float, m) -> void:
+	customers.step(delta, m.player.position)
 	var pressed: bool = m._interact_requested
 	m._interact_requested = false
 	var at: Vector3 = m.player.position

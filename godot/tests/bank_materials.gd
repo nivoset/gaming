@@ -14,11 +14,41 @@ func _check(ok: bool, message: String) -> void:
 		failures += 1
 
 
+func _lighting(bank: Bank) -> void:
+	var lights := bank.find_children("*", "Light3D", true, false)
+	var limit: int = ProjectSettings.get_setting("rendering/limits/opengl/max_renderable_lights")
+	var peak := 0
+	# Both floors, the stairs and a return to the original customer position.
+	for height in [0.0, Bank.TOP, -1.6, -2.4, Bank.LOW, 0.0]:
+		for x in range(-20, 21, 2):
+			for z in range(-12, 14, 2):
+				bank._light_floor(height, Vector3(x, height + 1.64, z))
+				var active := 0
+				for lamp in lights:
+					if lamp.visible:
+						active += 1
+				peak = maxi(peak, active)
+	_check(peak <= limit, "Active lights exceed the Compatibility renderer budget")
+	bank._light_floor(0, Vector3(0, 1.64, -6.3))
+	var trays := 0
+	var grille_shadows := 0
+	for lamp in lights:
+		if lamp is SpotLight3D and lamp.visible:
+			if absf(lamp.position.z + 7.38) < 0.02 and lamp.position.y > 3.3:
+				trays += 1
+			if lamp.position.z < -9 and absf(lamp.position.x) < 5 and lamp.shadow_enabled:
+				grille_shadows += 1
+	_check(trays == 5 and grille_shadows == 2, "All five teller bays and both grille lights return after the stairs")
+	_check(is_equal_approx(bank.bank_environment.ambient_light_energy, Bank.HALL_ENERGY), "Restore the hall fill")
+	print("Lighting sweep • peak ", peak, " of ", limit, " lights")
+
+
 func _run() -> void:
 	var bank := Bank.new()
 	root.add_child(bank)
 	bank.shell()
 	bank.furnish()
+	_lighting(bank)
 	# Inspect real material assignments. A map in the assets directory alone
 	# does not ensure that a slab, rail or runner actually uses it.
 	var drawers := 0

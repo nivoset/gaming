@@ -1,4 +1,4 @@
-extends "res://scripts/bank/architecture.gd"
+extends "res://scripts/bank/hall_lighting.gd"
 
 const Cup := preload("res://scripts/museum/founders_cup.gd")
 const DESKS := {
@@ -128,6 +128,9 @@ func _kiosk() -> void:
 		trim(p + Vector3(0.34 * i, 2.57, 0.1), Vector3(0.34, 0.21, 1.75), RED if i % 2 == 0 else IVORY).rotation.x = 0.12
 	plaque("ARTHUR’S   •   PRESS", p + Vector3(0, 2.44, 1), 3.78, 0.41)
 	_paper(p + Vector3.UP * 1.03, "PROGRAMME")
+	trim(p + Vector3(0, 2.36, 0.55), Vector3(2.56, 0.074, 0.195), INK, &"bronze")
+	trim(p + Vector3(0, 2.314, 0.55), Vector3(2.46, 0.027, 0.152), OPAL, &"lamp")
+	_aim(p + Vector3(0, 2.26, 0.57), p + Vector3(0, 1.32, -0.27), TASK, 1.27, 2.92, 63)
 
 
 func _offices() -> void:
@@ -166,13 +169,11 @@ func _writing_set(p: Vector3) -> void:
 	round_part(Vector3.UP * 0.042, 0.029, 0.088, BRASS, &"brass", false, socket)
 	round_part(Vector3.UP * 0.177, 0.014, 0.203, INK, &"", false, socket)
 	round_part(Vector3.UP * 0.257, 0.0165, 0.018, BRASS, &"brass", false, socket)
-	_cord(p + Vector3(0.073, 0.3, 0), p + Vector3(0.104, 0.056, 0), 0.14, 0.0035, BRASS)
+	_cord(p + Vector3(0.073, 0.3, 0), p + Vector3(0.104, 0.056, 0), Vector3.RIGHT * 0.14, 0.0035, BRASS)
 
 
-func _cord(start: Vector3, end: Vector3, bend: float, radius: float, tint: Color) -> void:
-	var pen_chain := tint == BRASS
-	var offset := (Vector3.RIGHT if pen_chain else Vector3.DOWN) * bend
-	var axis := Vector3.BACK if pen_chain else Vector3.RIGHT
+func _cord(start: Vector3, end: Vector3, offset: Vector3, radius: float, tint: Color) -> void:
+	var axis := (end - start).cross(offset).normalized()
 	var tube := MeshInstance3D.new()
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -193,11 +194,11 @@ func _cord(start: Vector3, end: Vector3, bend: float, radius: float, tint: Color
 					surface.add_index(index)
 	surface.generate_tangents()
 	tube.mesh = surface.commit()
-	tube.material_override = finish_material(&"brass" if pen_chain else &"fabric", tint)
+	tube.material_override = finish_material(&"brass" if tint == BRASS else &"fabric", tint)
 	add_child(tube)
 
 
-func _teller_window(x: float) -> void:
+func _teller_window(x: float, staffed: bool) -> void:
 	# The pass-through tray sits below a speaking aperture.
 	for j in range(-5, 6):
 		var bottom := 1.0 if abs(j) > 2 else 1.97 - 0.055 * j * j
@@ -208,17 +209,48 @@ func _teller_window(x: float) -> void:
 	_profile(tray, Vector3(0.87, 0.026, 0.57), 0.054, 0.011, BRASS, &"brass")
 	trim(tray + Vector3.UP * 0.014, Vector3(0.78, 0.005, 0.51), INK, &"fabric")
 	_writing_set(Vector3(x + 0.73, 1, -7.76))
+	# A flush arched rim ties the shortened grille bars together. Keep the
+	# speaking opening clear from the tray to the clerk's eye line.
+	_cord(Vector3(x - 0.54, 1.475, -8.12), Vector3(x + 0.54, 1.475, -8.12), Vector3.UP * 0.495, 0.034, BRASS)
+	if not staffed:
+		trim(tray + Vector3.UP * 0.035, Vector3(0.627, 0.038, 0.148), WALNUT, &"oak")
+		plaque("CLOSED", tray + Vector3.UP * 0.139, 0.596, 0.181, 0, RED)
+		return
+	var slips := Vector3(x - 0.74, 1, -7.812)
+	_contact(slips + Vector3.UP * 0.003, Vector2(0.32, 0.313), 0.078, 0.64)
+	_profile(slips + Vector3.UP * 0.023, Vector3(0.411, 0.046, 0.37), 0.028, 0.009, WALNUT, &"oak")
+	var form := slips + Vector3.UP * 0.071
+	trim(form, Vector3(0.337, 0.066, 0.304), IVORY)
+	for i in 4:
+		trim(form + Vector3(-0.022, 0.034, -0.039 + 0.043 * i), Vector3(0.225, 0.001, 0.005), GREEN)
+	lettering("DEPOSIT", form + Vector3(0, 0.035, -0.094), 0.041, RED).rotation.x = -PI / 2
+	# Date stamp and ink pad on the staff side.
+	var stamp := Vector3(x + 0.46, 1, -8.427)
+	_profile(stamp + Vector3.UP * 0.026, Vector3(0.256, 0.052, 0.18), 0.024, 0.007, INK, &"bronze")
+	trim(stamp + Vector3.UP * 0.063, Vector3(0.168, 0.028, 0.089), OAK, &"oak")
+	round_part(stamp + Vector3.UP * 0.118, 0.024, 0.085, BRASS)
+	round_part(stamp + Vector3.UP * 0.176, 0.052, 0.073, RED, &"painted_metal")
 
 
 func _hall() -> void:
+	# A continuous foot rail just below the writing shelf.
+	round_part(Vector3(0, 0.163, -7.418), 0.034, 11.79, BRASS).rotation.z = PI / 2
+	for i in range(-2, 3):
+		var socket := Vector3(i * 2.28, 0.163, -7.418)
+		round_part(socket, 0.051, 0.105, BRASS).rotation.z = PI / 2
+		round_part(socket + Vector3.FORWARD * 0.112, 0.026, 0.212, BRASS, &"brass", true)
+		_contact(socket + Vector3.DOWN * 0.151, Vector2(0.115, 0.3), 0.17, 0.41)
 	# The queue sits behind the presentation, leaving a clear central aisle.
 	_counter(Vector3(0, 0, -8.1), "UNION   •   1922", 12.2)
-	for i in range(-5, 6):
-		trim(Vector3(i * 1.14, 2.4, -8.1), Vector3(0.11, 2.8, 0.17), BRASS, &"bronze")
+	for i in 6:
+		var upright := Vector3((i - 2.5) * 2.28, 2.4, -8.1)
+		_profile(upright, Vector3(0.119, 2.8, 0.166), 0.028, 0.012, BRASS, &"brass")
+		for y in [1.09, 2.26, 3.47]:
+			_profile(Vector3(upright.x, y, -8.1), Vector3(0.187, 0.116, 0.215), 0.032, 0.015, BRASS, &"brass")
 	for i in 5:
 		var x := (i - 2) * 2.28
-		plaque("0" + str(i + 1), Vector3(x, 2.7, -7.95), 0.84, 0.5)
-		_teller_window(x)
+		_teller_light(x, i + 1)
+		_teller_window(x, i % 2 == 0)
 	for y in [2.26, 3.47, 3.62]:
 		_profile(Vector3(0, y, -8.05), Vector3(12.2, 0.065, 0.12), 0.04, 0.028, BRASS, &"brass")
 	for side in [-1, 1]:
@@ -241,8 +273,11 @@ func _hall() -> void:
 			crown.position = p + Vector3.UP * 1.06
 			add_child(crown)
 			if z < 6:
-				_cord(p + Vector3.UP * 0.955, p + Vector3(0, 0.955, 1.75), 0.265, 0.036, RED)
+				_cord(p + Vector3.UP * 0.955, p + Vector3(0, 0.955, 1.75), Vector3.DOWN * 0.265, 0.036, RED)
 		for x in [5.7, 8]:
+			for dx in [-0.6, 0.6]:
+				round_part(Vector3(side * x + dx, 9.31, -8.12), 0.017, 0.935, BRASS)
+			round_part(Vector3(side * x, 8.855, -8.12), 0.048, 1.78, BRASS).rotation.z = PI / 2
 			trim(Vector3(side * x, 6.65, -8.12), Vector3(1.55, 4.41, 0.065), RED, &"fabric")
 			lettering("50", Vector3(side * x, 7.2, -8.07), 0.92, BRASS)
 			lettering("YEARS", Vector3(side * x, 6.32, -8.07), 0.25)
@@ -326,6 +361,7 @@ func furnish() -> void:
 	_hall()
 	_exhibition()
 	_period_details()
+	_light_wings()
 
 
 func _period_details() -> void:
@@ -352,7 +388,17 @@ func _period_details() -> void:
 	for side in [-1, 1]:
 		var x: float = side * 17.5
 		plaque("TRUST HEARING" if side < 0 else "REHEARSAL", Vector3(x, TOP + 2.75, -0.19), 3.78, 0.51, PI)
-	# Louvred cover behind the tellers and lobby notice board.
+	# Base rail, work ledge and sorting shelves under the louvres.
+	trim(Vector3(0, 0.46, -12.49), Vector3(12.44, 0.92, 0.664), WALNUT, &"oak")
+	_profile(Vector3(0, 0.93, -12.47), Vector3(12.5, 0.082, 0.765), 0.05, 0.019, GREEN, &"marble")
+	_contact(Vector3(0, 0.014, -12.49), Vector2(12.44, 0.67), 0.51, 0.78)
+	for x in [-5.45, -2.12, 1.73, 4.09]:
+		for i in 5:
+			var height := 0.291 + 0.031 * (i % 3)
+			var binder := Vector3(x + i * 0.113, 0.971 + height / 2, -12.31)
+			trim(binder, Vector3(0.101, height, 0.234), [GREEN, RED, OAK][i % 3], &"fabric")
+			trim(binder + Vector3(0, 0.032, 0.119), Vector3(0.067, 0.076, 0.006), IVORY)
+	# Louvred cover behind the tellers.
 	for x in [-4.5, 0, 4.5]:
 		trim(Vector3(x, 2.12, -12.74), Vector3(3.82, 2.43, 0.13), GREEN, &"oak")
 		for j in 11:

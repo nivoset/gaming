@@ -308,27 +308,3 @@ func _vault_lighting() -> void:
 		var fill := Vector3(-16.13 + 1.25 * side, LOW + 3.64, -15.51)
 		var lockers := Vector3(-16.13 + 3.85 * side, LOW + 1.61, -16.98)
 		_aim(fill, lockers, Color("#cfebff"), 2.18, 5.46, 59, false, 0.14)
-
-
-func _strip(at: Vector3, tint: Color, energy: float) -> void:
-	for side in [-1, 1]:
-		round_part(at + Vector3(side, 0.15, 0), 0.018, 0.32, BRASS)
-	trim(at + Vector3.UP * 0.054, Vector3(2.87, 0.074, 0.58), INK, &"bronze")
-	trim(at, Vector3(2.8, 0.09, 0.5), tint, &"lamp")
-	_downlight(at + Vector3.DOWN * 0.093, tint, energy, 5.65, 61)
-
-
-func _aim(at: Vector3, aim: Vector3, tint: Color, energy: float, reach: float, angle: float, shadows := false, specular := 0.36) -> void:
-	var spot := SpotLight3D.new()
-	add_child(spot)
-	spot.position = at
-	spot.look_at(aim)
-	spot.light_color = tint
-	spot.light_energy = energy
-	spot.light_specular = specular
-	spot.spot_range = reach
-	spot.spot_angle = angle
-	spot.spot_angle_attenuation = 1.75
-	spot.spot_attenuation = 0.85
-	spot.shadow_enabled = shadows
-	spot.shadow_bias = 0.029

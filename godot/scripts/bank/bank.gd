@@ -82,7 +82,8 @@ func _cast(m) -> void:
 	_guest(m, "Appointments host", Vector3(-2, LOW, -7.64), "#304857", Guard.Model.HAROLD)
 	_guest(m, "Emcee", Vector3(3.9, 0, -4.6), "#964631", Guard.Model.CONNIE)
 	for i in 3:
-		_guest(m, "Teller %d" % i, Vector3((i - 1) * 4.56, 0, -9.28), "#456358", Guard.Model.CONNIE)
+		var model: int = [Guard.Model.MARGARET, Guard.Model.CONNIE, Guard.Model.HAROLD][i]
+		_guest(m, "Teller %d" % i, Vector3((i - 1) * 4.56, 0, -9.06), ["#674538", "#456358", "#324964"][i], model)
 	m.groups.add(m, ["Finisher", "Machinist"],
 		["Who gets to hold the first dollar?", "Anyone with a guest ribbon. I’d be afraid to sneeze."],
 		[Vector3(6, 0, 7), Vector3(7.6, 0, 7)], [Vector3(5, 0, 10), Vector3(9, 0, 9)], ["#935742", "#615344"])
@@ -158,13 +159,7 @@ func tick(m) -> void:
 	var pressed: bool = m._interact_requested
 	m._interact_requested = false
 	var at: Vector3 = m.player.position
-	# Ease out the daylight fill on the stairs. The hall keeps its original
-	# exposure and the basement takes its colour from the practical lights.
-	var level := smoothstep(0, -LOW, -at.y)
-	var fill := lerpf(0.30, 0.158, level)
-	if not is_equal_approx(bank_environment.ambient_light_energy, fill):
-		bank_environment.ambient_light_energy = fill
-		bank_environment.ambient_light_color = Color("#d1d8df").lerp(Color("#b7cde6"), level)
+	_light_floor(at.y, m.player.camera.global_position)
 	if exchanging() and (at.distance_to(DESKS.table) > 3.65 or at.z < 3.6):
 		_restore(m, "I gave the notes back. They’ll let me try again.")
 	if stage == Stage.QUIZ and at.z < DESKS.table.z and at.distance_to(DESKS.table) < 3.65:

@@ -25,6 +25,7 @@ func furnish() -> void:
 	_aim(Vector3(-13.55, LOW + 3.55, -9.31), Vector3(-14.36, LOW, -6.19), Color("#ffca7b"), 3.95, 6.5, 42, true)
 	_aim(Vector3(-17.87, LOW + 3.14, -4.48), RECEPTION + Vector3(-0.35, 1.52, -1.02), Color("#ffdaac"), 1.1, 3.46, 29)
 	_contact(Vector3(-16.04, LOW + 0.005, GRILLE_Z), Vector2(9.52, 0.12), 0.49, 0.71)
+	_zone_lights()
 
 
 func _security_screen() -> void:

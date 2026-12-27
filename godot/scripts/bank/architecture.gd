@@ -3,6 +3,8 @@ extends "res://scripts/venue_geometry.gd"
 const Finishes := preload("res://scripts/bank/finishes.gd")
 const Millwork := preload("res://scripts/bank/millwork.gd")
 const Paper := preload("res://scripts/den_paper.gd")
+const HALL_FILL := Color("#c2d2e4")
+const HALL_ENERGY := 0.145
 const TOP := 4.4
 const LOW := -4.4
 const STONE := Color("#e8d6ac")
@@ -135,36 +137,21 @@ func _lights() -> void:
 	env.background_mode = Environment.BG_SKY
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("#d1d8df")
-	env.ambient_light_energy = 0.30
+	env.ambient_light_color = HALL_FILL
+	env.ambient_light_energy = HALL_ENERGY
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_exposure = 0.94
 	var world := WorldEnvironment.new()
 	world.environment = env
 	add_child(world)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-34, 11, 0)
-	sun.light_color = Color("#ffe5c0")
-	sun.light_energy = 0.47
+	sun.rotation_degrees = Vector3(-31, -12, 0)
+	sun.light_color = Color("#ffdfac")
+	sun.light_energy = 0.52
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 42
 	sun.shadow_bias = 0.05
 	add_child(sun)
-	# A focused pool picks out the guest table without bleaching the notes.
-	_downlight(Vector3(-0.72, 6.98, 4.36), Color("#ffdda0"), 2.2, 8.5, 28, true)
-	for x in [-6.5, 0.0, 6.5]:
-		for z in [-4, 6, 10]:
-			var y := 8.99 if x == 0.0 else 5.9
-			round_part(Vector3(x, (10 + y) / 2, z), 0.037, 10 - y, BRASS)
-			round_part(Vector3(x, y, z), 0.51, 0.22, BRASS)
-			round_part(Vector3(x, y - 0.4, z), 0.435, 0.64, GLARE, &"lamp")
-			round_part(Vector3(x, y - 0.74, z), 0.47, 0.06, BRASS)
-			_downlight(Vector3(x, y - 0.86, z), Color("#ffd391"), 1.65, y + 2.3, 48)
-	for x in [-16, 16]:
-		for z in [-8, 2, 10]:
-			for y in [3.9, 9.3]:
-				trim(Vector3(x, y, z), Vector3(2.4, 0.12, 0.62), GLARE, &"lamp")
-				_downlight(Vector3(x, y - 0.14, z), Color("#ffdfad"), 1.28, 6.3, 64)
 
 
 # A cone limits spill between the public floor and the basement.
@@ -230,8 +217,10 @@ func _balustrade(at: Vector3, length: float, along_z: bool) -> void:
 
 func shell() -> void:
 	_lights()
-	_slab(-21, -9.6, -13, 13, 0)
-	_slab(-6.4, 21, -13, 13, 0)
+	# Keep the window, counter and wing pools on separate floor sections.
+	for bay in [[-21, -9.6], [-6.4, 10], [10, 21]]:
+		for run in [[-13, -5], [-5, 2], [2, 8], [8, 13]]:
+			_slab(bay[0], bay[1], run[0], run[1], 0)
 	_slab(-9.6, -6.4, -13, -6.8, 0)
 	_slab(-9.6, -6.4, 2, 13, 0)
 	# Split the public floor at the stairwell to keep the local light lists
@@ -262,10 +251,21 @@ func shell() -> void:
 		box("Outside wall", Vector3(side * 21, 5, 0), Vector3(0.4, 10, 26), STONE, true, &"ashlar")
 		# Windows looking into the two upper wings.
 		for z in [5.4, 9.7]:
-			trim(Vector3(side * 20.76, 6.81, z), Vector3(0.055, 3.37, 3.65), GLARE, &"lamp")
-			for dz in [-1.8, 0, 1.8]:
+			trim(Vector3(side * 20.76, 6.81, z), Vector3(0.055, 3.37, 3.65), Color("#d9e8ed"), &"lamp")
+			trim(Vector3(side * 20.65, 5.095, z), Vector3(0.32, 0.103, 3.79), GREEN, &"marble")
+			# Partly lowered blinds break up the frosted upper-office glass.
+			var slats := 9 if z < 8 else 5
+			for k in slats:
+				trim(Vector3(side * 20.575, 8.395 - k * 0.123, z), Vector3(0.143, 0.024, 3.58), STONE, &"painted_metal").rotation.z = side * 0.59
+			for dz in [-1.31, 1.31]:
+				trim(Vector3(side * 20.49, 8.48 - slats * 0.0615, z + dz), Vector3(0.021, slats * 0.123, 0.04), OAK, &"fabric")
+			for y in [6.23, 7.86, 8.5]:
+				trim(Vector3(side * 20.68, y, z), Vector3(0.14, 0.083, 3.7), INK)
+			for dz in [-1.8, -0.9, 0, 0.9, 1.8]:
 				trim(Vector3(side * 20.68, 6.81, z + dz), Vector3(0.14, 3.4, 0.085), INK)
-	box("North wall", Vector3(0, 5, -13), Vector3(42, 10, 0.34), STONE, true, &"ashlar")
+	for x in [-15.5, 0, 15.5]:
+		for y in [2.2, 7.2]:
+			box("North wall", Vector3(x, y, -13), Vector3(20 if x == 0 else 11, 4.4 if y < 4 else 5.6, 0.34), STONE, true, &"ashlar")
 	box("Ceiling", Vector3(0, 10.15, 0), Vector3(42.4, 0.3, 26.4), STONE, true, &"plaster")
 	for x in range(-10, 11, 5):
 		trim(Vector3(x, 9.79, 0), Vector3(0.32, 0.43, 26), WALNUT, &"oak")
@@ -289,8 +289,12 @@ func _front() -> void:
 	var openings := [Rect2(-2, 0, 4, 3.5), Rect2(14, 0, 4, 3.5)]
 	for x in [-16, -6, 6]:
 		openings.append(Rect2(x - 2.7, 1.1, 5.4, 7.7))
-		var glass := box("Cathedral glass", Vector3(x, 4.95, 13), Vector3(5.4, 7.7, 0.06), Color(0.68, 0.84, 0.87, 0.14))
+		var glass := box("Cathedral glass", Vector3(x, 4.95, 13), Vector3(5.4, 7.7, 0.06), Color(0.82, 0.92, 0.96, 0.22))
 		glass.collision_layer = GLASS
+		var pane := glass.get_node("Surface").material_override as StandardMaterial3D
+		pane.emission_enabled = true
+		pane.emission = Color("#c5e2f4")
+		pane.emission_energy_multiplier = 0.62
 		glass.get_node("Surface").cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		for dx in [-2.65, -1.32, 0, 1.32, 2.65]:
 			trim(Vector3(x + dx, 4.95, 13), Vector3(0.098, 7.8, 0.24), INK)
@@ -310,7 +314,7 @@ func _front() -> void:
 	lettering("U N I O N    M E R C A N T I L E    B A N K", Vector3(0, 9.6, 13.85), 0.84, BRASS)
 	for h in [9, 10.2]:
 		trim(Vector3(0, h, 13.39), Vector3(42.9, 0.15, 1.1), BRASS, &"bronze")
-	plaque("UNION   MERCANTILE", Vector3(0, 5.08, 13.24), 6, 0.87)
+	plaque("UNION   MERCANTILE", Vector3(0, 5.08, 13.24), 4.2, 0.76)
 	lettering("1922    •    1972", Vector3(0, 6.27, 13.2), 0.51, GREEN)
 
 

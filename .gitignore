@@ -1,28 +1,13 @@
-# Unity generated data
-[Ll]ibrary/
-[Tt]emp/
-[Oo]bj/
+# Godot imports, local export settings and builds
+.godot/
+export_credentials.cfg
 [Bb]uild/
 [Bb]uilds/
 [Ll]ogs/
-[Uu]ser[Ss]ettings/
-MemoryCaptures/
 
 # IDE and editor files
 .vs/
 .vscode/
-*.csproj
-*.sln
-*.suo
-*.user
-*.userprefs
-*.pidb
-*.booproj
-*.svclog
-*.pdb
-*.mdb
-*.opendb
-*.VC.db
 *.tmp
 
 # OS files

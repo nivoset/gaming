@@ -70,12 +70,18 @@ func _visit_reception() -> void:
 	await _walk([Vector2(Bank.VAULT_X, -2.75), Vector2(Bank.VAULT_X, -5.84)])
 	_use(Vector3(Bank.VAULT_X, Bank.LOW + 1.38, Bank.GRILLE_Z + 0.19), Stage.PROOF)
 	_check(bank.target == "gate" and "picture frame" in m.prompt, "The secure gate is a story beat")
+	_check(bank.grille_view.current and bank.grille_view.position.z > Bank.GRILLE_Z, "Inspect from the customer side")
+	_use(Vector3(Bank.VAULT_X, Bank.LOW + 1.38, Bank.GRILLE_Z + 0.19), Stage.PROOF)
+	_check(m.player.camera.current, "Step back from the grille")
+	_use(Vector3(Bank.VAULT_X, Bank.LOW + 1.38, Bank.GRILLE_Z + 0.19), Stage.PROOF)
 	m.player.rotation.y = 0
 	Input.action_press("move_forward")
 	for i in 100:
 		m.player._physics_process(1.0 / 60)
 	Input.action_release("move_forward")
 	m.player.velocity = Vector3.ZERO
+	m._physics_process(1.0 / 60)
+	_check(m.player.camera.current, "Moving cancels the close view")
 	_check(m.player.position.z > Bank.GRILLE_Z and m.player.position.z < Bank.GRILLE_Z + 0.6,
 		"The gate physically stops the player")
 	var space := m.get_world_3d().direct_space_state
@@ -88,6 +94,30 @@ func _visit_reception() -> void:
 	_check(not space.intersect_ray(query).is_empty(), "No passage around the grille from the stairs")
 	_check(m.notice.is_empty() and not m.primary_secured, "Reception is public and cannot grant the first dollar")
 	await _walk([Vector2(Bank.VAULT_X, -2.75), Vector2(-10.45, -2.75), Vector2(-10.45, -8.6), Vector2(-8, -8.6)])
+
+
+# Test-only placement on the staff side. Walk the actual bridge and return,
+# separately from the public routes that must never cross the locked grille.
+func _check_strongroom() -> void:
+	game._brief(Mission.Job.BANK)
+	game._start(Bank.DIVIDEND)
+	m = game.mission
+	bank = m.bank
+	m.set_physics_process(false)
+	m.player.set_physics_process(false)
+	m.player.position = Vector3(Bank.VAULT_X, Bank.LOW + 0.03, -8.56)
+	await physics_frame
+	var sight := m.player.camera.global_position
+	var space := m.get_world_3d().direct_space_state
+	var ray := PhysicsRayQueryParameters3D.create(sight, sight + Vector3.FORWARD * 13, Bank.GEOMETRY)
+	var hit := space.intersect_ray(ray)
+	_check(not hit.is_empty() and hit.position.z < -19 and hit.position.z > -20, "Open sightline to the rear boxes")
+	await _walk([Vector2(Bank.VAULT_X, -12.14)])
+	_check(absf(m.player.position.y - Bank.LOW - 0.51) < 0.07, "Standing on the threshold bridge")
+	await _walk([Vector2(Bank.VAULT_X, -15), Vector2(-18.78, -15), Vector2(-18.78, -18.28),
+		Vector2(Bank.VAULT_X, -18.28), Vector2(Bank.VAULT_X, -8.62)])
+	_check(absf(m.player.position.y - Bank.LOW) < 0.08, "Return to the grille from inside")
+	print("Checked strongroom passage, counting table aisles and return")
 
 
 func _visit(job: int, alternate: bool) -> void:
@@ -198,8 +228,9 @@ func _run() -> void:
 				quit(1)
 				return
 			print("PASS ", Mission.ROUTES[Mission.Job.BANK][job], " alternate / interrupted = ", alternate)
+	await _check_strongroom()
 	game.free()
 	if FileAccess.file_exists(FILE):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(FILE))
 	await process_frame
-	quit()
+	quit(1 if failed else 0)

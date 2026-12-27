@@ -41,6 +41,8 @@ var held := {}
 var cheque: Node3D
 var souvenir: Node3D
 var target := ""
+var grille_view: Camera3D
+var viewing_from: Vector3
 
 
 func build(m) -> void:
@@ -156,6 +158,13 @@ func tick(m) -> void:
 	var pressed: bool = m._interact_requested
 	m._interact_requested = false
 	var at: Vector3 = m.player.position
+	# Ease out the daylight fill on the stairs. The hall keeps its original
+	# exposure and the basement takes its colour from the practical lights.
+	var level := smoothstep(0, -LOW, -at.y)
+	var fill := lerpf(0.30, 0.158, level)
+	if not is_equal_approx(bank_environment.ambient_light_energy, fill):
+		bank_environment.ambient_light_energy = fill
+		bank_environment.ambient_light_color = Color("#d1d8df").lerp(Color("#b7cde6"), level)
 	if exchanging() and (at.distance_to(DESKS.table) > 3.65 or at.z < 3.6):
 		_restore(m, "I gave the notes back. They’ll let me try again.")
 	if stage == Stage.QUIZ and at.z < DESKS.table.z and at.distance_to(DESKS.table) < 3.65:
@@ -169,6 +178,11 @@ func tick(m) -> void:
 			m.extracted.emit()
 		return
 	target = _focus(m.player)
+	if grille_view and grille_view.current:
+		if pressed or target != "gate" or at.distance_to(viewing_from) > 0.09 or m._aiming_coin:
+			m.player.camera.make_current()
+			m._message_until = m.elapsed
+			pressed = false
 	if pressed and not target.is_empty():
 		_act(m)
 		target = _focus(m.player)
@@ -229,7 +243,7 @@ func _hint() -> String:
 		return ""
 	match target:
 		"register": return "E   Ask the attendant about appointments"
-		"gate": return "E   Look through the locked grille"
+		"gate": return "E   Step back" if grille_view and grille_view.current else "E   Look through the locked grille"
 		"kiosk": return "E   Take the anniversary programme"
 		"clinic": return "E   Check Nell’s staff photograph"
 		"cup": return "E   Compare the rubbing to the engraving"
@@ -254,6 +268,17 @@ func _act(m) -> void:
 			m._say("“The anniversary party? Back upstairs, under the clock.”")
 		return
 	if target == "gate":
+		# Frame the real room through a gap between two bars. The camera
+		# stays in front of the collision plane and Kit never moves.
+		if not grille_view:
+			grille_view = Camera3D.new()
+			grille_view.name = "Through the grille"
+			grille_view.fov = 25
+			grille_view.position = Vector3(VAULT_X + 0.653, LOW + 1.68, GRILLE_Z + 0.116)
+			add_child(grille_view)
+			grille_view.look_at(Vector3(-15.53, LOW + 1.6, -16.61))
+		viewing_from = m.player.position
+		grille_view.make_current()
 		m._say("All that steel. And the dollar I want is upstairs in a picture frame.", 4.5)
 		return
 	match stage:

@@ -14,8 +14,11 @@ const RED := Color("#8c3030")
 const INK := Color("#222f32")
 const IVORY := Color("#fff0bf")
 const GLARE := Color("#ffeab0")
+const STEEL := Color("#abbab9")
+const GUNMETAL := Color("#415257")
 const ORANGE := Color("#d96527")
 var finishes := {}
+var bank_environment := Environment.new()
 var display_font := Paper.face(Paper.TITLE, 740)
 
 
@@ -57,6 +60,8 @@ func _contact(at: Vector3, area: Vector2, spread: float, opacity: float, parent:
 func finish_material(key: StringName, tint: Color) -> StandardMaterial3D:
 	# Brass is used for railings, frames, lettering surrounds and hardware.
 	# Other bronze requests include iron, clock hands and the steel vault.
+	if key == &"bronze" and tint in [STEEL, GUNMETAL]:
+		key = &"steel"
 	if tint == BRASS and key in [&"", &"bronze"]:
 		key = &"brass"
 	if key == &"":
@@ -123,7 +128,7 @@ func plaque(words: String, at: Vector3, width: float, height := 0.46, yaw := 0.0
 func _lights() -> void:
 	var sky := ShaderMaterial.new()
 	sky.shader = preload("res://scripts/bank/hall_sky.gdshader")
-	var env := Environment.new()
+	var env := bank_environment
 	env.sky = Sky.new()
 	env.sky.sky_material = sky
 	env.sky.process_mode = Sky.PROCESS_MODE_QUALITY
@@ -160,13 +165,6 @@ func _lights() -> void:
 			for y in [3.9, 9.3]:
 				trim(Vector3(x, y, z), Vector3(2.4, 0.12, 0.62), GLARE, &"lamp")
 				_downlight(Vector3(x, y - 0.14, z), Color("#ffdfad"), 1.28, 6.3, 64)
-	for x in [-15, -7, 0]:
-		for z in [-9.15, 3.15]:
-			for side in [-1, 1]:
-				round_part(Vector3(x + side, -0.48, z), 0.018, 0.3, BRASS)
-			trim(Vector3(x, -0.606, z), Vector3(2.87, 0.074, 0.67), INK, &"bronze")
-			trim(Vector3(x, -0.66, z), Vector3(2.8, 0.09, 0.6), GLARE, &"lamp")
-			_downlight(Vector3(x, -0.83, z), Color("#f6e4c4"), 1.44, 6.4, 64)
 
 
 # A cone limits spill between the public floor and the basement.
@@ -190,7 +188,7 @@ func _downlight(at: Vector3, tint: Color, energy: float, reach: float, angle: fl
 func _slab(x0: float, x1: float, z0: float, z1: float, y: float, mat := &"terrazzo") -> void:
 	if y >= 0.0 and mat != &"concrete":
 		trim(Vector3((x0 + x1) / 2, y - 0.333, (z0 + z1) / 2), Vector3(x1 - x0, 0.025, z1 - z0), Color("#d5c4a4"), &"plaster")
-	box("Floor", Vector3((x0 + x1) / 2, y - 0.16, (z0 + z1) / 2), Vector3(x1 - x0, 0.32, z1 - z0), STONE, true, mat)
+	box("Floor", Vector3((x0 + x1) / 2, y - 0.16, (z0 + z1) / 2), Vector3(x1 - x0, 0.32, z1 - z0), Color("#b7aca0") if y == LOW else STONE, true, mat)
 
 
 func _stairs(x: float, top: float, up: bool) -> void:
@@ -236,7 +234,11 @@ func shell() -> void:
 	_slab(-6.4, 21, -13, 13, 0)
 	_slab(-9.6, -6.4, -13, -6.8, 0)
 	_slab(-9.6, -6.4, 2, 13, 0)
-	_slab(-21, 4, -13, 8, LOW, &"tile")
+	# Split the public floor at the stairwell to keep the local light lists
+	# within the Compatibility renderer's per-mesh limit.
+	for bay in [[-21, -11.26], [-11.26, -4.55], [-4.55, 4]]:
+		_slab(bay[0], bay[1], -13, -2.56, LOW, &"tile")
+		_slab(bay[0], bay[1], -2.56, 8, LOW, &"tile")
 	_slab(-21, -10, -13, 13, TOP, &"parquet")
 	_slab(-10, 10, -13, -8.4, TOP, &"parquet")
 	_slab(10, 11.4, -13, 13, TOP, &"parquet")

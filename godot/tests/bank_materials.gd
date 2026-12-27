@@ -21,6 +21,12 @@ func _run() -> void:
 	bank.furnish()
 	# Inspect real material assignments. A map in the assets directory alone
 	# does not ensure that a slab, rail or runner actually uses it.
+	var drawers := 0
+	for faces in bank.find_children("Drawer faces", "MultiMeshInstance3D", true, false):
+		drawers += faces.multimesh.instance_count
+		var steel := faces.material_override as StandardMaterial3D
+		_check(steel and steel.normal_enabled and steel.roughness_texture != null, "Drawer steel must retain its grain")
+	_check(drawers == 360, "The three cabinet walls have 360 numbered boxes")
 	var mapped := {}
 	var slabs := 0
 	for part: MeshInstance3D in bank.find_children("*", "MeshInstance3D", true, false):

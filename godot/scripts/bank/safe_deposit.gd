@@ -1,13 +1,9 @@
-extends "res://scripts/bank/interior.gd"
+extends "res://scripts/bank/strongroom.gd"
 
 # The stairs divide the customer floor. The west branch ends at reception,
 # the east branch serves the viewing rooms without crossing the secure line.
 const RECEPTION := Vector3(-18.12, LOW, -5.04)
-const VAULT_X := -14.42
 const GRILLE_Z := -7.65
-const RETURN_X := -11.26
-const CLEAR_HEIGHT := 4.05
-const STEEL := Color("#929d9c")
 const FROST := Color("#b1c7b9")
 
 
@@ -15,77 +11,20 @@ func furnish() -> void:
 	super.furnish()
 	for x in [-21, 4]:
 		box("Lower side wall", Vector3(x, LOW / 2, -2.5), Vector3(0.24, 4.4, 21), STONE, true, &"plaster")
-	for z in [-13, 8]:
-		box("Lower wall", Vector3(-8.5, LOW / 2, z), Vector3(25, 4.4, 0.28), STONE, true, &"ashlar")
+	box("South wall", Vector3(-8.5, LOW / 2, 8), Vector3(25, 4.4, 0.28), STONE, true, &"ashlar")
+	box("Landing wall", Vector3((RETURN_X + 4) / 2, LOW / 2, -13), Vector3(4 - RETURN_X, 4.4, 0.28), STONE, true, &"ashlar")
 	_vault_chamber()
 	_security_screen()
 	_reception()
 	_landing()
 	_viewing_rooms()
-
-
-func _vault_chamber() -> void:
-	# The annular reveal recedes a full metre behind the masonry face.
-	var at := Vector3(VAULT_X, LOW + 1.86, -12.72)
-	wall("Vault surround", Vector3(-16.04, LOW + 2.03, -12.07), Vector3(9.68, 4.06, 1.49),
-		STONE, [Rect2(VAULT_X - 1.96, LOW, 3.92, 3.76)], 0, &"ashlar")
-	trim(at, Vector3(4.04, 3.79, 0.12), INK, &"bronze")
-	for side in [-1, 1]:
-		trim(at + Vector3(side * 1.94, 0, 0.74), Vector3(0.16, 3.76, 1.36), GREEN, &"marble")
-		trim(at + Vector3(side * 2.1, 0, 1.43), Vector3(0.26, 3.73, 0.17), GREEN, &"marble")
-		trim(at + Vector3(side * 1.979, 0, 1.54), Vector3(0.046, 3.74, 0.06), BRASS)
-	trim(at + Vector3(0, 1.925, 1.42), Vector3(4.51, 0.25, 0.19), GREEN, &"marble")
-	for i in 4:
-		round_part(at + Vector3.BACK * (0.11 + i * 0.082), [1.82, 1.697, 1.62, 1.46][i], 0.135,
-			[STEEL, INK, STEEL, Color("#526368")][i], &"bronze", true)
-	_ring(at + Vector3.BACK * 0.435, 1.438, 0.039, BRASS)
-	_ring(at + Vector3.BACK * 0.45, 1.08, 0.028, STEEL)
-	for i in 16:
-		var angle := TAU * i / 16
-		var bolt := at + Vector3(1.26 * sin(angle), 1.26 * cos(angle), 0.45)
-		round_part(bolt, 0.093, 0.105, INK, &"bronze", true)
-		round_part(bolt + Vector3.BACK * 0.061, 0.06, 0.057, STEEL, &"bronze", true)
-	for y in [-0.74, 0.74]:
-		var pin := at + Vector3(-1.56, y, 0.57)
-		trim(pin + Vector3(0.42, 0, 0), Vector3(0.93, 0.225, 0.14), STEEL, &"bronze")
-		round_part(pin, 0.14, 0.53, STEEL, &"bronze")
-		for sign_y in [-1, 1]:
-			round_part(pin + Vector3.UP * sign_y * 0.24, 0.151, 0.054, BRASS)
-	round_part(at + Vector3.BACK * 0.55, 0.17, 0.44, STEEL, &"bronze", true)
-	for i in 3:
-		trim(at + Vector3.BACK * 0.76, Vector3(0.053, 1.19, 0.045), BRASS, &"brass", i * PI / 3)
-	_ring(at + Vector3.BACK * 0.76, 0.6, 0.047, BRASS)
-	round_part(at + Vector3.BACK * 0.813, 0.116, 0.075, BRASS, &"brass", true)
-	# All deposit drawers are on the chamber side of the grille.
-	trim(Vector3(-18.78, LOW + 1.62, -11.12), Vector3(3.56, 3.23, 0.39), GREEN, &"marble")
-	for i in 6:
-		for j in 8:
-			var slot := Vector3(-20.18 + 0.56 * i, LOW + 0.42 + j * 0.345, -10.9)
-			trim(slot, Vector3(0.54, 0.328, 0.071), OAK, &"bronze")
-			trim(slot + Vector3.BACK * 0.058, Vector3(0.185, 0.054, 0.054), BRASS)
-	var wash := SpotLight3D.new()
-	wash.position = Vector3(VAULT_X + 0.75, LOW + 3.62, -9.52)
-	wash.light_color = Color("#ffe4b4")
-	wash.light_energy = 2.7
-	wash.spot_range = 5.48
-	wash.spot_angle = 46
-	wash.spot_attenuation = 0.85
-	add_child(wash)
-	wash.look_at(at + Vector3.BACK * 0.45)
-
-
-func _ring(at: Vector3, radius: float, tube: float, tint: Color) -> void:
-	var mesh := TorusMesh.new()
-	mesh.inner_radius = radius - tube
-	mesh.outer_radius = radius + tube
-	mesh.rings = 64
-	mesh.ring_segments = 12
-	var ring := MeshInstance3D.new()
-	ring.mesh = mesh
-	ring.position = at
-	ring.rotation.x = PI / 2
-	ring.material_override = finish_material(&"bronze", tint)
-	add_child(ring)
+	for x in [-15, -7, 0]:
+		_strip(Vector3(x, LOW + 3.79, 3.15), Color("#ffeac7"), 1.56)
+	_strip(Vector3(-1.62, LOW + 3.79, -8.74), Color("#ffeac7"), 1.1)
+	# Rake the grille from inside. Its bars cast narrow shadows onto the tiles.
+	_aim(Vector3(-13.55, LOW + 3.55, -9.31), Vector3(-14.36, LOW, -6.19), Color("#ffca7b"), 3.95, 6.5, 42, true)
+	_aim(Vector3(-17.87, LOW + 3.14, -4.48), RECEPTION + Vector3(-0.35, 1.52, -1.02), Color("#ffdaac"), 1.1, 3.46, 29)
+	_contact(Vector3(-16.04, LOW + 0.005, GRILLE_Z), Vector2(9.52, 0.12), 0.49, 0.71)
 
 
 func _security_screen() -> void:
@@ -169,7 +108,7 @@ func _reception() -> void:
 			round_part(top + Vector3.DOWN * drop, 0.383, 0.043, BRASS)
 		round_part(top + Vector3.DOWN * 0.893, 0.328, 0.016, GLARE, &"lamp")
 		var over_desk: bool = x < -16
-		_downlight(top + Vector3.DOWN * 0.912, Color("#ffdeb0"), 1.52 if over_desk else 0.83, 5.3, 53, over_desk)
+		_downlight(top + Vector3.DOWN * 0.912, Color("#ffdeb0"), 1.18 if over_desk else 0.87, 5.3, 53, over_desk)
 	var carpet := Vector3(-16.2, LOW + 0.009, -2.4)
 	trim(carpet, Vector3(8.4, 0.016, 3.86), RED, &"carpet")
 	for side in [-1, 1]:
@@ -186,6 +125,7 @@ func _reception() -> void:
 	trim(Vector3(-20.78, LOW + 3.95, -0.05), Vector3(0.21, 0.22, 15.12), WALNUT, &"oak")
 	trim(Vector3(-16.04, LOW + 3.98, GRILLE_Z + 0.11), Vector3(9.68, 0.15, 0.16), WALNUT, &"oak")
 	_wall_clock()
+	_aim(Vector3(-17.91, LOW + 3.126, -4.47), Vector3(-20.8, LOW + 2.44, -4.2), Color("#ffcf91"), 1.87, 4.9, 37)
 
 
 func _wall_clock() -> void:
@@ -215,12 +155,50 @@ func _suspended_sign(words: String, at: Vector3, width: float, height: float, ya
 		round_part(at + Vector3(side * width * 0.39, (height + drop) / 2, 0), 0.014, drop + 0.02, BRASS)
 
 
+func _sconce(at: Vector3) -> void:
+	round_part(at, 0.204, 0.097, BRASS, &"brass", true)
+	round_part(at + Vector3.BACK * 0.141, 0.045, 0.25, INK, &"bronze", true)
+	var globe := at + Vector3.BACK * 0.262
+	round_part(globe, 0.123, 0.661, Color("#ffe6b2"), &"lamp")
+	for side in [-1, 1]:
+		round_part(globe + Vector3.UP * side * 0.34, 0.145, 0.07, BRASS)
+		round_part(globe + Vector3.UP * side * 0.259, 0.13, 0.019, BRASS)
+	var spill := OmniLight3D.new()
+	spill.position = globe + Vector3.BACK * 0.18
+	spill.light_color = Color("#ffc069")
+	spill.light_energy = 0.68
+	spill.light_specular = 0.32
+	spill.omni_range = 2.62
+	spill.omni_attenuation = 0.84
+	add_child(spill)
+
+
 func _landing() -> void:
 	var panel := Vector3(-7.84, LOW, -12.785)
 	trim(panel + Vector3.UP * 0.58, Vector3(6.48, 1.16, 0.15), WALNUT, &"oak")
 	trim(panel + Vector3.UP * 1.17, Vector3(6.48, 0.053, 0.185), BRASS)
 	trim(panel + Vector3.UP * 0.09, Vector3(6.48, 0.18, 0.19), GREEN, &"marble")
 	trim(panel + Vector3.UP * 3.94, Vector3(6.48, 0.22, 0.23), WALNUT, &"oak")
+	# Carry the base rail round the corner and pick up the edge of the runner.
+	for x in [-11.045, -4.672]:
+		trim(Vector3(x, LOW + 0.572, -10.28), Vector3(0.094, 1.144, 5.17), WALNUT, &"oak")
+		trim(Vector3(x, LOW + 1.17, -10.28), Vector3(0.112, 0.053, 5.17), BRASS)
+		trim(Vector3(x, LOW + 0.09, -10.28), Vector3(0.125, 0.18, 5.17), GREEN, &"marble")
+		trim(Vector3(x, LOW + 3.94, -10.28), Vector3(0.174, 0.22, 5.17), WALNUT, &"oak")
+		_contact(Vector3(x, LOW + 0.006, -10.28), Vector2(0.174, 5.17), 0.55, 0.72)
+	for i in 9:
+		trim(Vector3(-10.94 + 0.775 * i, LOW + 0.658, -12.689), Vector3(0.048, 0.93, 0.043), OAK, &"oak")
+	_contact(panel + Vector3.UP * 0.006, Vector2(6.4, 0.151), 0.68, 0.8)
+	trim(Vector3(-7.84, LOW + 0.003, -12.22), Vector3(5.68, 0.006, 0.192), GREEN, &"marble")
+	for x in [-10.58, -5.1]:
+		trim(Vector3(x, LOW + 0.003, -9.887), Vector3(0.19, 0.006, 4.476), GREEN, &"marble")
+	for x in [-10.13, -5.87]:
+		_sconce(Vector3(x, LOW + 2.94, -12.845))
+	var spot := Vector3(-8, LOW + 4.014, -11.15)
+	round_part(spot, 0.197, 0.083, BRASS)
+	round_part(spot + Vector3.DOWN * 0.045, 0.162, 0.02, GLARE, &"lamp")
+	_aim(spot + Vector3.DOWN * 0.07, Vector3(-8, LOW + 2.46, -12.79), Color("#ffe1a8"), 1.09, 4.84, 47, true, 0.09)
+	_strip(Vector3(-7.86, LOW + 3.79, -8.61), Color("#ffdfb0"), 2.2)
 	var seal := Vector3(-8, LOW + 2.95, -12.77)
 	round_part(seal, 0.573, 0.185, BRASS, &"brass", true)
 	round_part(seal + Vector3.BACK * 0.105, 0.52, 0.042, GREEN, &"marble", true)
@@ -265,7 +243,14 @@ func _viewing_rooms() -> void:
 		for y in [-0.68, 0.68]:
 			trim(panel + Vector3.UP * y, Vector3(width + 0.084, 0.055, 0.068), BRASS)
 	trim(Vector3(-0.33, LOW + 3.27, -2.45), Vector3(8.39, 0.051, 0.081), BRASS)
-	_downlight(Vector3(-1.98, LOW + 3.82, -4.99), Color("#ffdfaf"), 1.35, 5.92, 51)
+	_strip(Vector3(-1.98, LOW + 3.79, -5.04), Color("#ffdfaf"), 1.68)
+	_aim(Vector3(-1.98, LOW + 3.67, -5.04), Vector3(-2, LOW + 1.54, -7.64), Color("#ffdeb5"), 2.25, 4.6, 31)
+	# A recessed fixture above each door picks out the private room numbers.
+	for x in [-2, 2.54]:
+		var at := Vector3(x, LOW + 4.016, -1.11)
+		round_part(at, 0.19, 0.084, BRASS)
+		round_part(at + Vector3.DOWN * 0.046, 0.147, 0.019, GLARE, &"lamp")
+		_aim(at + Vector3.DOWN * 0.074, at + Vector3(0, -2.3, -1.43), Color("#ffda93"), 1.92, 4.92, 48)
 	_suspended_sign("FINISHING ROOM", Vector3(-2, LOW + 2.38, -8.24), 3.14, 0.418, 0)
 	plaque("PRIVATE VIEWING   →", Vector3(-8, LOW + 2.4, 2.11), 3.1, 0.46, 0)
 	_suspended_sign("←   ROOM 1", Vector3(-5.52, LOW + 2.58, -6.45), 1.74, 0.39)

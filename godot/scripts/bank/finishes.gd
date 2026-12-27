@@ -27,6 +27,17 @@ const SURFACES := {
 
 
 static func make(key: StringName, tint: Color) -> StandardMaterial3D:
+	if key == &"steel":
+		# The door and cabinet steel share the fine scratch and roughness
+		# maps with brass but retain a cooler, less reflective alloy colour.
+		var steel := make(&"brass", tint)
+		steel.resource_name = &"steel"
+		steel.albedo_texture = null
+		steel.albedo_color = tint
+		steel.roughness = 1.0
+		steel.metallic = 0.68
+		steel.normal_scale = 0.71
+		return steel
 	if not SURFACES.has(key):
 		var shared := Shared.make(key, tint)
 		if key == &"lamp":

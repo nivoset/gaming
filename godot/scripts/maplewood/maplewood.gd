@@ -39,6 +39,7 @@ func build() -> void:
 	BennettDecoration.build(self, street_coupe)
 	WhitmoreDecoration.build(self)
 	ViewingDecoration.build(self)
+	preload("res://scripts/maplewood/household.gd").build(self)
 	add_child(keepsakes)
 	_build_lighting()
 	BennettLighting.build(self)

@@ -24,7 +24,7 @@ func build(venue: Node3D) -> void:
 		_drain(x, 14.87, 3.55, -1, Color("#827568"))
 	_garden_box(Vector3(-24.3, 0.77, -14.45), 2.45, SAGE, 103)
 	_garden_box(Vector3(37.5, 0.76, 14.45), 2.6, CREAM, 808)
-	Garden.tree(map, "Maple outside the estate sale", Vector3(-10.45, -0.04, 9.35), Garden.Species.MAPLE, 7.7, 3.3, 42)
+	Garden.tree(map, "Maple outside the estate sale", Vector3(-10.95, -0.04, 9.35), Garden.Species.MAPLE, 6.7, 1.93, 42)
 	Garden.tree(map, "Locust by the market", Vector3(-33.05, -0.04, -9.9), Garden.Species.LOCUST, 6.35, 2.8, 57)
 	Garden.tree(map, "Newly planted spruce", Vector3(46.9, -0.04, 10.95), Garden.Species.SPRUCE, 3.45, 1.14, 85)
 

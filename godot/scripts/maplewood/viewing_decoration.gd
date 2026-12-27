@@ -89,8 +89,8 @@ static func build(map) -> void:
 	map.box("Domestic mattress", Vector3(4.35, 3.68, 15.7), Vector3(1.27, 0.16, 2.05), fabric, false)
 	map.box("Bedroom quilt", Vector3(4.35, 3.78, 15.9), Vector3(1.22, 0.08, 1.38), Color(0.42, 0.48, 0.38), false)
 	map.box("Bedroom pillow", Vector3(4.35, 3.79, 14.95), Vector3(0.68, 0.12, 0.38), paper, false)
-	map.box("Bedside stool", Vector3(3.55, 3.48, 15.05), Vector3(0.5, 0.42, 0.5), wood_light)
-	map.box("Bedside keepsake", Vector3(3.55, 3.74, 15.05), Vector3(0.22, 0.22, 0.22), brass, false)
+	Casework.table(map, "Bedside stool", Vector3(3.55, 3.2, 15.05), Vector3(0.5, 0.49, 0.5), wood_light, wood_light)
+	map.box("Bedside keepsake", Vector3(3.55, 3.72, 14.91), Vector3(0.13, 0.06, 0.12), brass, false)
 	# A few packing traces remain in the private room behind the polished public rooms.
 	map.box("Viewing partly packed carton", Vector3(4.95, 3.56, 13.35), Vector3(0.74, 0.70, 0.66), Color("#a98259"), true, &"matte_plaster")
 	map.box("Carton open left flap", Vector3(4.55, 3.94, 13.35), Vector3(0.42, 0.045, 0.66), Color("#b89267"), false, &"matte_plaster")

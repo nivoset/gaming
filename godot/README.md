@@ -53,6 +53,21 @@ When security confirms a sighting, the officer abandons distractions and acceler
 
 The Gazette prints a fresh story when a job ends. A witnessed coin toss might open one edition while the next leads with the empty display case. The paper keeps the same edition if the results screen redraws and skips the previous headline on replay. It draws from lasting facts about the attempt, including confirmed witnesses, physical traces and the objective. A sighting and a pressure reading are independent. For example, security can chase a thief who left the mat untouched. A quiet survey in Maplewood leaves the property listing in the local news. The private record below the newspaper keeps your route, time and result separate from the public account.
 
+### No trace
+
+Maplewood and the Museum Gallery have an optional **No trace** result. Hold **F** to find visible substitutes, waste chutes and bins. Hold **Tab** for the next cleanup task. Press **E** to pack a substitute before taking the original. Kit makes the swap in one movement. If you take the original first, bring the substitute back and press **E** at the empty spot before someone notices.
+
+| Target | Stand-in | Chute | Recovery bin |
+| --- | --- | --- | --- |
+| No. 02 comic | Moonbound #6 on the upstairs dresser | Back hall by the rear door | Behind the house |
+| No. 03 pie | Enamel dome on the kitchen worktable | Beneath the kitchen clock | In the back garden |
+| No. 05 ledger | Sample book on the showroom sideboard | Upstairs office west wall | Outside the west wall |
+| Glass Moth | Study model on the east shipping crate | East face of the Collections drawers | West side of the drawers |
+
+Aim at a chute and press **E** to send the real item to its bin. You can also hide it directly in the matching bin. Use **E** at the bin to recover it. The chute only works in one direction. You must have the originals with you at the market or the gallery exit.
+
+A resident can discover a gap without seeing Kit. A witness can also catch her making a swap, handling the stash or carrying stolen goods at close range. For **No trace**, cover every gap, avoid witnesses and sensors, retrieve your distractions before someone pockets them and leave each Maplewood door as you found it. Stashing is optional. Ordinary completion remains available after a discovery.
+
 ### The Museum Gallery
 
 The Service route starts facing the collection drawers near the optional accession ledger. The Skylight route spends one silk line and starts under the north landing. Either entry leads to *Wings at Dusk*. Watch the patrol, stop on a brass line outside the red pressure mat and aim at the Glass Moth. Press **E** when the prompt confirms a safe reach. Take the moth to the south doors below the illuminated exit sign. The **Gallery Linux** and **Gallery Windows** export presets open this briefing directly.

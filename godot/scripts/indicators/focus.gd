@@ -67,6 +67,8 @@ func _mark(at: Vector3, title: String, radius: float, body: Node = null, color :
 
 func _scan() -> void:
 	var m := mission
+	if m.clean:
+		m.clean.markers(self)
 	for item in m.throw_arc.stock + m.throw_arc.dropped:
 		if item.settled:
 			_mark(item.global_position, Pocket.NAMES[item.kind], Pocket.RADIUS[item.kind])
@@ -97,7 +99,7 @@ func _scan() -> void:
 				continue
 			var use: int = item.get_meta("interaction")
 			if use == m.Interaction.PRIMARY:
-				if not m.primary_secured:
+				if m._target_display.visible:
 					_mark(m._target_display.global_position + Vector3.UP * 0.46, m.TARGETS[m.job], 0.38, item)
 			elif use == m.Interaction.EXIT:
 				_mark(item.global_position, "South gate", 0.68, item, MINT)

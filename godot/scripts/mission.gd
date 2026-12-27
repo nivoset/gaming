@@ -75,6 +75,8 @@ var _item_message := ""
 var _item_until := 0.0
 var silk_lines := 1
 var elapsed := 0.0
+const CleanExit := preload("res://scripts/clean_exit.gd")
+var clean: CleanExit
 var primary_secured := false
 var window_caught := false
 var optional_secured := false
@@ -183,6 +185,8 @@ func _ready() -> void:
 	add_child(throw_arc)
 	throw_arc.item_found.connect(_npc_found_item)
 	_furnish_pockets()
+	if job in [Job.MAPLEWOOD, Job.GALLERY]:
+		clean = CleanExit.new(self)
 	add_child(sounds)
 	player.footstep.connect(sounds.footstep)
 	if job == Job.GALLERY:
@@ -343,6 +347,7 @@ func _physics_process(delta: float) -> void:
 		throw_arc.update_finders(delta, people)
 		if pickup and pickup.is_queued_for_deletion():
 			pickup = null
+	var special := clean.update(delta, pickup == null and not taken and not _aiming_coin) if clean else ""
 	_update_job(delta)
 	sounds.watch(_guards.any(func(g): return g.observing))
 	if taken:
@@ -355,6 +360,8 @@ func _physics_process(delta: float) -> void:
 		prompt = "E   Pick up " + Pocket.NAMES[pickup.kind].to_lower()
 		if pickup.kind == Kind.COIN and coins == 0:
 			prompt = "No coins left   ·   " + prompt
+	elif not special.is_empty():
+		prompt = special
 	elif elapsed < _item_until and prompt.is_empty():
 		prompt = _item_message
 
@@ -429,10 +436,13 @@ func _update_maplewood(delta: float) -> void:
 			var item := maplewood.keepsakes.take(target)
 			sounds.pocket()
 			_log("Took the " + item)
-			primary_secured = maplewood.keepsakes.complete()
+			var index := maplewood.keepsakes.items.find(target)
+			clean.taken(index)
 			var line := "Took the " + item + "."
 			if item == "green ledger":
 				line = "There’s a picture of the bank’s first dollar inside."
+			if clean.items[index].covered:
+				line += " Stand-in placed."
 			if primary_secured:
 				line += " Back to Arthur’s Market."
 			_say(line, 3.0)
@@ -737,7 +747,7 @@ func _interaction_target() -> StaticBody3D:
 	var space := get_world_3d().direct_space_state
 	# The wings sit above the solid base. Allow aiming at them with the
 	# same reach limit and an unobstructed eye-to-specimen ray.
-	if gallery_display and not primary_secured and _target_distance(gallery_display) <= 3.0:
+	if gallery_display and _target_display.visible and _target_distance(gallery_display) <= 3.0:
 		var moth := _target_display.global_position + Vector3.UP * 0.56
 		if (-player.camera.global_basis.z).dot(eye.direction_to(moth)) > 0.95:
 			var focus := PhysicsRayQueryParameters3D.create(eye, moth, SOLID_WORLD)
@@ -785,6 +795,8 @@ func _context_prompt(target: StaticBody3D) -> String:
 		return ""
 	match int(target.get_meta(&"interaction")):
 		Interaction.PRIMARY:
+			if clean and not clean.cached_goal().is_empty():
+				return clean.cached_goal()
 			if primary_secured:
 				return TARGETS[job] + " secured"
 			if job == Job.CONSERVATORY:
@@ -841,6 +853,9 @@ func _interact(target: StaticBody3D) -> void:
 		return
 	match int(target.get_meta(&"interaction")):
 		Interaction.PRIMARY:
+			if clean and not clean.cached_goal().is_empty():
+				_say(clean.cached_goal())
+				return
 			if primary_secured:
 				_say(TARGETS[job] + " is already secured.")
 				return
@@ -849,16 +864,18 @@ func _interact(target: StaticBody3D) -> void:
 			primary_secured = true
 			tray_inspection_requested = false
 			_target_display.hide()
+			if clean:
+				clean.taken(0)
 			sounds.pocket()
 			_mark_secured(target)
 			_log(TARGETS[job] + " secured")
-			_say(TARGETS[job] + " secured. Reach the south gate.")
+			_say("Replica in place. Reach the south gate." if clean and clean.items[0].covered else TARGETS[job] + " secured. Reach the south gate.")
 		Interaction.EXIT:
 			if job == Job.GALLERY:
 				sounds.gate(primary_secured)
 			if not primary_secured:
 				_log("Extraction attempted before objective secured")
-				_say("Secure the primary objective to unlock extraction.")
+				_say(clean.cached_goal() if clean and not clean.cached_goal().is_empty() else "Secure the primary objective to unlock extraction.")
 				return
 			_log("Extraction committed")
 			extracted.emit()
@@ -1084,6 +1101,8 @@ func _npc_found_item(person: Node3D, at: Vector3, kind: int) -> void:
 	if person is Guard:
 		who = person.patrol_name
 		person.found_coin(at)
+	if clean and clean.evidence.is_empty():
+		clean.evidence = who + " found a distraction"
 	var note: String = who + " pocketed the " + Pocket.NAMES[kind].to_lower() + "."
 	_log(note)
 	sounds.found(at)

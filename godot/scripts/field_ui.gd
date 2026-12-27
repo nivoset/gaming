@@ -427,6 +427,8 @@ func _update_notes(mission: Mission, full: bool) -> void:
 	if full:
 		_change_until = 0.0
 		_objective.text = goal + "\n" + inventory
+		if mission.clean:
+			_objective.text += "\n" + mission.clean.summary()
 		if mission.job == Mission.Job.MAPLEWOOD and mission.maplewood.listing_collected:
 			_objective.text += "\n" + mission.maplewood.listing_hint()
 	if mission.bank and mission.bank.exchanging():
@@ -481,6 +483,14 @@ func _context_text(mission: Mission, held: bool) -> String:
 
 
 func _goal(mission: Mission) -> String:
+	if mission.clean:
+		var cached := mission.clean.cached_goal()
+		if not cached.is_empty():
+			if mission.maplewood:
+				for i in mission.maplewood.keepsakes.items.size():
+					if mission.maplewood.keepsakes.items[i].visible:
+						cached += "\n○ " + mission.maplewood.keepsakes.HINTS[i]
+			return cached
 	var goal: String = Mission.TARGETS[mission.job]
 	if mission.bank:
 		goal = mission.bank.objective_text()
@@ -688,6 +698,8 @@ func show_debrief(mission: Mission) -> void:
 
 	# Keep the player's private record and controls off the printed page.
 	var result: String = copy.ghost if mission.ghost_eligible() else copy.recovery
+	if mission.clean and mission.clean.no_trace():
+		result = "No trace"
 	if mission.window_caught:
 		result = copy.caught
 	var facts := PackedStringArray([result, _clock(mission.elapsed), copy["route_" + str(mission.route)]])

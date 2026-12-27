@@ -1,7 +1,7 @@
 extends RefCounted
 
 const WEATHER := preload("res://scripts/maplewood/street_finish.gdshader")
-enum Kind { ROAD, PAVEMENT, LAWN, SIDING, SHINGLES }
+enum Kind { ROAD, PAVEMENT, LAWN, SIDING, SHINGLES, PAPER, BOARDS }
 # Relative exposure since the last repaint or reroof, rather than a uniform dirt layer.
 const EXPOSURE := {&"Lot01": 0.32, &"Lot04": 1.1, &"Lot06": 0.78, &"Lot07": 0.95, &"Lot08": 0.18}
 var _grain: ImageTexture
@@ -56,10 +56,18 @@ func imported(mesh: MeshInstance3D, dark: bool) -> void:
 
 func house_walls(map: Node3D) -> void:
 	var finishes := {}
+	var paper := _finish(Color.WHITE, Kind.PAPER, 0.0)
+	var boards := _finish(Color.WHITE, Kind.BOARDS, 0.0)
 	for child in map.get_children():
 		if not child is StaticBody3D:
 			continue
 		var wall_name := String(child.name)
+		if wall_name.contains("ground floor") or wall_name.contains("upper floor") or wall_name.contains("upper front slab") or wall_name.contains("upper west slab") or wall_name.contains("upper rear slab") or wall_name.contains("upper east slab") or wall_name.contains("house cap") or wall_name.contains("roof cap"):
+			child.get_node("Surface").material_override = boards
+			continue
+		if wall_name.contains("partition") or wall_name.contains("divider") or wall_name.contains("screen") or wall_name.contains("stair west wall") or wall_name.contains("Showroom west return"):
+			child.get_node("Surface").material_override = paper
+			continue
 		if not wall_name.contains("wall") and not wall_name.contains("garage frontage"):
 			continue
 		var surface := child.get_child(1) as MeshInstance3D

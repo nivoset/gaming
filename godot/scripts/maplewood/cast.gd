@@ -43,6 +43,20 @@ static func build(mission, dark: bool) -> Guard:
 			Vector3(-39.3, 0, -8.38)], Color("#69774c"), "I'll take the morning paper too.")
 		shopper.linger_at(0, Vector3(-39.15, 0, -12.8), 5.3)
 		shopper.linger_at(2, Vector3(-37.5, 0, -9.8), 4.0)
+	# Residents look back at the surface between chores. A substitute keeps
+	# the room looking ordinary when they return.
+	var reader := _visitor(mission, "Bennett reader", [Vector3(0.56, 0, -14.6), Vector3(0.56, 0, -9.18)],
+		Color("#91534a"), "I still need number seven.")
+	reader.linger_at(1, Vector3(2.63, 0.44, -9.88), 3.2)
+	reader.linger_at(0, Vector3(2.7, 0, -17.0), 8.0)
+	var cook := _visitor(mission, "Whitmore baker", [Vector3(19.6, 0, -16.6), Vector3(19.6, 0, -15.24)],
+		Color("#758d7c"), "Where did I put that cake dome?")
+	cook.linger_at(0, Vector3(18.5, 0, -17.5), 10.0)
+	cook.linger_at(1, Vector3(19.04, 0.95, -14.12), 3.6)
+	var agent := _visitor(mission, "Estate agent", [Vector3(-4.35, 3.2, 18.7), Vector3(-4.35, 3.2, 13.4)],
+		Color("#785d44"), "The sample books are downstairs.", Guard.Model.HAROLD)
+	agent.linger_at(0, Vector3(-5, 3.2, 20), 7.0)
+	agent.linger_at(1, Vector3(-5.65, 3.95, 13), 3.0)
 	return margaret
 
 

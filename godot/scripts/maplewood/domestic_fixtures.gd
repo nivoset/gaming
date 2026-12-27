@@ -101,7 +101,14 @@ static func lamp(map, title: String, floor: Vector3, shade: Color, height: float
 	canopy.position = floor + Vector3.UP * height
 	map.add_child(canopy)
 	if map.after_dark:
-		_glow(map, title, floor + Vector3.UP * (height - 0.135), 0.95, 3.5)
+		# A cloth shade scatters light. A point source under its rim casts
+		# a hard cone from the stem across the entire wall.
+		var lit := canopy.material_override.duplicate() as StandardMaterial3D
+		lit.emission_enabled = true
+		lit.emission = WARM
+		lit.emission_energy_multiplier = 0.54
+		canopy.material_override = lit
+		map.practical(title + " glow", canopy.position, WARM, 0.65, 2.42)
 
 
 static func door_light(map, title: String, wall: Vector3, normal: Vector3) -> void:

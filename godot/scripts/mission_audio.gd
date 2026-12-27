@@ -26,7 +26,15 @@ var _patrol_distance := {}
 var _patrol_step := {}
 
 
+# Fixed-step simulations can exit before the dummy driver mixes its first
+# buffer. Keep the cues and timing, but only allocate voices for an output.
+static func playback_enabled() -> bool:
+	return DisplayServer.get_name() != "headless" or not Engine.get_write_movie_path().is_empty()
+
+
 func _near(clip: AudioStream, db: float, pitch := 1.0, finish_on_exit := false) -> void:
+	if not playback_enabled():
+		return
 	var voice := AudioStreamPlayer.new()
 	voice.stream = clip
 	voice.volume_db = db
@@ -40,6 +48,8 @@ func _near(clip: AudioStream, db: float, pitch := 1.0, finish_on_exit := false) 
 
 
 func _at(clip: AudioStream, point: Vector3, db: float, pitch: float) -> void:
+	if not playback_enabled():
+		return
 	var camera := get_viewport().get_camera_3d()
 	if camera and camera.global_position.distance_squared_to(point) >= 16.0 * 16.0:
 		return
@@ -65,7 +75,8 @@ func street(night: bool) -> void:
 	_street.stream = NIGHT if night else MORNING
 	_street.volume_db = -21
 	add_child(_street)
-	_street.play()
+	if playback_enabled():
+		_street.play()
 
 
 func update(delta: float, running: bool, indoors: bool) -> void:

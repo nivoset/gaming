@@ -2,6 +2,7 @@ extends Node3D
 
 # World-space preview and projectile share a fixed-step path. Never draw through
 # a wall. Glass blocks the object even though it does not block a witness.
+const MissionAudio := preload("res://scripts/mission_audio.gd")
 const STEP := 1.0 / 60.0
 const GRAVITY := Vector3(0, -9.81, 0)
 const SPEED := 7.8
@@ -172,7 +173,8 @@ func advance(delta: float) -> Vector3:
 		if not _clink.stream:
 			_clink.stream = _impact_sound()
 		_clink.position = _coin.position
-		_clink.play()
+		if MissionAudio.playback_enabled():
+			_clink.play()
 		return _coin.position
 	return Vector3.INF
 

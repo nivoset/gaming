@@ -309,6 +309,13 @@ func restore_options_focus() -> void:
 
 func show_hud(mission: Mission) -> void:
 	_reset()
+	mission.player.toggle_sprint = preferences.values.toggle_sprint == 1
+	mission.player.toggle_crouch = preferences.values.toggle_crouch == 1
+	mission.sounds.alerts = preferences.values.audio_alerts == 1
+	var focus := preload("res://scripts/indicators/focus.gd").new()
+	focus.name = "KitFocus"
+	focus.mission = mission
+	_screen.add_child(focus)
 	indicators = Indicators.new()
 	indicators.mission = mission
 	indicators.preferences = preferences
@@ -390,8 +397,8 @@ func _build_debug() -> void:
 	_prompt = _add_label(footer, "", 17, PAPER)
 	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_prompt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var movement := "WASD Walk   Space Run"
-	var controls := _add_label(footer, movement + "   Shift Crouch   Hold Q Aim   Tab Inventory   Esc Pause", 13, MUTED, _mono)
+	var movement := "WASD Walk   Space Sprint"
+	var controls := _add_label(footer, movement + "   Shift Crouch   F Focus   Hold Q Aim   Tab Inventory   Esc Pause", 13, MUTED, _mono)
 	controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 
@@ -585,8 +592,10 @@ func show_controls() -> void:
 	_heading("FIELD NOTES    /    LINDEN CITY", "Controls")
 	for pair in [
 		["W A S D  /  Arrows", "Walk"], ["Mouse", "Look around"],
-		["Hold Space", "Run"], ["Hold Shift", "Crouch"],
-		["E", "Interact"], ["Hold Tab", "Read field notes"],
+		["Tap Space" if preferences.values.toggle_sprint else "Hold Space", "Sprint"],
+		["Tap Shift" if preferences.values.toggle_crouch else "Hold Shift", "Crouch"],
+		["Hold F", "Kit’s eye · highlight visible clues"],
+		["E", "Interact or pick up a coin"], ["Hold Tab", "Read field notes"],
 		["Hold Q", "Aim a coin. Release to throw."],
 		["Right-click while aiming", "Cancel the throw and keep the coin."],
 		["Esc", "Pause, resume or go back"]
@@ -628,6 +637,9 @@ func show_accessibility(paused: bool) -> void:
 		preview.style = index
 		preview.queue_redraw()
 	)
+	_choice(controls, "toggle_crouch", "Crouch  /  Shift", ["Hold", "Toggle"], key)
+	_choice(controls, "toggle_sprint", "Sprint  /  Space", ["Hold", "Toggle"], key)
+	_choice(controls, "audio_alerts", "Audio alerts", toggle, key)
 	_choice(controls, "mode", "NPC indicators", ["All reactions", "Alerts only", "Off"], key)
 	_choice(controls, "size", "Icon and text size", scales, key)
 	_choice(controls, "distance", "Viewing distance", scales, key)

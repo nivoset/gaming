@@ -105,11 +105,13 @@ func _run() -> void:
 	_check(listener._investigation_stimulus == "coin sound" and listener._investigation_point.distance_to(landing) < 0.04, "Unaware guard investigates the previewed landing spot")
 	_check(m._throw_witnesses.is_empty(), "Witness list ends with this throw")
 	_check(m.throw_seen and m.diversion_reported, "The newspaper retains the witnessed diversion")
+	# Keep the first listener out of reach for the two-coin recovery test.
+	listener.position = Vector3(-16, 50, -3)
 	watcher.position = Vector3(40, 50, 0)
 	await _key(true)
 	await _key(false)
 	_check(m.coins == 2 and not arc.flying and "kept" in m.prompt, "A busy listener cannot waste another coin")
-	_place(watcher, Vector3(1, 50, -3), 0)
+	_place(watcher, Vector3(4, 50, -3), 0)
 	await _key(true)
 	await _key(false)
 	_check(arc.flying and watcher not in m._throw_witnesses, "Turning away before the next release works")
@@ -117,12 +119,51 @@ func _run() -> void:
 	wall.collision_layer = 1
 	await _wait(35)
 	_check(watcher._investigation_point.z > 1 and watcher._investigation_timer > 0, "Closing door intercepts moving coin")
+	watcher.position = Vector3(16, 50, -3)
 	wall.collision_layer = 0
 	p.carrying_bulky = true
 	await _key(true)
 	await _key(false)
 	_check(m.coins == 1 and not arc.has_preview() and not arc.flying, "Full hands prevent aiming and spending")
+	await _wait(45)
+	_check(arc.dropped.size() == 2 and arc.dropped[0].settled and arc.dropped[1].settled, "Independent coins remain after both throws")
+	if arc.dropped.size() != 2:
+		print(m.events)
+		quit(1)
+		return
+	var near := arc.dropped[1].global_position
+	_check(near.z > 1.05 and absf(near.y - 50) < 0.03, "Intercepted coin falls to the floor on the throwing side")
+	p.position = near + Vector3(0, 0.02, 1.1)
+	p.camera.look_at(near)
+	await _key(true, KEY_E)
+	await _key(false, KEY_E)
+	_check(m.coins == 1, "Cannot pocket a coin while carrying the case")
 	p.carrying_bulky = false
+	var glass := m._solid("Pickup barrier", near + Vector3(0, 1, 0.55), Vector3(2, 2, 0.03), m._wall)
+	glass.collision_layer = Mission.College.GLASS
+	await _wait()
+	_check(arc.pickup_target(p.camera, p.position) == null, "Glass prevents reaching through a barrier")
+	glass.collision_layer = 0
+	await _wait()
+	_check("Pick up coin" in m.prompt, "Looking down offers the pickup")
+	await _key(true, KEY_E)
+	await _key(false, KEY_E)
+	await _key(true, KEY_E)
+	await _key(false, KEY_E)
+	_check(m.coins == 2 and arc.dropped.size() == 1, "One press restores exactly one coin without duplicating it")
+	_check(m.throw_seen and m.diversion_reported, "Recovery does not erase evidence")
+	p.position = landing + Vector3(0, 0.02, 1.2)
+	p.camera.look_at(landing)
+	await _wait()
+	await _key(true, KEY_E)
+	await _key(false, KEY_E)
+	_check(m.coins == 3 and arc.dropped.is_empty(), "Original landing remains collectible after another throw")
+	var spare := m._add_guard("New listener", [Vector3(-4, 50, -5)])
+	_place(spare, Vector3(-4, 50, -5), 0)
+	await _key(true)
+	await _key(false)
+	_check(m.coins == 2 and arc.flying, "Recovered coin can be thrown again")
+	await _wait(50)
 	m.coins = 0
 	await _key(true)
 	await _key(false)

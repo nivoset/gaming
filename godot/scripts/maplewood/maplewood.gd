@@ -151,3 +151,30 @@ func _build_lighting() -> void:
 	key.shadow_enabled = not after_dark
 	key.directional_shadow_max_distance = 75.0
 	add_child(key)
+
+
+func indoors(at: Vector3) -> bool:
+	var p := Vector2(at.x, at.z)
+	return Rect2(-8.3, -23.9, 13.6, 16.7).has_point(p) or Rect2(18, -20, 9, 9).has_point(p) or Rect2(-8.6, 7.8, 14.3, 13.6).has_point(p)
+
+
+func wall(label: String, center: Vector3, size: Vector3, color: Color, openings: Array = [], siding_side := 0,
+		finish: StringName = &"") -> Array[StaticBody3D]:
+	var sections := super.wall(label, center, size, color, openings, siding_side, finish)
+	# Fit the wood lining to the actual opening, including the room side of
+	# exterior doors. It stays in place when the leaf is opened.
+	var along_x := size.x > size.z
+	var across := Vector3.RIGHT if along_x else Vector3.BACK
+	var normal := Vector3.BACK if along_x else Vector3.RIGHT
+	var depth := size.dot(normal)
+	var paint := Color("#dbc79e")
+	for hole: Rect2 in openings:
+		if hole.size.y < 1.95 or hole.size.y > 2.4 or not is_equal_approx(hole.position.y, center.y - size.y * 0.5):
+			continue
+		var origin := normal * normal.dot(center) + across * hole.get_center().x + Vector3.UP * hole.position.y
+		for side in [-1, 1]:
+			var post: Vector3 = origin + across * side * (hole.size.x / 2 + 0.026)
+			box("Door lining", post + Vector3.UP * hole.size.y / 2, across * 0.07 + normal * (depth + 0.038) + Vector3.UP * hole.size.y, paint, false, &"matte_wood")
+		box("Door head", origin + Vector3.UP * (hole.size.y + 0.028), across * (hole.size.x + 0.122) + normal * (depth + 0.04) + Vector3.UP * 0.07, paint, false, &"matte_wood")
+		box("Oak saddle", origin + Vector3.UP * 0.012, across * hole.size.x + normal * (depth + 0.045) + Vector3.UP * 0.024, Color("#95603f"), false, &"oak")
+	return sections

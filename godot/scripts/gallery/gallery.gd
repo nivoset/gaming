@@ -12,6 +12,9 @@ const PLATES := [
 ]
 const CENTER := Vector3(1,0,0)
 const FIELD := 3.0
+const GATE_Z := 16.81
+const LEAF_DEPTH := 0.052
+const OPENING := 3.36
 const STOCK := Color("#ead9ad")
 const INK := Color("#203436")
 
@@ -114,16 +117,28 @@ func _plate(parent: Node3D, at: Vector3, width: float, index: int) -> void:
 func _shell() -> void:
 	m._solid("Stone floor", Vector3(0,-0.35,0),Vector3(34,0.7,34),floor_finish)
 	m._box("Ceiling",Vector3(0,4.48,0),Vector3(34,0.18,34),ivory)
+	m._solid("End wall",Vector3(0,2.2,-17),Vector3(34,4.4,0.6),peacock)
+	# Cut the south opening out of the masonry AND the interior panelling.
+	var wing := (34.0 - OPENING) / 2
 	for side: float in [-1,1]:
-		m._solid("End wall",Vector3(0,2.2,side*17),Vector3(34,4.4,0.6),peacock)
+		m._solid("South wall",Vector3(side*(17-wing/2),2.2,17),Vector3(wing,4.4,0.6),peacock)
 		m._solid("Side wall",Vector3(side*17,2.2,0),Vector3(0.6,4.4,34),peacock)
+	m._solid("South lintel",Vector3(0,3.54,17),Vector3(OPENING,1.72,0.6),peacock)
 	for i in 4:
 		var wall := group(m,"Gallery perimeter",Vector3.FORWARD.rotated(Vector3.UP,i*PI/2)*16.7,i*PI/2)
-		m._box("Wainscot",Vector3(0,0.52,0.03),Vector3(33.4,1.04,0.06),walnut,wall)
-		for y in [0.09,1.04,3.99,4.25]:
+		var spans := [Vector2(-16.7,16.7)]
+		if i == 2:
+			spans = [Vector2(-16.7,-OPENING/2),Vector2(OPENING/2,16.7)]
+		for span: Vector2 in spans:
+			var width := span.y - span.x
+			var mid := (span.x + span.y) / 2
+			m._box("Wainscot",Vector3(mid,0.52,0.03),Vector3(width,1.04,0.06),walnut,wall)
+			for y in [0.09,1.04]:
+				m._box("Rail",Vector3(mid,y,0.06),Vector3(width,0.09,0.09),oak,wall)
+			for x in range(ceili(span.x),floori(span.y)+1):
+				m._box("Raised stile",Vector3(x,0.54,0.07),Vector3(0.045,0.91,0.04),oak,wall)
+		for y in [3.99,4.25]:
 			m._box("Rail",Vector3(0,y,0.06),Vector3(33.4,0.09,0.09),oak,wall)
-		for x in range(-16,17):
-			m._box("Raised stile",Vector3(x,0.54,0.07),Vector3(0.045,0.91,0.04),oak,wall)
 		for bay in 4:
 			var x: int = [-12,-6,6,12][bay]
 			_plate(wall,Vector3(x,2.27,0.056),1.78,(bay+i)%4)
@@ -243,22 +258,35 @@ func _display() -> void:
 
 
 func _exit() -> void:
-	var gate: StaticBody3D = m._add_interactable("Extraction gate",Vector3(0,1.3,15.7),Vector3(3.2,2.6,0.5),enamel,m.Interaction.EXIT)
-	var front := group(gate,"Doors",Vector3.FORWARD*0.25,PI)
+	# Two leaves share one interaction and one thin collision plane.
+	var gate: StaticBody3D = m._add_interactable("Extraction gate",Vector3(0,1.3,GATE_Z),
+		Vector3(3.08,2.6,LEAF_DEPTH),enamel,m.Interaction.EXIT)
+	m.gallery_gate = gate
+	gate.get_node("Surface").hide()
+	var front := group(gate,"Doors",Vector3.ZERO,PI)
+	m._box("Threshold",Vector3(0,-1.294,0.075),Vector3(3.1,0.012,0.35),brass,front)
+	m._box("Meeting strip",Vector3.ZERO,Vector3(0.018,2.6,0.045),dark,front)
 	for side in [-1,1]:
-		m._box("Jamb",Vector3(1.61*side,0,0),Vector3(0.14,2.65,0.2),walnut,front)
-		m._box("Mullion",Vector3(0.024*side,0,0.02),Vector3(0.032,2.6,0.045),brass,front)
-		var door := group(front,"Door leaf",Vector3(0.8*side,0,0))
-		m._box("Window frame",Vector3(0,0.48,0.025),Vector3(0.91,0.94,0.05),brass,door)
-		m._box("Wired glass",Vector3(0,0.48,0.054),Vector3(0.83,0.87,0.012),dark,door)
-		m._box("Kick plate",Vector3(0,-1.09,0.018),Vector3(1.44,0.36,0.036),brass,door)
+		m._solid("South jamb",Vector3(side*1.61,1.3,17),Vector3(0.14,2.6,0.6),walnut)
+		m._box("Architrave",Vector3(1.655*side,0,0.165),Vector3(0.23,2.6,0.11),oak,front)
+		m._box("Jamb bead",Vector3(1.56*side,0,0.224),Vector3(0.022,2.6,0.012),brass,front)
+		m._box("Plinth block",Vector3(1.655*side,-1.18,0.174),Vector3(0.25,0.24,0.13),walnut,front)
+		var door := group(front,"Door leaf",Vector3(0.77*side,0,0))
+		m._box("Enamel panel",Vector3.ZERO,Vector3(1.532,2.6,LEAF_DEPTH),enamel,door)
+		m._box("Window frame",Vector3(0,0.48,0.039),Vector3(0.91,0.94,0.028),brass,door)
+		m._box("Wired glass",Vector3(0,0.48,0.055),Vector3(0.83,0.87,0.008),dark,door)
+		m._box("Kick plate",Vector3(0,-1.09,0.029),Vector3(1.44,0.36,0.008),brass,door)
 		for x in [-0.55,0.55]:
-			m._box("Push bar socket",Vector3(x,-0.27,0.08),Vector3(0.11,0.16,0.16),brass,door)
-		rod(door,Vector3(-0.56,-0.27,0.16),Vector3(0.56,-0.27,0.16),0.042,brass)
-	m._box("Transom",Vector3(0,1.64,0),Vector3(3.36,0.68,0.19),walnut,front)
-	_plaque(front,"SOUTH  GATE",Vector3(0,1.64,0.11),2.75,0.51)
-	m._box("Exit lamp",Vector3(0,2.19,0),Vector3(0.94,0.37,0.17),lamp,front)
-	_type(front,"E X I T",Vector3(0,2.19,0.09),0.23,INK)
+			m._box("Push bar socket",Vector3(x,-0.27,0.064),Vector3(0.078,0.135,0.078),brass,door)
+		rod(door,Vector3(-0.56,-0.27,0.104),Vector3(0.56,-0.27,0.104),0.024,brass)
+		for y in [-0.98,0.0,0.99]:
+			rod(door,Vector3(0.763*side,y-0.07,0.032),Vector3(0.763*side,y+0.07,0.032),0.016,brass)
+	m._solid("Gate head",Vector3(0,2.64,17),Vector3(OPENING,0.08,0.6),walnut)
+	m._box("Transom",Vector3(0,1.64,0.17),Vector3(3.54,0.68,0.12),walnut,front)
+	m._box("Cap moulding",Vector3(0,1.98,0.19),Vector3(3.64,0.075,0.17),oak,front)
+	_plaque(front,"SOUTH  GATE",Vector3(0,1.64,0.24),2.75,0.51)
+	m._box("Exit lamp",Vector3(0,2.19,0.18),Vector3(0.94,0.37,0.15),lamp,front)
+	_type(front,"E X I T",Vector3(0,2.19,0.26),0.23,INK)
 
 
 func _pool(at: Vector3, power: float, reach: float, shadows := false) -> void:

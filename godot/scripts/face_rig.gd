@@ -5,7 +5,7 @@ extends RefCounted
 const Motion := preload("res://scripts/maplewood_locomotion.gd")
 
 enum Bone { BODY, HEAD, LIP, CORNER, WHITE_L, WHITE_R, IRIS_L, IRIS_R,
-	LASH_L, LASH_R, BROW_L, BROW_R, TEMPLE_L, TEMPLE_R }
+	LASH_L, LASH_R, BROW_L, BROW_R, TEMPLE_L, TEMPLE_R, FEET, SHINS, THIGHS, ARMS }
 # Rest landmarks in metres, in the order of LedgerGuard.Model.
 # Chin height, gap below the brow, mouth centre X and Y.
 const MARKS := [
@@ -20,6 +20,7 @@ var skeleton := Skeleton3D.new()
 var _eyes: Array
 var _model: int
 var _motion: Motion
+var _torso := Transform3D.IDENTITY
 
 
 func _init(body: MeshInstance3D, model: int) -> void:
@@ -112,6 +113,25 @@ static func _prepare(source: ArrayMesh, model: int) -> Dictionary:
 				weight = smoothstep(1.30, 1.49, v.y)
 			elif v.y < mark.x and label != "Connie_A44220":
 				weight = 0.0
+			# Blend the existing walk mesh across ankles, knees and waist.
+			# These additional skin transforms are identity during locomotion.
+			if v.y < 1.32:
+				if v.y > 0.64 and absf(v.x) > 0.19:
+					bone = Bone.ARMS
+					other = Bone.BODY
+					weight = smoothstep(0.19, 0.255, absf(v.x)) * (1.0 - smoothstep(1.22, 1.32, v.y))
+				elif v.y < 0.27:
+					bone = Bone.SHINS
+					other = Bone.FEET
+					weight = smoothstep(0.09, 0.22, v.y)
+				elif v.y < 0.65:
+					bone = Bone.THIGHS
+					other = Bone.SHINS
+					weight = smoothstep(0.39, 0.56, v.y)
+				else:
+					bone = Bone.BODY
+					other = Bone.THIGHS
+					weight = smoothstep(0.74, 0.97, v.y)
 			bones[i*4] = bone
 			bones[i*4+1] = other
 			weights[i*4] = weight
@@ -153,12 +173,24 @@ static func _around(center: Vector3, basis: Basis, offset := Vector3.ZERO) -> Tr
 	return Transform3D(basis, center + offset - basis * center)
 
 
+func stoop(amount: float) -> void:
+	# Angles are relative to the previous joint. Keep the shoes planted
+	# and let the hands hang below the shoulders while the spine folds.
+	var shin := _around(Vector3(0, 0.12, 0), Basis(Vector3.RIGHT, -0.96 * amount))
+	var thigh := shin * _around(Vector3(0, 0.48, 0), Basis(Vector3.RIGHT, 1.96 * amount))
+	_torso = thigh * _around(Vector3(0, 0.88, 0), Basis(Vector3.RIGHT, -2.12 * amount))
+	_bone(Bone.SHINS, shin)
+	_bone(Bone.THIGHS, thigh)
+	_bone(Bone.BODY, _torso)
+	_bone(Bone.ARMS, _torso * _around(Vector3(0, 1.3, 0), Basis(Vector3.RIGHT, 1.30 * amount)))
+
+
 func pose(turn: Vector2, gaze: Vector2, blink: float, smile: float, lift: float, focus: float, tilt: float) -> void:
 	var left := _eye(0)
 	var right := _eye(1)
 	var center := (left + right) * 0.5
 	var pivot := center + Vector3(0, -0.068, 0.125)
-	var head := _around(pivot, Basis.from_euler(Vector3(turn.y, -turn.x, tilt)))
+	var head := _torso * _around(pivot, Basis.from_euler(Vector3(turn.y, -turn.x, tilt)))
 	_bone(Bone.HEAD, head)
 	# Collins already smiles in the imported rest pose.
 	var curve := smile - (0.42 if _model == 0 else 0.0)

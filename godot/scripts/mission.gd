@@ -1,6 +1,7 @@
 class_name LedgerMission
 extends Node3D
 
+const MissionAudio := preload("res://scripts/mission_audio.gd")
 const ThrowArc := preload("res://scripts/throw_arc.gd")
 const Props := preload("res://scripts/collection_props.gd")
 const SocialGroups := preload("res://scripts/social_groups.gd")
@@ -106,7 +107,9 @@ var _message := ""
 var _message_station: StaticBody3D
 var _message_until := 0.0
 var _interact_requested := false
+var sounds := MissionAudio.new()
 var throw_arc := ThrowArc.new()
+var _recovered_until := 0.0
 var _aiming_coin := false
 var _coin_requested := false
 var _throw_witnesses: Array[Guard] = []
@@ -117,6 +120,7 @@ var _target_display: Node3D
 var _case_cover: Node3D
 var _key_lid: Node3D
 var _tray_indicator: MeshInstance3D
+var gallery_gate: StaticBody3D
 var _foyer_door: StaticBody3D
 var _delivery_door: StaticBody3D
 var _usher: Guard
@@ -169,6 +173,16 @@ func _ready() -> void:
 	player.footstep.connect(_hear_footstep)
 	add_child(player)
 	add_child(throw_arc)
+	throw_arc.coin_found.connect(_npc_found_coin)
+	add_child(sounds)
+	player.footstep.connect(sounds.footstep)
+	if job == Job.GALLERY:
+		sounds.gallery_air()
+	elif maplewood:
+		sounds.street(maplewood.after_dark)
+	for venue in [maplewood, college, museum]:
+		if venue:
+			venue.door_moved.connect(sounds.door_moved)
 	if job in [Job.MAPLEWOOD, Job.COLLEGE, Job.MUSEUM, Job.BANK]:
 		player.collision_mask |= College.GLASS
 
@@ -198,14 +212,43 @@ func cancel_aim() -> void:
 
 func _physics_process(delta: float) -> void:
 	elapsed += delta
+	sounds.update(delta, player.sprinting, maplewood != null and maplewood.indoors(player.position))
 	var climbing := job == Job.COLLEGE and college.windows.is_active()
 	groups.update(delta, player, _interact_requested or _coin_requested or climbing)
 	if job == Job.COLLEGE and (_interact_requested or _coin_requested or climbing):
 		college.wardrobe.conspicuous_until = elapsed + 1.5
 	_update_throw(delta, climbing)
+	# A deliberately aimed pickup consumes this press before venue actions.
+	throw_arc.update_drops(delta)
+	var pickup: ThrowArc.LooseCoin
+	if not (_aiming_coin or climbing or player.carrying_bulky or (bank and bank.exchanging())):
+		pickup = throw_arc.pickup_target(player.camera, player.global_position)
+	var taken := pickup != null and _interact_requested
+	if taken:
+		_interact_requested = false
+		throw_arc.collect(pickup)
+		coins += 1
+		sounds.pocket()
+		_recovered_until = elapsed + 0.92
+	if not throw_arc.dropped.is_empty():
+		var people := []
+		people.append_array(_guards)
+		people.append_array(_visitors)
+		if bank:
+			people.append_array(bank.customers.get_children())
+		throw_arc.update_finders(delta, people)
+		if pickup and pickup.is_queued_for_deletion():
+			pickup = null
 	_update_job(delta)
-	if _aiming_coin:
+	sounds.watch(_guards.any(func(g): return g.observing))
+	if taken:
+		prompt = "Coin recovered."
+	elif pickup:
+		prompt = "E   Pick up coin" if coins else "No coins left   ·   E   Pick up coin"
+	elif _aiming_coin:
 		prompt = "Release Q to throw   ·   Right-click to cancel" if throw_arc.has_preview() else "Aim at a reachable surface"
+	elif prompt.is_empty() and elapsed < _recovered_until:
+		prompt = "Coin recovered."
 
 
 func _update_job(delta: float) -> void:
@@ -233,7 +276,10 @@ func _update_job(delta: float) -> void:
 	var mist := in_mist()
 	var restricted := job == Job.GALLERY or is_staff_area()
 	for guard in _guards:
+		var before := guard.global_position
 		guard.tick(delta, player, mist, restricted or guard.pursuing(), groups.screen)
+		if job == Job.GALLERY:
+			sounds.patrol(guard, guard.global_position - before)
 	for visitor in _visitors:
 		visitor.tick(delta, player, false, false)
 	if job == Job.CONSERVATORY:
@@ -257,7 +303,9 @@ func _update_maplewood(delta: float) -> void:
 		_maplewood_margaret.pause_for_inspection(Vector3(26, 0, -5.0), 4.0 if maplewood.after_dark else 8.0)
 	_margaret_at_balcony = margaret_outside
 	for guard in _guards:
+		var before := guard.global_position
 		guard.tick(delta, player, false, restricted or guard.pursuing(), groups.screen)
+		sounds.patrol(guard, guard.global_position - before, maplewood.indoors(guard.position))
 	for visitor in _visitors:
 		visitor.tick(delta, player, false, false)
 	var at_market := primary_secured and at.distance_squared_to(Maplewood.START) < 9.0
@@ -271,6 +319,7 @@ func _update_maplewood(delta: float) -> void:
 			return
 		if target != null:
 			var item := maplewood.keepsakes.take(target)
+			sounds.pocket()
 			_log("Took the " + item)
 			primary_secured = maplewood.keepsakes.complete()
 			var line := "Took the " + item + "."
@@ -281,6 +330,7 @@ func _update_maplewood(delta: float) -> void:
 			_say(line, 3.0)
 		elif listing:
 			maplewood.collect_listing()
+			sounds.pocket()
 			_log("Collected the property listing at Arthur’s Market")
 			_say("Property listing pocketed. Hold Tab for side entrances.")
 		elif door != null:
@@ -522,6 +572,7 @@ func _set_door_open(door: StaticBody3D, open: bool) -> void:
 			return
 	door.collision_layer = 0 if open else SOLID_WORLD
 	door.visible = not open
+	sounds.door_moved(door)
 
 
 func _share_attention(source: Guard, point: Vector3) -> void:
@@ -584,6 +635,12 @@ func _interaction_target() -> StaticBody3D:
 	var target := hit.get("collider") as StaticBody3D
 	if target in _interactables and _target_distance(target) <= 3.0:
 		return target
+
+	# Preserve the old extraction approach after recessing the south doors.
+	if gallery_gate and _target_distance(gallery_gate) <= 3.5:
+		query.to = eye - player.camera.global_basis.z * 3.6
+		if space.intersect_ray(query).get("collider") == gallery_gate:
+			return gallery_gate
 
 	var nearest: StaticBody3D
 	var closest := 2.2
@@ -679,10 +736,13 @@ func _interact(target: StaticBody3D) -> void:
 			primary_secured = true
 			tray_inspection_requested = false
 			_target_display.hide()
+			sounds.pocket()
 			_mark_secured(target)
 			_log(TARGETS[job] + " secured")
 			_say(TARGETS[job] + " secured. Reach the south gate.")
 		Interaction.EXIT:
+			if job == Job.GALLERY:
+				sounds.gate(primary_secured)
 			if not primary_secured:
 				_log("Extraction attempted before objective secured")
 				_say("Secure the primary objective to unlock extraction.")
@@ -880,9 +940,22 @@ func _update_throw(delta: float, climbing: bool) -> void:
 			throw_seen = true
 			person.watch_thrower(player.camera.global_position)
 	coins -= 1
+	sounds.toss()
 	throw_arc.launch()
 	_log("Coin thrown")
 	_say("Coin thrown.", 0.55)
+
+
+func _npc_found_coin(person: Node3D, at: Vector3) -> void:
+	var who := "A customer"
+	if person is Guard:
+		who = person.patrol_name
+		person.found_coin(at)
+	var note := who + " pocketed the coin."
+	_log(note)
+	sounds.found(at)
+	if player.global_position.distance_to(at) < 8.0 and elapsed >= _message_until:
+		_say(note, 1.65)
 
 
 func _land_coin(at: Vector3) -> void:
@@ -892,6 +965,7 @@ func _land_coin(at: Vector3) -> void:
 		if not _throw_witnesses.is_empty():
 			diversion_reported = true
 	if not _throw_witnesses.is_empty():
+		sounds.alarm()
 		_say("Someone saw you throw it.", 1.6)
 	elif listener == null:
 		_say("No one followed the sound.", 1.4)
@@ -939,11 +1013,13 @@ func _pressure_crossed(body: Node3D) -> void:
 	if body != player or sensor_triggered:
 		return
 	sensor_triggered = true
+	sounds.alarm()
 	_log("Pressure sensor registered a crossing")
 	_say("Pressure sensor registered the display boundary crossing.")
 
 
 func _confirm_notice(patrol_name: String, stimulus: String) -> void:
+	sounds.alarm()
 	for guard in _guards:
 		if guard.pursuing():
 			pursuit_started = true
@@ -1074,15 +1150,15 @@ func _build_conservatory() -> void:
 		var specimen := _oval(Vector3(x, 1.30, -1.08), Vector3(0.54, 0.61 + 0.12 * i, 0.48), _plant, self)
 		specimen.rotation.z = 0.17 * (i - 1)
 		_box("Specimen accession card", Vector3(x, 1.17, -0.66), Vector3(0.35, 0.025, 0.15), paper).rotation.x = -0.28
-	_foyer_door = _add_interactable("Foyer door", Vector3(0, 1.55, 17.02), Vector3(5.02, 3.1, 0.34), _cool, Interaction.FOYER_DOOR)
+	_foyer_door = _add_interactable("Foyer door", Vector3(0, 1.55, 17.02), Vector3(5.02, 3.1, 0.06), _cool, Interaction.FOYER_DOOR)
 	for i in range(-2, 3):
-		_box("Bronze door mullion", Vector3(i * 0.96, 0, 0.195), Vector3(0.075, 3.1, 0.075), _trim, _foyer_door)
-	_box("Brass pull", Vector3(0.23, -0.46, 0.2), Vector3(0.1, 0.55, 0.16), _gold, _foyer_door)
-	_box("Brass pull", Vector3(-0.23, -0.46, 0.2), Vector3(0.1, 0.55, 0.16), _gold, _foyer_door)
-	_delivery_door = _add_interactable("Potting door", Vector3(-17.0, 1.38, 2.8), Vector3(0.42, 2.76, 5.28), _plant, Interaction.DELIVERY_DOOR)
+		_box("Bronze door mullion", Vector3(i * 0.96, 0, 0.047), Vector3(0.075, 3.1, 0.075), _trim, _foyer_door)
+	_box("Brass pull", Vector3(0.23, -0.46, 0.072), Vector3(0.058, 0.55, 0.09), _gold, _foyer_door)
+	_box("Brass pull", Vector3(-0.23, -0.46, 0.072), Vector3(0.058, 0.55, 0.09), _gold, _foyer_door)
+	_delivery_door = _add_interactable("Potting door", Vector3(-17.0, 1.38, 2.8), Vector3(0.06, 2.76, 5.28), _plant, Interaction.DELIVERY_DOOR)
 	for i in range(-2, 3):
-		_box("Potting door slat", Vector3(-0.23, 0, i * 0.95), Vector3(0.08, 2.74, 0.12), _trim, _delivery_door)
-	_sign("POTTING DOOR", Vector3(-17.28, 1.98, 2.8), Color("#f0e3bf"))
+		_box("Potting door slat", Vector3(-0.047, 0, i * 0.95), Vector3(0.08, 2.74, 0.12), _trim, _delivery_door)
+	_sign("POTTING DOOR", Vector3(-17.1, 1.98, 2.8), Color("#f0e3bf"))
 	_add_venue_station("Spare invitation", "INVITATIONS", Vector3(6.4, 0.5, 25.6), Interaction.INVITATION)
 	_add_venue_station("Shift tag", "DELIVERY SIGN-IN", Vector3(-26.3, 0.5, 7.0), Interaction.SHIFT_TAG)
 	_add_venue_station("Exhibit key", "KEEPER’S STATION", Vector3(-4.9, 0.5, -4.4), Interaction.EXHIBIT_KEY)

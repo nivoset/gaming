@@ -41,6 +41,8 @@ const TURN_RATE := 5.5
 const ACCELERATION := 2.8
 const BRAKING := 5.5
 
+var coin_target := Vector3.INF
+var coin_bend := 0.0
 var patrol_name: String
 var patrol: PackedVector3Array
 var suspicion := 0.0
@@ -130,6 +132,17 @@ func tick(delta: float, player: Player, mist_reduces_sight: bool, can_notice := 
 		if _pursuit_left <= 0.0:
 			collision_layer &= ~Player.PURSUER_LAYER
 			collision_mask &= ~Player.PLAYER_LAYER
+	elif coin_target.is_finite():
+		var offset := coin_target - global_position
+		var gap := Vector2(offset.x, offset.z).length()
+		if gap > 0.48:
+			_move_toward(coin_target, minf(1.35, 3.0 * (gap - 0.30)), delta)
+		else:
+			_brake(delta)
+			if gap > 0.05:
+				rotation.y = rotate_toward(rotation.y, atan2(-offset.x, -offset.z), TURN_RATE * delta)
+	elif coin_bend > 0:
+		_brake(delta)
 	elif _investigation_timer > 0.0:
 		_move_toward(_investigation_point, SPEED * 1.25 * _personal_pace, delta)
 		if position.distance_to(_investigation_point) < 0.65:
@@ -179,6 +192,14 @@ func tick(delta: float, player: Player, mist_reduces_sight: bool, can_notice := 
 				_stop_timer = 0.75 + float(posmod(patrol_name.hash(), 8)) * 0.25
 		if _stop_timer <= 0.0:
 			_move_toward(patrol[_waypoint], (1.25 if visitor else SPEED) * _personal_pace, delta)
+	if coin_bend > 0 or coin_target.is_finite():
+		var lower := 0.0
+		if coin_target.is_finite() and not pursuing():
+			var to_coin := coin_target - global_position
+			if Vector2(to_coin.x, to_coin.z).length() <= 0.61:
+				lower = clampf(1.0 - to_coin.y * 0.78, 0.22, 1.0)
+		coin_bend = move_toward(coin_bend, lower, delta * 1.9)
+		face.rig.stoop(smoothstep(0, 1, coin_bend))
 	if _locomotion != null:
 		var travel := global_position - start
 		# The imported patrol cycle has a walking stride. Lengthen it at a
@@ -404,6 +425,21 @@ func watch_thrower(at: Vector3) -> void:
 	if _witness_time > 0.0 or suspicion > 65.0:
 		return
 	face.react(Face.Mood.CURIOUS, 1.6, at)
+
+
+func found_coin(at: Vector3) -> void:
+	var offset := at - _investigation_point
+	if _following_coin() and Vector2(offset.x, offset.z).length() < 0.65:
+		_investigation_timer = 0.0
+
+
+func coin_range() -> float:
+	if pursuing() or _witness_time > 0 or suspicion >= 65:
+		return 0.0
+	# People at a fixed post can reach down, but cannot desert the post.
+	if (patrol.size() == 1 and not _following_coin()) or social_target.is_finite():
+		return 0.55
+	return 2.25
 
 
 func can_investigate_coin() -> bool:

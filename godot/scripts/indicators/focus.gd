@@ -1,0 +1,130 @@
+extends Control
+
+# Kit's eye uses the same opaque world and glass as an interaction ray.
+const Mission := preload("res://scripts/mission.gd")
+const Paper := preload("res://scripts/den_paper.gd")
+const GOLD := Color("#ffcf70")
+const MINT := Color("#a6e1cc")
+const RED := Color("#ff9877")
+const INK := Color("#122925")
+var mission: Mission
+var marks: Array[Dictionary] = []
+var _camera: Camera3D
+var _active := false
+var _stance := ""
+
+
+func _ready() -> void:
+	mouse_filter = MOUSE_FILTER_IGNORE
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	process_physics_priority = 100
+	process_mode = PROCESS_MODE_PAUSABLE
+
+
+func _physics_process(_delta: float) -> void:
+	var p := mission.player
+	var stance := "CROUCHED" if p.crouched else ("SPRINTING" if p.sprinting else "")
+	var held := Input.is_action_pressed("focus_view") and not Input.is_action_pressed("inventory")
+	held = held and p.camera.current and not mission._aiming_coin and not (mission.bank and mission.bank.exchanging())
+	if not held and not _active and stance == _stance:
+		return
+	_stance = stance
+	_active = held
+	marks.clear()
+	if held:
+		_camera = p.camera
+		_scan()
+	queue_redraw()
+
+
+func _mark(at: Vector3, title: String, radius: float, body: Node = null, color := GOLD) -> void:
+	var eye := _camera.global_position
+	var distance := eye.distance_to(at)
+	if distance > 12 or not _camera.is_position_in_frustum(at):
+		return
+	var ray := PhysicsRayQueryParameters3D.create(eye, at, Mission.SOLID_WORLD | Mission.College.GLASS)
+	ray.hit_from_inside = true
+	var hit := _camera.get_world_3d().direct_space_state.intersect_ray(ray)
+	if not hit.is_empty() and hit.collider != body:
+		return
+	marks.append({"at": at, "radius": radius, "title": title.to_upper(), "color": color, "distance": distance})
+
+
+func _scan() -> void:
+	var m := mission
+	for coin in m.throw_arc.dropped:
+		if coin.settled:
+			_mark(coin.global_position, "Coin", 0.07)
+	if m.maplewood:
+		for item in m.maplewood.keepsakes.items:
+			if item.visible:
+				_mark(item.global_position + Vector3.UP * 0.06, item.name, 0.22, item)
+		if not m.maplewood.listing_collected:
+			var listing := m.maplewood._listing
+			_mark(listing.global_position, "Property listing", 0.22, listing)
+		if m.primary_secured:
+			_mark(m.Maplewood.START + Vector3.UP, "Return to market", 0.5, null, MINT)
+	elif m.college:
+		for station in m.college.stations.values():
+			if station.visible:
+				_mark(station.global_position, station.name, 0.3, station)
+	elif m.museum:
+		for id: String in m.museum.stations:
+			_mark(m.museum.stations[id], id.capitalize(), 0.3)
+	elif m.bank:
+		for key: String in m.bank.DESKS:
+			_mark(m.bank.DESKS[key] + Vector3.UP * 1.16, key.capitalize(), 0.42)
+	else:
+		for item in m._interactables:
+			if not item.visible:
+				continue
+			var use: int = item.get_meta("interaction")
+			if use == m.Interaction.PRIMARY:
+				if not m.primary_secured:
+					_mark(m._target_display.global_position + Vector3.UP * 0.46, m.TARGETS[m.job], 0.38, item)
+			elif use == m.Interaction.EXIT:
+				_mark(item.global_position, "South gate", 0.68, item, MINT)
+			else:
+				_mark(item.global_position, item.name, 0.26, item)
+	for venue in [m.maplewood, m.college, m.museum]:
+		if not venue:
+			continue
+		for door: StaticBody3D in venue.doors.values():
+			var locked: bool = door.get_meta("locked")
+			var title := "Locked" if locked else ("Door" if door.visible else "Open doorway")
+			_mark(door.global_position, title, 0.42, door, RED if locked else MINT)
+
+
+func _ticket(center: Vector2, title: String, color: Color) -> void:
+	var width := Paper.TYPE.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 26
+	var at := Vector2(clampf(center.x - width / 2, 6, size.x - width - 6), clampf(center.y - 14, 6, size.y - 34))
+	draw_rect(Rect2(at, Vector2(width, 28)), INK)
+	draw_rect(Rect2(at, Vector2(4, 28)), color)
+	draw_string(Paper.TYPE, at + Vector2(14, 19), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, color)
+
+
+func _draw() -> void:
+	if not _stance.is_empty():
+		_ticket(Vector2(size.x - 84, 99), _stance, Paper.STOCK)
+	if not _active:
+		return
+	draw_rect(Rect2(Vector2.ZERO, size), Color(0.028, 0.104, 0.112, 0.33))
+	_ticket(Vector2(114, 42), "KIT’S EYE   /   F", Paper.STOCK)
+	var used: Array[Vector2] = []
+	for mark in marks:
+		# Project at draw time so a moving camera never leaves a marker behind.
+		var pos := _camera.unproject_position(mark.at)
+		var edge := _camera.unproject_position(mark.at + _camera.global_basis.x * mark.radius)
+		var radius := clampf(pos.distance_to(edge), 17, 78)
+		if used.any(func(point): return absf(point.x - pos.x) < 130 and absf(point.y - pos.y) < 78):
+			continue
+		used.append(pos)
+		for dx in [-1, 1]:
+			for dy in [-1, 1]:
+				var corner: Vector2 = pos + Vector2(dx, dy) * radius
+				var bracket := PackedVector2Array([corner - Vector2(10 * dx, 0), corner, corner - Vector2(0, 10 * dy)])
+				draw_polyline(bracket, INK, 5)
+				draw_polyline(bracket, mark.color, 2.5)
+		_ticket(pos - Vector2(0, radius + 24), "%s  %.1f m" % [mark.title, mark.distance], mark.color)
+		if used.size() == 5:
+			break

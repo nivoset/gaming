@@ -15,6 +15,11 @@ const MOUSE_SENSITIVITY := 0.0022
 var standing_height := STANDING_HEIGHT
 var camera := Camera3D.new()
 var crouched := false
+var sprinting := false
+var toggle_crouch := false
+var toggle_sprint := false
+var _stay_low := false
+var _keep_running := false
 var on_wet_walkway := false
 var carrying_bulky := false
 var _capsule := CapsuleShape3D.new()
@@ -38,6 +43,12 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("crouch") and not carrying_bulky:
+		_stay_low = toggle_crouch and not _stay_low
+		_keep_running = false
+	elif event.is_action_pressed("run"):
+		_keep_running = toggle_sprint and not _keep_running
+		_stay_low = false
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		rotate_y(-event.screen_relative.x * MOUSE_SENSITIVITY)
 		camera.rotation.x = clampf(
@@ -48,7 +59,11 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	var wants_crouch := not carrying_bulky and Input.is_action_pressed("crouch")
+	if carrying_bulky or not toggle_crouch:
+		_stay_low = false
+	if not toggle_sprint:
+		_keep_running = false
+	var wants_crouch := _stay_low if toggle_crouch else not carrying_bulky and Input.is_action_pressed("crouch")
 	var height := CROUCH_HEIGHT if wants_crouch else standing_height
 	if wants_crouch or _can_stand():
 		_set_height(move_toward(_capsule.height, height, 4.0 * delta))
@@ -56,7 +71,9 @@ func _physics_process(delta: float) -> void:
 
 	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var movement := transform.basis * Vector3(input.x, 0.0, input.y)
-	var running := Input.is_action_pressed("run")
+	var running := _keep_running if toggle_sprint else Input.is_action_pressed("run")
+	running = running and not crouched
+	sprinting = running and not movement.is_zero_approx()
 	var speed := RUN_SPEED if running else WALK_SPEED
 	if crouched:
 		speed = CROUCH_SPEED

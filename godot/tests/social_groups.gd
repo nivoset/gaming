@@ -121,6 +121,9 @@ func _run() -> void:
 	m.free()
 	await process_frame
 	await _cycle()
+	# Give the audio server time to release the last positional footsteps.
+	for frame in 3:
+		await process_frame
 	print("Social groups • %d checks, %d failures" % [checks, failures])
 	quit(1 if failures else 0)
 

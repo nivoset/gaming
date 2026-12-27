@@ -326,6 +326,7 @@ func _walk(v: Visit, delta: float, player: Vector2) -> float:
 
 
 func _pose(v: Visit, delta: float, distance: float) -> void:
+	v.body.walking = not v.path.is_empty() and v.body.sit == 0 and v.body.write == 0 and v.body.reach == 0
 	var stopped := v.path.is_empty()
 	var seated := v.state == State.WAIT and stopped
 	if stopped and v.state in [State.WAIT, State.WRITE, State.LINE, State.SERVE]:
@@ -355,6 +356,12 @@ func step(delta: float, player: Vector3) -> void:
 	var obstacle := Vector2(player.x, player.z) if absf(player.y) < 1 else Vector2.INF
 	for v in people:
 		if v.state == State.AWAY:
+			continue
+		if v.body.coin_target.is_finite() or v.body.coin_bend > 0:
+			if v.body.coin_target.is_finite():
+				var toward := v.body.coin_target - v.body.global_position
+				v.yaw = atan2(-toward.x, -toward.z)
+			_pose(v, delta, 0)
 			continue
 		if v.path.is_empty():
 			_advance(v, delta)

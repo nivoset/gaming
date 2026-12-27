@@ -7,6 +7,7 @@ enum Mode { ALL, ALERTS, OFF }
 const SCALES := [0.75, 1.0, 1.25, 1.5, 2.0]
 const LIMITS := [1, 3, 5, 8, 12]
 const DEFAULTS := {
+	"toggle_sprint": 0, "toggle_crouch": 0, "audio_alerts": 1,
 	"mode": Mode.ALL, "size": 1, "distance": 1, "duration": 1,
 	"limit": 2, "group": 1, "labels": 0, "names": 0, "debug_display": 0, "hud_style": Style.ENAMEL,
 }

@@ -56,6 +56,19 @@ func _play_route(route: int) -> void:
 	m.extracted.connect(func(): escaped = true)
 	await _wait(5)
 	var p := m.player
+	var gate := m.gallery_gate
+	var shape := (gate.get_child(0) as CollisionShape3D).shape as BoxShape3D
+	_check(shape.size.z <= 0.06 and absf(gate.position.z - 16.7) < 0.2, "Thin south doors recessed into the wall")
+	var space := m.get_world_3d().direct_space_state
+	for x in [-1.4, 0.0, 1.4]:
+		var ray := PhysicsRayQueryParameters3D.create(Vector3(x, 1.2, 14), Vector3(x, 1.2, 18), 1)
+		_check(space.intersect_ray(ray).get("collider") == gate, "Both leaves block passage")
+		ray.exclude = [gate.get_rid()]
+		_check(space.intersect_ray(ray).is_empty(), "No masonry behind the doors")
+	for x in [-1.72, -1.62, 1.62, 1.72]:
+		var ray := PhysicsRayQueryParameters3D.create(Vector3(x, 1.2, 14), Vector3(x, 1.2, 18), 1)
+		_check(not space.intersect_ray(ray).is_empty(), "Jamb meets masonry")
+	_check(m.sounds.AIR.loop, "Gallery ventilation loops")
 	if route == 0:
 		await _walk(p, Vector3(1, 0, 13))
 	await _walk(p, Vector3(1, 0, 2.38 if route == 0 else -2.38))

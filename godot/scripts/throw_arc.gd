@@ -10,6 +10,17 @@ const WORLD := 1 | 8
 const GOLD := Color("#ffd17a")
 const CREAM := Color("#fff3ca")
 
+signal coin_found(person: Node3D, at: Vector3)
+
+class LooseCoin extends MeshInstance3D:
+	var fall_speed := 0.0
+	var settled := false
+	var finder: Node3D
+	var scan_delay := 0.35
+	var approach := 0.0
+	var reaching := 0.0
+
+var dropped: Array[LooseCoin] = []
 var path := PackedVector3Array()
 var normal := Vector3.ZERO
 var flying := false
@@ -157,12 +168,141 @@ func advance(delta: float) -> Vector3:
 	if not hit.is_empty() or i == path.size() - 1:
 		flying = false
 		_coin.hide()
+		_drop(_coin.position, hit.get("normal", normal))
 		if not _clink.stream:
 			_clink.stream = _impact_sound()
 		_clink.position = _coin.position
 		_clink.play()
 		return _coin.position
 	return Vector3.INF
+
+
+# The first impact attracts attention. A wall or ceiling strike then drops
+# on the near side, independently of later previews and throws.
+func _drop(at: Vector3, surface: Vector3) -> void:
+	var coin := LooseCoin.new()
+	coin.name = "Dropped coin"
+	coin.mesh = _coin.mesh
+	coin.material_override = _coin.material_override
+	coin.scale = Vector3.ONE * 1.2
+	add_child(coin)
+	dropped.append(coin)
+	if surface.y >= 0.55:
+		_settle(coin, at, surface)
+	else:
+		coin.global_position = at + surface * 0.045
+
+
+func _settle(coin: LooseCoin, at: Vector3, surface: Vector3) -> void:
+	coin.settled = true
+	coin.global_position = at + surface * 0.009
+	coin.quaternion = Quaternion(Vector3.UP, surface)
+	# A narrow, warm glint keeps the coin legible on patterned floors.
+	var rim := TorusMesh.new()
+	rim.inner_radius = 0.016
+	rim.outer_radius = 0.021
+	rim.rings = 20
+	rim.ring_segments = 6
+	var highlight := MeshInstance3D.new()
+	highlight.mesh = rim
+	highlight.position.y = 0.003
+	var metal := StandardMaterial3D.new()
+	metal.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	metal.albedo_color = CREAM
+	highlight.material_override = metal
+	coin.add_child(highlight)
+
+
+func update_drops(delta: float) -> void:
+	for coin in dropped:
+		if coin.settled:
+			continue
+		coin.fall_speed += 9.81 * delta
+		var end := coin.global_position + Vector3.DOWN * coin.fall_speed * delta
+		var hit := _hit(coin.global_position, end)
+		if hit.is_empty():
+			coin.global_position = end
+			coin.rotation.x += delta * 16
+		else:
+			_settle(coin, hit.position, hit.normal)
+
+
+func pickup_target(camera: Camera3D, feet: Vector3) -> LooseCoin:
+	var eye := camera.global_position
+	var best := 0.92
+	var choice: LooseCoin
+	for coin in dropped:
+		if not coin.settled:
+			continue
+		var at := coin.global_position
+		var offset := at - feet
+		if absf(offset.y) > 1.45 or Vector2(offset.x, offset.z).length() > 1.65:
+			continue
+		var focus := -camera.global_basis.z.dot(eye.direction_to(at))
+		if focus > best and _hit(eye, at).is_empty():
+			best = focus
+			choice = coin
+	return choice
+
+
+# Reserve a single approach so a crowd won't pile onto a coin. Kit can
+# still take it until the hand actually reaches it.
+func update_finders(delta: float, people: Array) -> void:
+	for index in range(dropped.size() - 1, -1, -1):
+		var coin := dropped[index]
+		if not coin.settled:
+			continue
+		var at := coin.global_position
+		if not is_instance_valid(coin.finder):
+			coin.scan_delay -= delta
+			if coin.scan_delay > 0:
+				continue
+			coin.scan_delay = 0.16
+			var nearest := INF
+			for person in people:
+				if person.coin_target.is_finite() or person.coin_bend > 0 or not person.is_visible_in_tree():
+					continue
+				var offset: Vector3 = at - person.global_position
+				var gap := Vector2(offset.x, offset.z).length()
+				if gap >= nearest or gap > person.coin_range() or offset.y < -0.32 or offset.y > 1.1:
+					continue
+				if gap > 0.62 and -person.global_basis.z.dot(offset) < gap * 0.25:
+					continue
+				if _hit(person.eye_position(), at).is_empty():
+					nearest = gap
+					coin.finder = person
+			if coin.finder:
+				coin.finder.coin_target = at
+				coin.approach = 0.0
+				coin.reaching = 0.0
+			continue
+		var finder = coin.finder
+		coin.approach += delta
+		var to_coin: Vector3 = at - finder.global_position
+		var distance := Vector2(to_coin.x, to_coin.z).length()
+		if coin.approach > 3.5 or not finder.is_visible_in_tree() or finder.coin_range() <= 0 				or distance > finder.coin_range() + 0.1 or not _hit(finder.eye_position(), at).is_empty():
+			_release(coin)
+			continue
+		if distance > 0.62 or finder.coin_bend <= 0:
+			coin.reaching = 0.0
+			continue
+		coin.reaching += delta
+		if coin.reaching >= 0.54:
+			collect(coin)
+			coin_found.emit(finder, at)
+
+
+func _release(coin: LooseCoin) -> void:
+	if is_instance_valid(coin.finder):
+		coin.finder.coin_target = Vector3.INF
+	coin.finder = null
+	coin.scan_delay = 0.6
+
+
+func collect(coin: LooseCoin) -> void:
+	_release(coin)
+	dropped.erase(coin)
+	coin.queue_free()
 
 
 # Short, inharmonic metal transients. Only the first contact alerts NPCs.

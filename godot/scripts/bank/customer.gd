@@ -26,6 +26,18 @@ var sit := 0.0
 var write := 0.0
 var reach := 0.0
 var assets: Dictionary
+var coin_target := Vector3.INF
+var coin_bend := 0.0
+var walking := false
+
+
+func coin_range() -> float:
+	# A customer can stop for change on their path without losing a place.
+	return 0.62 if walking or coin_target.is_finite() else 0.0
+
+
+func eye_position() -> Vector3:
+	return global_position + Vector3.UP * 1.51
 
 
 func _portrait(model: int) -> ArrayMesh:
@@ -174,8 +186,11 @@ func pose(delta: float, travel: float, seated: bool, writing: bool, serving: boo
 	var breath := sin(phase * 2.5) * 0.008
 	var sway := sin(stride) * gait
 	chest.position = Vector3(cos(phase) * 0.012, lerpf(0.918 + 0.03 * (gait - absf(sway)), 0.645 / scale.y, bend) + breath, -0.04 * lean)
+	coin_bend = move_toward(coin_bend, float(coin_target.is_finite()), 2.0 * delta)
+	var stoop := smoothstep(0, 1, coin_bend)
+	chest.position += Vector3(0, -0.35, 0.065) * stoop
 	chest.rotation.y = -sway * 0.11 + (1 - gait) * sin(phase * 1.1) * 0.035
-	chest.rotation.x = -0.32 * lean - sin(sit * PI) * 0.39
+	chest.rotation.x = -0.32 * lean - sin(sit * PI) * 0.39 - stoop * 1.13
 	head.position = Vector3(0, 0.465, -0.017)
 	head.rotation.x = -0.39 * write - 0.13 * bend + sin(phase * 1.9) * (0.046 + reach * 0.061)
 	head.rotation.y = sin(phase * 0.92) * (0.35 - 0.24 * gait) * (1 - lean)
@@ -188,6 +203,7 @@ func pose(delta: float, travel: float, seated: bool, writing: bool, serving: boo
 		foot.z = lerpf(foot.z, -0.486 + side * 0.042, bend)
 		var knee := (hip + foot) * 0.5 + Vector3(0, 0.042 * lift, -0.035 - lift * 0.156)
 		knee = knee.lerp(Vector3(side * 0.114, 0.584 / scale.y, -0.436), bend)
+		knee.z -= stoop * 0.28
 		_limb(legs, i, hip, knee, foot, 0.187)
 		legs[i+3].scale = Vector3(0.162, 0.161, 0.317)
 		legs[i+3].position.z -= 0.058
@@ -203,6 +219,8 @@ func pose(delta: float, travel: float, seated: bool, writing: bool, serving: boo
 		hand = hand.lerp(target, write)
 		target = Vector3(side * 0.151, 1.104 / scale.y + breath, -0.594 + 0.054 * sin(phase * 1.7))
 		hand = hand.lerp(target, reach)
+		if side > 0:
+			hand = hand.lerp(Vector3(0.085, 0.085, -0.456), stoop)
 		var elbow := (hand + shoulder) * 0.5 + Vector3(side * 0.055, -0.122 * (bend + write + reach), 0.117)
 		_limb(arms, i, shoulder, elbow, hand, 0.14)
 		arms[i+3].scale = Vector3(0.114, 0.139, 0.13)

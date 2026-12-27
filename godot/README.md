@@ -5,9 +5,11 @@ Import `project.godot` in Godot 4 and press **F5**. To launch from a terminal in
 ## Play
 
 - **WASD** or **arrow keys** move, **mouse** looks, and **Shift** crouches.
-- You walk by default in all six locations. Hold **Space** to run. Footsteps and camera movement follow the distance you cover.
+- You walk by default in all six locations. Hold **Space** to sprint. In **Options & accessibility**, choose **Hold** or **Toggle** independently for crouch and sprint. Footsteps and camera movement follow the distance you cover.
+- Hold **F** for **Kit’s eye**. Gold brackets mark visible items, including dropped coins. Green marks doors and exits. Red marks locked doors. Look around the room to spot clues within 12 metres. Release **F** to return to the normal view.
+- A soft chime warns that someone is watching. A double bell signals a confirmed notice, a witnessed throw or a pressure alarm. **Audio alerts** can be switched off independently of footsteps and environmental sound.
 - **E** interacts with the object you face. Hold **Tab** to see field notes.
-- Hold **Q** and move the mouse to aim a coin. The dashed arc and gold ring mark its first impact. Release **Q** to throw. **Right-click while holding Q** to cancel and keep the coin. Pausing or interacting also cancels your aim.
+- Hold **Q** and move the mouse to aim a coin. The dashed arc and gold ring mark its first impact. Release **Q** to throw. **Right-click while holding Q** to cancel and keep the coin. Pausing or interacting also cancels your aim. Walk up to a settled coin, look down at it and press **E** to pocket it again. After a wall hit, look at the base of the wall. Nearby guards, visitors and passing bank customers can pick up a coin first. Beat their hand to it or it’s gone for the rest of the job. Recovering a coin leaves witness reports intact.
 - **Esc** pauses. The pause sheet shows your location, route and elapsed time. Restart and Leave ask for confirmation. Press **Esc** to cancel and stay paused.
 
 ### The den

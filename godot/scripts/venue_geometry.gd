@@ -4,6 +4,8 @@ const Player := preload("res://scripts/player.gd")
 const GEOMETRY := 1
 const GLASS := 8
 
+signal door_moved(body: StaticBody3D)
+
 var after_dark := false
 var doors: Dictionary[String, StaticBody3D] = {}
 var _materials: Dictionary[Color, StandardMaterial3D] = {}
@@ -14,6 +16,12 @@ func door(label: String, center: Vector3, size: Vector3, morning_open: bool, dar
 	var open := dark_open if after_dark else morning_open
 	var locked := dark_locked if after_dark else morning_locked
 	var garage := maxf(size.x, size.z) > 2.4
+	# Layouts supply the wall reveal depth. Only the moving leaf is thin.
+	var depth := 0.065 if garage else 0.048
+	if size.x > size.z:
+		size.z = minf(size.z, depth)
+	else:
+		size.x = minf(size.x, depth)
 	var body := box(label, center, size, Color("#55635c") if garage else Color("#5d4839"), true,
 		&"painted_metal" if garage else &"oak")
 	body.set_meta("locked", locked)
@@ -74,6 +82,7 @@ func operate(body: StaticBody3D) -> String:
 			return "The doorway is occupied."
 	body.collision_layer = 0 if opening else GEOMETRY
 	body.visible = not opening
+	door_moved.emit(body)
 	return "%s %s" % [String(body.name).capitalize(), "opened" if opening else "closed"]
 
 

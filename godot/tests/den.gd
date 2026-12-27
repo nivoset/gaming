@@ -42,6 +42,81 @@ func _game() -> Game:
 	return game
 
 
+func _navigation(game: Game) -> void:
+	var ui := game._ui
+	await _key(KEY_RIGHT)
+	_check(root.gui_get_focus_owner().name == "Job0", "Right from the clipping reaches the ledger")
+	await _key(KEY_DOWN)
+	await _key(KEY_LEFT)
+	await _key(KEY_RIGHT)
+	_check(root.gui_get_focus_owner().name == "Job1", "A trip to the clipping keeps the focused job")
+	await _key(KEY_ENTER)
+	_check(game.screen == Game.Screen.BRIEFING and game.job == Game.Mission.Job.CONSERVATORY, "Open a job from its illustrated row")
+	await _key(KEY_ESCAPE)
+	_check(root.gui_get_focus_owner().name == "Job1", "Back returns to the chosen job")
+	ui._controls.grab_focus()
+	await _key(KEY_ENTER)
+	_check(game.screen == Game.Screen.CONTROLS and not paused, "Controls opens from the board")
+	await _key(KEY_ESCAPE)
+	_check(game.screen == Game.Screen.BOARD and root.gui_get_focus_owner() == ui._controls, "Controls restores board focus")
+	await _key(KEY_RIGHT)
+	await _key(KEY_RIGHT)
+	await _key(KEY_ENTER)
+	_check(game.screen == Game.Screen.CONFIRM and root.gui_get_focus_owner().text == "Cancel", "Quit defaults to Cancel")
+	await _key(KEY_ENTER)
+	_check(game.screen == Game.Screen.BOARD and root.gui_get_focus_owner().text == "Quit", "Cancel restores Quit focus")
+	for job in Game.Mission.Job.values():
+		game._brief(job)
+		for i in 5:
+			await process_frame
+		for index in 2:
+			var route := ui._screen.find_child("Route%d" % index, true, false) as Button
+			var note := route.find_child("RouteNote", true, false) as Label
+			_check(route.get_global_rect().encloses(note.get_global_rect()) and note.text == Game.Mission.ROUTE_NOTES[job][index],
+				"Route %d/%d includes its note in the hit area" % [job, index])
+	game._board()
+
+
+func _pause_actions(game: Game) -> void:
+	var ui := game._ui
+	var previous := game.mission
+	var elapsed := previous.elapsed
+	ui._controls.grab_focus()
+	await _key(KEY_ENTER)
+	_check(paused and game.screen == Game.Screen.CONTROLS, "Controls keeps the mission paused")
+	await _key(KEY_ENTER)
+	_check(paused and game.screen == Game.Screen.PAUSED and root.gui_get_focus_owner() == ui._controls, "Back restores pause focus")
+	await _key(KEY_DOWN)
+	await _key(KEY_DOWN)
+	for action in ["Restart mission", "Leave mission"]:
+		_check(root.gui_get_focus_owner().text == action, "Can navigate to " + action)
+		await _key(KEY_ENTER)
+		_check(paused and game.screen == Game.Screen.CONFIRM and root.gui_get_focus_owner().text == "Cancel", "Confirmation defaults to Cancel")
+		await _key(KEY_ESCAPE)
+		_check(paused and game.screen == Game.Screen.PAUSED and root.gui_get_focus_owner().text == action, "Escape cancels " + action)
+		if action == "Restart mission":
+			await _key(KEY_DOWN)
+	_check(previous == game.mission and elapsed == previous.elapsed, "Cancelled actions preserve the attempt and clock")
+
+
+func _confirm_actions(game: Game) -> void:
+	var original_id := game.mission.get_instance_id()
+	await _key(KEY_UP)
+	await _key(KEY_ENTER)
+	await _key(KEY_RIGHT)
+	await _key(KEY_ENTER)
+	_check(game.screen == Game.Screen.PLAYING and not paused and game.mission.get_instance_id() != original_id
+		and game.mission.job == Game.Mission.Job.GALLERY and game.mission.route == 0, "Confirmed restart begins the same route")
+	await _key(KEY_ESCAPE)
+	for i in 4:
+		await _key(KEY_DOWN)
+	await _key(KEY_ENTER)
+	await _key(KEY_RIGHT)
+	await _key(KEY_ENTER)
+	_check(game.screen == Game.Screen.BOARD and game.mission == null and not paused, "Confirmed leave clears the mission")
+	_check(game._ui._kept.is_empty(), "Leaving does not print an edition")
+
+
 func _run() -> void:
 	TranslationServer.set_locale("en")
 	var bad := FileAccess.open(FILE, FileAccess.WRITE)
@@ -69,6 +144,7 @@ func _run() -> void:
 	_check(game.screen == Game.Screen.CLIPPING, "Keyboard opens the same clipping")
 	await _key(KEY_ENTER)
 	_check(game.screen == Game.Screen.BOARD, "Reader back button returns to the index")
+	await _navigation(game)
 	for origin in [Game.Screen.BOARD, Game.Screen.BRIEFING, Game.Screen.PAUSED]:
 		if origin == Game.Screen.BRIEFING:
 			game._brief(Game.Mission.Job.GALLERY)
@@ -80,6 +156,9 @@ func _run() -> void:
 		_check(game.screen == Game.Screen.ACCESSIBILITY and root.gui_get_focus_owner().name == "debug_display", "Options takes focus from %d" % origin)
 		await _key(KEY_ESCAPE)
 		_check(game.screen == origin and root.gui_get_focus_owner() == ui._options, "Options restores focus on %d" % origin)
+	await _pause_actions(game)
+	await _confirm_actions(game)
+	game._start(0)
 	game.mission.primary_secured = true
 	game._debrief()
 	var article := Clipping.printed(ui._issue)

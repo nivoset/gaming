@@ -9,6 +9,8 @@ const Indicators := preload("res://scripts/indicators/overlay.gd")
 const IndicatorKey := preload("res://scripts/indicators/key.gd")
 const Prefs := preload("res://scripts/indicators/preferences.gd")
 
+enum Action { NONE, RESTART, LEAVE, QUIT }
+
 signal mission_chosen(job: Mission.Job)
 signal route_chosen(route: int)
 signal board_requested
@@ -17,12 +19,25 @@ signal restart_requested
 signal accessibility_requested
 signal settings_closed
 signal clipping_requested
+signal controls_requested
+signal confirm_requested(action: Action)
+signal quit_requested
+signal cancel_requested
 
 const Paper := preload("res://scripts/den_paper.gd")
 const Clipping := preload("res://scripts/clipping.gd")
 const ISSUE_WIDTH := 940
 const WALL := preload("res://assets/den/wall.png")
 const ENGRAVING := preload("res://assets/den/engraving.png")
+const KEY_MARK := preload("res://assets/den/key.svg")
+const PRINTS := [
+	preload("res://assets/den/prints/gallery.svg"),
+	preload("res://assets/den/prints/conservatory.svg"),
+	preload("res://assets/den/prints/maplewood.svg"),
+	preload("res://assets/den/prints/college.svg"),
+	preload("res://assets/den/prints/museum.svg"),
+]
+const FOREST := Color("#183e35")
 const INK := Color("#161e20")
 const PAPER := Color("#eee5cb")
 const MUTED := Color("#bcc5b8")
@@ -34,6 +49,8 @@ var _headline_face := Paper.face(Paper.ROMAN, 760)
 var clipping_path := Clipping.PATH
 var _kept := {}
 var _options: Button
+var _controls: Button
+var _quit: Button
 var _selected := 0
 var preferences := Prefs.new()
 var indicators: Indicators
@@ -79,13 +96,13 @@ func keep_issue() -> void:
 
 func show_board(returning_from_clipping := false) -> void:
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 38)
+	row.add_theme_constant_override("separation", 42)
 	_wall().add_child(row)
-	var mount := MarginContainer.new()
-	mount.add_theme_constant_override("margin_bottom", 64)
+	var mount := VBoxContainer.new()
+	mount.add_theme_constant_override("separation", 16)
 	mount.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(mount)
-	var frame := _frame(mount, _on_wall(), 610)
+	var frame := _frame(mount, _on_wall(), 570)
 	# The picture is also a pointer shortcut for the keyboard's Read action.
 	for child in frame.find_children("*", "Control", true, false):
 		child.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -95,18 +112,73 @@ func show_board(returning_from_clipping := false) -> void:
 			frame.accept_event()
 			clipping_requested.emit()
 	)
-	_stationery(row, 416)
-	_heading("LINDEN CITY    /    AUTUMN 1972", "The Quiet Ledger")
+	var labels: Dictionary = Gazette.Copy.for_job(_selected, TranslationServer.get_locale()).text
+	var read := _button(labels.read, clipping_requested.emit, _slip_actions(mount, 250))
+	_stationery(row, 536)
+	_heading("LINDEN CITY    /    AUTUMN 1972", "The Quiet Ledger", 43)
 	for job in Mission.Job.values():
-		var entry := _button("%02d    %s" % [job + 1, Mission.TITLES[job]], mission_chosen.emit.bind(job))
+		var entry := _button(Mission.TITLES[job], mission_chosen.emit.bind(job))
+		entry.name = "Job%d" % job
+		entry.add_theme_font_override("font", _headline_face)
+		entry.add_theme_font_size_override("font_size", 24)
+		entry.custom_minimum_size.y = 66
+		_inset(entry, 163)
+		var vignette := _picture(PRINTS[job], Vector2(104, 52))
+		entry.add_child(vignette)
+		vignette.position = Vector2(43, 7)
+		var number := _label("%02d" % (job + 1), 17, Color.WHITE, Paper.TYPE)
+		entry.add_child(number)
+		number.position = Vector2(13, 23)
+		_tint_with_button(entry, number, Paper.RED)
+		entry.focus_neighbor_left = entry.get_path_to(read)
+		entry.focus_entered.connect(func():
+			_selected = job
+			read.focus_neighbor_right = read.get_path_to(entry)
+		)
 		if job == _selected:
 			entry.grab_focus()
 	_rule(_body, 2)
-	var labels: Dictionary = Gazette.Copy.for_job(_selected, TranslationServer.get_locale()).text
-	var read := _button(labels.read, clipping_requested.emit)
+	var actions := _actions(_body)
+	_controls = _button("Controls", controls_requested.emit, actions)
+	_controls.size_flags_stretch_ratio = 0.39
+	_options_button(actions)
+	_quit = _button("Quit", confirm_requested.emit.bind(Action.QUIT), actions)
+	_quit.size_flags_stretch_ratio = 0.23
 	if returning_from_clipping:
 		read.grab_focus()
-	_options_button()
+
+
+func restore_quit_focus() -> void:
+	_quit.grab_focus()
+
+
+func restore_controls_focus() -> void:
+	_controls.grab_focus()
+
+
+func _picture(texture: Texture2D, extent: Vector2) -> TextureRect:
+	var image := TextureRect.new()
+	image.texture = texture
+	image.custom_minimum_size = extent
+	image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	image.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	image.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return image
+
+
+func _tint_with_button(button: Button, label: Label, idle: Color) -> void:
+	var update := func():
+		var active := button.has_focus() or button.is_hovered() or button.button_pressed
+		label.add_theme_color_override("font_color", Paper.STOCK if active else idle)
+	for event in [button.focus_entered, button.focus_exited, button.mouse_entered, button.mouse_exited]:
+		event.connect(update)
+	update.call()
+
+
+func _inset(button: Button, left: int) -> void:
+	for state in ["normal", "hover", "pressed", "focus"]:
+		button.get_theme_stylebox(state).content_margin_left = left
 
 
 func show_clipping() -> void:
@@ -119,15 +191,57 @@ func show_clipping() -> void:
 
 func show_briefing(job: Mission.Job) -> void:
 	_selected = job
-	_stationery(_wall(), 720)
-	_heading("JOB NO. %02d     /     LINDEN CITY" % (job + 1), Mission.TITLES[job])
-	_copy(Mission.BRIEFINGS[job])
+	_stationery(_wall(), 966)
+	_heading("JOB NO. %02d    /    LINDEN CITY" % (job + 1), Mission.TITLES[job])
+	var spread := HBoxContainer.new()
+	spread.add_theme_constant_override("separation", 28)
+	_body.add_child(spread)
+	var summary := VBoxContainer.new()
+	summary.add_theme_constant_override("separation", 12)
+	summary.custom_minimum_size.x = 368
+	spread.add_child(summary)
+	summary.add_child(_picture(PRINTS[job], Vector2(368, 184)))
+	var brief := _add_label(summary, Mission.BRIEFINGS[job], 19, Paper.INK, Paper.ROMAN)
+	brief.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	brief.add_theme_constant_override("line_spacing", 0)
+	_rule(spread, 1)
+	var choices := VBoxContainer.new()
+	choices.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	choices.add_theme_constant_override("separation", 10)
+	spread.add_child(choices)
+	var prompt := "Choose a route to begin"
+	if job == Mission.Job.MAPLEWOOD:
+		prompt = "Choose a time to begin"
+	elif job in [Mission.Job.COLLEGE, Mission.Job.MUSEUM]:
+		prompt = "Choose a job to begin"
+	_add_label(choices, prompt, 18, Paper.RED, Paper.TYPE)
 	for entry in range(2):
-		var route_button := _button(Mission.ROUTES[job][entry], route_chosen.emit.bind(entry))
-		_copy(Mission.ROUTE_NOTES[job][entry])
+		var route := _button("", route_chosen.emit.bind(entry), choices)
+		route.name = "Route%d" % entry
+		route.accessibility_name = Mission.ROUTES[job][entry]
+		route.accessibility_description = Mission.ROUTE_NOTES[job][entry]
+		route.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		# A single focus target includes the entire description, even when it wraps.
+		var copy := VBoxContainer.new()
+		copy.alignment = BoxContainer.ALIGNMENT_CENTER
+		copy.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		route.add_child(copy)
+		copy.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		copy.offset_left = 18
+		copy.offset_right = -16
+		var title := _add_label(copy, Mission.ROUTES[job][entry], 25, FOREST, _headline_face)
+		var note := _add_label(copy, Mission.ROUTE_NOTES[job][entry], 19, Paper.INK, Paper.ROMAN)
+		note.name = "RouteNote"
+		note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		note.add_theme_constant_override("line_spacing", 0)
+		copy.minimum_size_changed.connect(func():
+			route.custom_minimum_size.y = copy.get_combined_minimum_size().y + 24
+		)
+		_tint_with_button(route, title, FOREST)
+		_tint_with_button(route, note, Paper.INK)
 		if entry == 0:
-			route_button.grab_focus()
-	_rule(_body, 1)
+			route.grab_focus()
+	_rule(_body, 2)
 	var actions := _actions(_body)
 	_button("Mission board", board_requested.emit, actions)
 	_options_button(actions)
@@ -361,14 +475,66 @@ func _update_debug(mission: Mission) -> void:
 	_prompt.text = "Mouse look   /   E interact" if mission.prompt.is_empty() else mission.prompt
 
 
-func show_pause() -> void:
-	_stationery(_wall(), 580)
-	_heading("FIELD NOTES     /     %02d" % (_selected + 1), "Paused")
-	_copy("WASD to walk, Space to run, Shift to crouch. E interacts. Hold Q to aim a coin, release to throw or right-click to cancel. Hold Tab for notes.")
-	_button("Resume", resume_requested.emit).grab_focus()
+func show_pause(mission: Mission, return_to := Action.NONE) -> void:
+	_stationery(_wall(), 584)
+	_heading("FIELD NOTES    /    JOB NO. %02d" % (mission.job + 1), "Paused")
+	var summary := _actions(_body)
+	summary.add_child(_picture(PRINTS[mission.job], Vector2(144, 72)))
+	var details := VBoxContainer.new()
+	summary.add_child(details)
+	_add_label(details, Mission.TITLES[mission.job], 25, FOREST, _headline_face)
+	_add_label(details, "%s  /  %s" % [Mission.ROUTES[mission.job][mission.route],
+		_clock(mission.elapsed)], 18, Paper.INK, Paper.TYPE)
+	_rule(_body, 1)
+	var resume := _button("Resume", resume_requested.emit)
+	_controls = _button("Controls", controls_requested.emit)
 	_options_button()
-	_button("Restart mission", restart_requested.emit)
-	_button("Leave mission", board_requested.emit)
+	_rule(_body, 1)
+	var restart := _button("Restart mission", confirm_requested.emit.bind(Action.RESTART))
+	var leave := _button("Leave mission", confirm_requested.emit.bind(Action.LEAVE))
+	match return_to:
+		Action.RESTART: restart.grab_focus()
+		Action.LEAVE: leave.grab_focus()
+		_: resume.grab_focus()
+
+
+func show_confirmation(action: Action) -> void:
+	_stationery(_wall(), 600)
+	var title := "Quit game"
+	var message := "Your framed clipping will stay in the den."
+	var accept: Callable = quit_requested.emit
+	if action == Action.RESTART:
+		title = "Restart mission"
+		message = "You’ll lose this attempt and start the same route again."
+		accept = restart_requested.emit
+	elif action == Action.LEAVE:
+		title = "Leave mission"
+		message = "You’ll lose this attempt and return to the mission board."
+		accept = board_requested.emit
+	_heading("LINDEN CITY    /    AUTUMN 1972" if action == Action.QUIT else "FIELD NOTES    /    PAUSED", title + "?")
+	_copy(message)
+	var row := _actions(_body)
+	_button("Cancel", cancel_requested.emit, row).grab_focus()
+	_button(title, accept, row)
+
+
+func show_controls() -> void:
+	_stationery(_wall(), 760)
+	_heading("FIELD NOTES    /    LINDEN CITY", "Controls")
+	for pair in [
+		["W A S D  /  Arrows", "Walk"], ["Mouse", "Look around"],
+		["Hold Space", "Run"], ["Hold Shift", "Crouch"],
+		["E", "Interact"], ["Hold Tab", "Read field notes"],
+		["Hold Q", "Aim a coin. Release to throw."],
+		["Right-click while aiming", "Cancel the throw and keep the coin."],
+		["Esc", "Pause, resume or go back"]
+	]:
+		var line := _actions(_body)
+		var key := _add_label(line, pair[0], 18, Paper.RED, Paper.TYPE)
+		key.custom_minimum_size.x = 280
+		_add_label(line, pair[1], 19, Paper.INK, Paper.ROMAN)
+	_rule(_body, 1)
+	_button("Back", cancel_requested.emit).grab_focus()
 
 
 func show_accessibility(paused: bool) -> void:
@@ -394,7 +560,7 @@ func show_accessibility(paused: bool) -> void:
 	title.add_child(preview)
 	preview.configure(1.0, false, preferences.values.hud_style)
 	preview.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT, Control.PRESET_MODE_KEEP_SIZE)
-	preview.position.x -= 110
+	preview.position.x -= 128
 	var style := _choice(controls, "hud_style", "HUD style", Prefs.STYLE_NAMES, key)
 	style.item_selected.connect(func(index):
 		preview.style = index
@@ -601,9 +767,14 @@ func _stationery(parent: Container, width: int) -> void:
 	panel.add_child(_body)
 
 
-func _heading(eyebrow: String, title: String) -> Label:
+func _heading(eyebrow: String, title: String, px := 40) -> Label:
 	_add_label(_body, eyebrow, 16, Paper.RED, Paper.TYPE)
-	var heading := _add_label(_body, title, 40, Paper.INK, _title_face)
+	var line := _actions(_body)
+	var heading := _add_label(line, title, px, FOREST, _title_face)
+	heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var mark := _picture(KEY_MARK, Vector2(81, 36))
+	mark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	line.add_child(mark)
 	_rule(_body, 2)
 	return heading
 
@@ -620,8 +791,8 @@ func _actions(parent: Container) -> HBoxContainer:
 	return actions
 
 
-func _slip_actions(parent: Container) -> HBoxContainer:
-	var panel := Paper.new(Paper.Kind.SLIP, 360)
+func _slip_actions(parent: Container, width := 360) -> HBoxContainer:
+	var panel := Paper.new(Paper.Kind.SLIP, width)
 	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	parent.add_child(panel)
 	return _actions(panel)
@@ -633,18 +804,20 @@ func _button_ink(button: Button, px: int) -> void:
 	button.add_theme_color_override("font_color", Paper.INK)
 	for state in ["hover", "pressed", "hover_pressed", "focus"]:
 		button.add_theme_color_override("font_" + state + "_color", Paper.STOCK)
-	var normal := _style(Color("#71401d0c"), Color("#825c3455"), 7)
+	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	var normal := _style(Color("#71401d09"), Color("#825c3470"), 7)
 	normal.set_border_width_all(0)
 	normal.border_width_bottom = 1
 	button.add_theme_stylebox_override("normal", normal)
 	for state in ["hover", "pressed", "focus"]:
-		var selected := _style(Paper.RED if state != "pressed" else Paper.INK, Color("#ecb653"), 7)
+		var fill: Color = {"hover": Paper.RED, "focus": FOREST, "pressed": Paper.INK}[state]
+		var selected := _style(fill, Color("#ecb653"), 7)
 		selected.set_border_width_all(0)
 		selected.border_width_left = 5 if state == "focus" else 0
 		button.add_theme_stylebox_override(state, selected)
 
 
-func _button(text: String, callback: Callable, row: HBoxContainer = null) -> Button:
+func _button(text: String, callback: Callable, row: BoxContainer = null) -> Button:
 	var button := Button.new()
 	button.text = text
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT

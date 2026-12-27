@@ -3,10 +3,11 @@ extends Node
 const Mission := preload("res://scripts/mission.gd")
 const FieldUI := preload("res://scripts/field_ui.gd")
 
-enum Screen { BOARD, BRIEFING, PLAYING, PAUSED, DEBRIEF, ACCESSIBILITY, CLIPPING }
+enum Screen { BOARD, BRIEFING, PLAYING, PAUSED, DEBRIEF, ACCESSIBILITY, CLIPPING, CONTROLS, CONFIRM }
 
 var screen := Screen.BOARD
-var _settings_origin := Screen.BOARD
+var _pending: FieldUI.Action
+var _menu_origin := Screen.BOARD
 var job := Mission.Job.GALLERY
 var route := 0
 var mission: Mission
@@ -20,6 +21,10 @@ func _ready() -> void:
 	_ui.route_chosen.connect(_start)
 	_ui.board_requested.connect(_board)
 	_ui.clipping_requested.connect(_clipping)
+	_ui.controls_requested.connect(_controls)
+	_ui.confirm_requested.connect(_confirm)
+	_ui.quit_requested.connect(func(): get_tree().quit())
+	_ui.cancel_requested.connect(_cancel)
 	_ui.resume_requested.connect(_resume)
 	_ui.restart_requested.connect(_replay)
 	_ui.accessibility_requested.connect(_accessibility)
@@ -49,21 +54,50 @@ func _input(event: InputEvent) -> void:
 			_resume()
 		Screen.ACCESSIBILITY:
 			_close_settings()
+		Screen.CONTROLS, Screen.CONFIRM:
+			_cancel()
 		Screen.BRIEFING, Screen.DEBRIEF, Screen.CLIPPING:
 			_board()
 
 
+func _controls() -> void:
+	_menu_origin = screen
+	screen = Screen.CONTROLS
+	_ui.show_controls()
+
+
+func _confirm(action: FieldUI.Action) -> void:
+	_pending = action
+	screen = Screen.CONFIRM
+	_ui.show_confirmation(action)
+
+
+func _cancel() -> void:
+	if screen == Screen.CONFIRM:
+		if _pending == FieldUI.Action.QUIT:
+			_board()
+			_ui.restore_quit_focus()
+		else:
+			_pause(_pending)
+		return
+	if _menu_origin == Screen.PAUSED:
+		_pause()
+	else:
+		_board()
+	_ui.restore_controls_focus()
+
+
 func _accessibility() -> void:
-	_settings_origin = screen
+	_menu_origin = screen
 	# Preserve the pause state when opening settings during a mission.
 	screen = Screen.ACCESSIBILITY
-	_ui.show_accessibility(_settings_origin == Screen.PAUSED)
+	_ui.show_accessibility(_menu_origin == Screen.PAUSED)
 
 
 func _close_settings() -> void:
 	if _ui.preferences.save_to() != OK:
 		push_warning("Could not save character indicator preferences")
-	match _settings_origin:
+	match _menu_origin:
 		Screen.PAUSED: _pause()
 		Screen.BRIEFING: _brief(job)
 		_: _board()
@@ -107,10 +141,10 @@ func _replay() -> void:
 	_start(route)
 
 
-func _pause() -> void:
+func _pause(return_to := FieldUI.Action.NONE) -> void:
 	mission.cancel_aim()
 	_set_screen(Screen.PAUSED)
-	_ui.show_pause()
+	_ui.show_pause(mission, return_to)
 
 
 func _resume() -> void:

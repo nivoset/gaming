@@ -77,23 +77,22 @@ func _navigation(game: Game) -> void:
 	game._board()
 
 
-func _bank_preview(game: Game) -> void:
+func _bank_jobs(game: Game) -> void:
 	var ui := game._ui
 	game._brief(Game.Mission.Job.MUSEUM)
 	game._board()
-	var previous_job := game.job
 	var edition := ui._on_wall()
 	# Allow the newly rebuilt board to lay out before directional navigation.
 	for i in 5:
 		await process_frame
-	_check(root.gui_get_focus_owner().text == "Linden City Museum", "Museum is the last playable row")
+	_check(root.gui_get_focus_owner().text == "Linden City Museum", "Museum has focus")
 	await _key(KEY_DOWN)
 	var bank := root.gui_get_focus_owner() as Button
 	_check(bank.text == "Union Mercantile Bank", "Row six follows the museum")
 	_check(ui._screen.get_global_rect().encloses(ui._quit.get_global_rect()), "Board footer fits below the bank")
 	await _key(KEY_ENTER)
-	_check(game.screen == Game.Screen.BANK_PREVIEW and game.mission == null, "The bank opens a preview without starting a mission")
-	_check(ui._screen.find_children("*", "Button", true, false).size() == 1 and root.gui_get_focus_owner().text == "Mission board", "Only the return action is available")
+	_check(game.screen == Game.Screen.BRIEFING and game.job == Game.Mission.Job.BANK, "Open Union Mercantile")
+	_check(root.gui_get_focus_owner().name == "Route0", "The Last Dividend has focus")
 	await _key(KEY_ESCAPE)
 	_check(game.screen == Game.Screen.BOARD and root.gui_get_focus_owner().text == "Union Mercantile Bank", "Escape restores the bank row")
 	await _key(KEY_LEFT)
@@ -101,7 +100,7 @@ func _bank_preview(game: Game) -> void:
 	_check(game.screen == Game.Screen.CLIPPING, "Read the Gazette from bank focus")
 	await _key(KEY_ESCAPE)
 	await _key(KEY_RIGHT)
-	_check(root.gui_get_focus_owner().text == "Union Mercantile Bank", "Right returns from the clipping to the preview row")
+	_check(root.gui_get_focus_owner().text == "Union Mercantile Bank", "Right returns from the clipping to the bank row")
 	var click := InputEventMouseButton.new()
 	click.position = root.gui_get_focus_owner().get_global_rect().get_center()
 	click.button_index = MOUSE_BUTTON_LEFT
@@ -109,10 +108,12 @@ func _bank_preview(game: Game) -> void:
 		click.pressed = down
 		root.push_input(click, true)
 		await process_frame
-	_check(game.screen == Game.Screen.BANK_PREVIEW, "Clicking the bank opens the same preview")
+	_check(game.screen == Game.Screen.BRIEFING, "Clicking the bank opens the same briefing")
+	await _key(KEY_DOWN)
 	await _key(KEY_ENTER)
-	_check(game.screen == Game.Screen.BOARD and game.job == previous_job and ui._on_wall() == edition,
-		"Returning from the preview preserves the job and framed edition")
+	_check(game.screen == Game.Screen.PLAYING and game.route == 1 and game.mission.bank != null, "Start the Founders’ Cup from the board")
+	game._board()
+	_check(ui._on_wall() == edition, "Leaving a job preserves the framed edition")
 
 
 func _pause_actions(game: Game) -> void:
@@ -198,7 +199,7 @@ func _run() -> void:
 	_check(root.gui_get_focus_owner() == ui._diary, "Closing the story restores the diary button")
 	await _key(KEY_RIGHT)
 	await _navigation(game)
-	await _bank_preview(game)
+	await _bank_jobs(game)
 	for origin in [Game.Screen.BOARD, Game.Screen.BRIEFING, Game.Screen.PAUSED]:
 		if origin == Game.Screen.BRIEFING:
 			game._brief(Game.Mission.Job.GALLERY)

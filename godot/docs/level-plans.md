@@ -1,6 +1,6 @@
 # The Quiet Ledger · Level plans and art direction
 
-The board follows [Kit’s ledger](../scripts/kit_ledger.gd). Five destinations are playable. The final chapter has a briefing, a written ending and a separate browser study. The Marlowe remains a separate design study.
+The board follows [Kit’s ledger](../scripts/kit_ledger.gd). All six destinations are playable. The final chapter also has a separate browser study. The Marlowe remains a separate design study.
 
 ## The story on the board
 
@@ -49,7 +49,7 @@ On payday the foundry workers arrive for their last cheques. A birthday exhibiti
 
 **The Last Dividend** takes Kit to a private viewing with Nell Price or to the trust hearing. **The Founders’ Cup** leads through the arcade to a disputed dedication. Both jobs give Kit a place at the comparison table. The witnesses change their attention in a different order on each visit.
 
-The final exchange belongs to the player. Place one dollar in the frame, tuck the other into the ledger and answer Detective Collins. The interactive study models the choices and the Gazette ending. The Godot mission board still opens a preview.
+The final exchange belongs to the player. Place one dollar in the frame, tuck the other into the ledger and answer Detective Collins. Both jobs open from the Godot mission board. The interactive study lets you compare the two witness schedules.
 
 ## 07 · Linden City Museum
 

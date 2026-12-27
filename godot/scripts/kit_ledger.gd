@@ -4,7 +4,7 @@ extends RefCounted
 # Story order never changes the job IDs used in saves, demo builds or translations.
 const Mission := preload("res://scripts/mission.gd")
 const ORDER := [Mission.Job.MAPLEWOOD, Mission.Job.COLLEGE, Mission.Job.GALLERY,
-	Mission.Job.CONSERVATORY, Mission.Job.MUSEUM]
+	Mission.Job.CONSERVATORY, Mission.Job.MUSEUM, Mission.Job.BANK]
 const DATES := ["SEPTEMBER 1960", "JUNE 1968", "MARCH 1969", "JULY 1970", "OCTOBER 1972", "DECEMBER 1972"]
 const AGES := [10, 18, 19, 20, 22, 22]
 const TITLES := ["The dog had an alibi", "Higher education", "A professional interest",

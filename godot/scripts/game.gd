@@ -3,7 +3,7 @@ extends Node
 const Mission := preload("res://scripts/mission.gd")
 const FieldUI := preload("res://scripts/field_ui.gd")
 
-enum Screen { BOARD, BRIEFING, PLAYING, PAUSED, DEBRIEF, ACCESSIBILITY, CLIPPING, CONTROLS, CONFIRM, BANK_PREVIEW, DIARY }
+enum Screen { BOARD, BRIEFING, PLAYING, PAUSED, DEBRIEF, ACCESSIBILITY, CLIPPING, CONTROLS, CONFIRM, DIARY }
 
 var screen := Screen.BOARD
 var _pending: FieldUI.Action
@@ -18,7 +18,6 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_ui)
 	_ui.mission_chosen.connect(_brief)
-	_ui.bank_preview_requested.connect(_bank_preview)
 	_ui.next_chapter_requested.connect(_next_chapter)
 	_ui.diary_requested.connect(_diary)
 	_ui.route_chosen.connect(_start)
@@ -59,7 +58,7 @@ func _input(event: InputEvent) -> void:
 			_close_settings()
 		Screen.CONTROLS, Screen.CONFIRM:
 			_cancel()
-		Screen.BRIEFING, Screen.DEBRIEF, Screen.CLIPPING, Screen.BANK_PREVIEW, Screen.DIARY:
+		Screen.BRIEFING, Screen.DEBRIEF, Screen.CLIPPING, Screen.DIARY:
 			_board()
 
 
@@ -121,7 +120,8 @@ func _next_chapter() -> void:
 	var slot := FieldUI.Ledger.ORDER.find(job) + 1
 	_clear_mission()
 	if slot == FieldUI.Ledger.ORDER.size():
-		_bank_preview()
+		_set_screen(Screen.DIARY)
+		_ui.show_diary(FieldUI.Ledger.ORDER.size() - 1)
 	else:
 		_brief(FieldUI.Ledger.ORDER[slot])
 
@@ -133,11 +133,6 @@ func _board() -> void:
 	_ui.show_board(previous == Screen.CLIPPING)
 	if previous == Screen.DIARY:
 		_ui.restore_diary_focus()
-
-
-func _bank_preview() -> void:
-	_set_screen(Screen.BANK_PREVIEW)
-	_ui.show_bank_preview()
 
 
 func _brief(selection: Mission.Job) -> void:

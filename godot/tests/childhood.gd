@@ -74,7 +74,7 @@ func _run() -> void:
 		game._next_chapter()
 		_check(game.job == job, "Next chapter is " + Mission.TITLES[job])
 	game._next_chapter()
-	_check(game.screen == Game.Screen.BANK_PREVIEW and game.mission == null, "Finish with the bank preview")
+	_check(game.screen == Game.Screen.BRIEFING and game.job == Mission.Job.BANK and game.mission == null, "Finish with both bank jobs")
 	game.free()
 	if FileAccess.file_exists(FILE):
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(FILE))

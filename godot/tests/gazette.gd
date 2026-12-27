@@ -172,6 +172,13 @@ func _run() -> void:
 		m.museum.method = method
 		_sample(m, method, ["alice", "ada vale", evidence[method], "venn studio"], ["theft", "cup"], ["alice", "ada vale", "estudio venn"])
 	m.free()
+	m = _mission(Mission.Job.BANK)
+	_sample(m, "Dividend", ["union mercantile", "dollar", "nell price", "dividend"], ["kit mercer", "interrupted"], ["dólar", "nell price"])
+	m.route = Mission.Bank.CUP
+	m.bank.interrupted = true
+	m._confirm_notice("Bank clerk","interrupted exchange")
+	_sample(m, "Dedication", ["workers’ relief fund", "interrupted"], ["kit mercer", "nell price"], ["socorro obrero", "interrumpió"])
+	m.free()
 	await process_frame
 	print("Gazette editions sampled: ", count)
 	quit(1 if failed else 0)

@@ -103,7 +103,7 @@ maplewood,text.keepsakes,,Comic • Pie • Ledger,Cómic • Pastel • Libro
 maplewood,text.preview_title,,Cherry season on the Crescent,Temporada de cerezas en el barrio
 maplewood,text.preview_lead,,Mrs Whitmore has promised a cherry pie for Saturday’s social. Bring a fork. Plates will be provided.,La señora Whitmore ha prometido un pastel de cereza para la fiesta del sábado. Traigan tenedor. Habrá platos.
 shared,text.next_chapter,,Next chapter,Capítulo siguiente
-shared,text.finale,,Bank preview,Avance del banco
+shared,text.finale,,Ruth’s copy,Ejemplar de Ruth
 maplewood,headline.trespass,v01,Trespass reported on Maplewood Crescent,Denuncian una intrusión en Maplewood Crescent
 maplewood,headline.trespass,v02,Intruder seen on the crescent,Ven a un intruso en la calle
 maplewood,headline.trespass,v03,Maplewood reports a trespasser,Maplewood denuncia una intrusión
@@ -223,3 +223,22 @@ gallery,text.memory,,“Three days later I posted it back. I wanted to get into 
 conservatory,text.memory,,“They sent Ruth home on half pay. I spent the evening trying to put it right.”,«Mandaron a Ruth a casa con medio sueldo. Pasé la tarde tratando de arreglarlo.»
 museum,text.memory_0,,“Tucked inside the cup was a bank invitation. I knew that dollar.”,«Dentro de la copa había una invitación del banco. Conocía ese billete.»
 museum,text.memory_1,,"“When the stranger said ‘Ada Vale’, Ruth squeezed my hand under the programme.”","«Cuando oímos “Ada Vale”, Ruth me apretó la mano debajo del programa.»"
+bank,text.section,,CITY DESK,CIUDAD
+bank,text.route_0,,The Last Dividend,El último dividendo
+bank,text.route_1,,The Founders’ Cup,La Copa de los Fundadores
+bank,text.memory_0,,“Nell kept her cheque. I kept a dollar. Collins paid for the papers.”,«Nell se quedó el cheque. Yo me quedé un dólar. Collins pagó los periódicos.»
+bank,text.memory_1,,“They read every name but mine. I like it that way.”,«Leyeron todos los nombres menos el mío. Así me gusta.»
+bank,headline.dollar,v01,Bank robbed of one dollar. Loss put at nothing.,Roban un dólar del banco sin causar pérdidas
+bank,headline.dollar,v02,First dollar missing as books balance,Desaparece el primer dólar pero las cuentas cuadran
+bank,headline.dollar,v03,One dollar short? Bank counts again,¿Falta un dólar? El banco vuelve a contar
+bank,rule.dollar,v01,Union Mercantile counted its cash three times. A child spotted the wrong serial number on the dollar in the frame.,Union Mercantile contó el dinero tres veces. Una niña vio que el número de serie del dólar del marco era distinto.
+bank,rule.dollar,v02,A child compared the framed dollar at Union Mercantile with her souvenir. The serial numbers differ. The books balance.,Una niña comparó el dólar enmarcado de Union Mercantile con su recuerdo. Los números de serie difieren. Las cuentas cuadran.
+bank,rule.dollar,v03,A child at Union Mercantile noticed a change in the first dollar’s serial number. The bank reports no cash loss.,Una niña notó un cambio en el número de serie del primer dólar de Union Mercantile. No falta dinero.
+bank,rule.dividend,v01,Nell Price received her dividend after a dispute over her maiden name.,Nell Price cobró su dividendo tras una disputa por su apellido de soltera.
+bank,rule.dividend,v02,The foundry paid Nell Price a dividend owed under her former name.,La fundición pagó a Nell Price un dividendo a su nombre de soltera.
+bank,rule.dedication,v01,The dedication credited the Workers’ Relief Fund with the gift of the cup.,La dedicatoria atribuyó la donación de la copa al Fondo de Socorro Obrero.
+bank,rule.dedication,v02,The Workers’ Relief Fund received credit for the cup at the unveiling.,Se reconoció al Fondo de Socorro Obrero como donante de la copa en la presentación.
+bank,rule.reprise,v01,The demonstration was interrupted.,Se interrumpió la demostración.
+bank,source.clerk,,Bank clerk,Empleado del banco
+bank,source.photo,,Photographer,Fotógrafo
+bank,source.swap,,interrupted exchange,intercambio interrumpido

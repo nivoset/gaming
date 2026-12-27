@@ -11,6 +11,7 @@ const Guard := preload("res://scripts/guard.gd")
 const ConservatoryGrounds := preload("res://scripts/conservatory_grounds.gd")
 const Maplewood := preload("res://scripts/maplewood/maplewood.gd")
 const MaplewoodCast := preload("res://scripts/maplewood/cast.gd")
+const Bank := preload("res://scripts/bank/bank.gd")
 const Museum := preload("res://scripts/museum/museum.gd")
 const College := preload("res://scripts/college/college.gd")
 const CollegeCast := preload("res://scripts/college/cast.gd")
@@ -18,29 +19,31 @@ const CollegeCast := preload("res://scripts/college/cast.gd")
 signal extracted
 signal attempt_failed
 
-enum Job { GALLERY, CONSERVATORY, MAPLEWOOD, COLLEGE, MUSEUM }
+enum Job { GALLERY, CONSERVATORY, MAPLEWOOD, COLLEGE, MUSEUM, BANK }
 enum Interaction {
 	PRIMARY, EXIT, VALVE, OPTIONAL, RECEPTION, FOYER_DOOR,
 	INVITATION, SHIFT_TAG, DELIVERY_DOOR, EXHIBIT_KEY, CASE_RELEASE,
 	SHOW_ORDERS, CASE_BALLAST, TRAY_RELAY, KEY_SIGN_OUT, TRAY_INSPECTION_REQUEST
 }
 
-const TITLES := ["The Museum Gallery", "The Conservatory", "Maplewood Crescent", "Bellwether College", "Linden City Museum"]
-const TARGETS := ["Glass Moth", "Moon Orchid", "Cherry pie, comic and ledger", "Campus job", "Museum job"]
-const ROUTES := [["Service route", "Skylight route"], ["Arrival drive", "Garden road"], ["Morning", "After dark"], ["Final Papers", "Dean for a Day"], ["The Second Casting", "Opening Night"]]
+const TITLES := ["The Museum Gallery", "The Conservatory", "Maplewood Crescent", "Bellwether College", "Linden City Museum", "Union Mercantile Bank"]
+const TARGETS := ["Glass Moth", "Moon Orchid", "Cherry pie, comic and ledger", "Campus job", "Museum job", "The first dollar"]
+const ROUTES := [["Service route", "Skylight route"], ["Arrival drive", "Garden road"], ["Morning", "After dark"], ["Final Papers", "Dean for a Day"], ["The Second Casting", "Opening Night"], ["The Last Dividend", "The Founders’ Cup"]]
 const BRIEFINGS := [
 	"“I want to see what Collins makes of a jewel thief.” Take the Glass Moth and leave by the south gate. Stop at the brass line to avoid the pressure mat.",
 	"“Ruth made me promise I wouldn’t touch the orchids. I lasted until July.” Take the Moon Orchid to the south gate. The case has a latch and a pressure tray. Look for the show orders.",
 	"“I only went out for a comic.” Take the comic from Bennett’s tea table, the cherry pie from Whitmore’s breakfast table and the green ledger upstairs at No. 05. Return to Arthur’s Market.",
 	"“I want the dean to have to explain this.” Start at the south bus stop. The residence is west, the auditorium east and Academic Hall north. A witnessed climb ends the job. Leave by the bus stop or service lane.",
-	"“Ruth wants her aunt’s name in the paper. I know the feeling.” From the fountain, head west for the galleries or east for the lecture wing. The north stairs lead to the workshops."
+	"“Ruth wants her aunt’s name in the paper. I know the feeling.” From the fountain, head west for the galleries or east for the lecture wing. The north stairs lead to the workshops.",
+	"“I’ve known that dollar since I was ten.” Start at Arthur’s kiosk. Earn a place at the anniversary table, swap your dollar for the bank’s first and leave by either exit. Hold Tab for directions."
 ]
 const ROUTE_NOTES := [
 	["Enter from the west service side.", "Enter at the north landing using one silk line."],
 	["Walk through the South Gate to the public terrace.", "Follow the garden service entrance to the delivery court."],
 	["The garage at No. 02 is open. Look for the pie at No. 03. Follow the house hunters to No. 05.", "Collins changes his rounds. Try the side lanes at No. 02 and No. 03, and the rear stair at No. 05."],
 	["Find the History 204 final in the print room or upstairs in Academic Hall.", "Carry the owl and diploma from the residence to the podium. The prop table frees your hands for a change of clothes in the dressing rooms."],
-	["Tell two cups apart and leave with the original. Watch the porter and avoid witnesses.", "Return Ada Vale’s name to the exhibition. A visitor must learn who painted the picture."]
+	["Tell two cups apart and leave with the original. Watch the porter and avoid witnesses.", "Return Ada Vale’s name to the exhibition. A visitor must learn who painted the picture."],
+	["Help Nell claim her shares. Take the west stairs down to her viewing or make her case at the hearing upstairs.", "Match the cup to its makers in the east arcade. Rehearse upstairs or take the engraver straight to the lectern."]
 ]
 const WALKWAY := Rect2(-1.5, -5.5, 5.0, 11.0)
 const MIST_REACH := Rect2(-1.5, -4.5, 7.0, 9.0)
@@ -93,6 +96,7 @@ var events: Array[String] = []
 var prompt := ""
 var maplewood: Maplewood
 var college: College
+var bank: Bank
 var museum: Museum
 
 var _guards: Array[Guard] = []
@@ -144,7 +148,9 @@ func _ready() -> void:
 	SocialCast.build(self, groups)
 	player = Player.new()
 	player.name = "Burglar"
-	if job == Job.MUSEUM:
+	if job == Job.BANK:
+		player.position = Bank.START
+	elif job == Job.MUSEUM:
 		player.position = Museum.START
 	elif job == Job.COLLEGE:
 		player.position = College.Campus.START
@@ -163,7 +169,7 @@ func _ready() -> void:
 	player.footstep.connect(_hear_footstep)
 	add_child(player)
 	add_child(throw_arc)
-	if job in [Job.MAPLEWOOD, Job.COLLEGE, Job.MUSEUM]:
+	if job in [Job.MAPLEWOOD, Job.COLLEGE, Job.MUSEUM, Job.BANK]:
 		player.collision_mask |= College.GLASS
 
 	_log("Attempt started • " + ROUTES[job][route])
@@ -203,13 +209,16 @@ func _physics_process(delta: float) -> void:
 
 
 func _update_job(delta: float) -> void:
-	if job == Job.MUSEUM:
-		var staff_only := museum.restricted(player.position) or player.carrying_bulky
+	if job in [Job.MUSEUM, Job.BANK]:
+		var staff_only := bank.restricted(player.position) if bank else museum.restricted(player.position) or player.carrying_bulky
 		for guard in _guards:
 			guard.tick(delta, player, false, staff_only or guard.pursuing(), groups.screen)
 		for visitor in _visitors:
 			visitor.tick(delta, player, false, false)
-		museum.tick(delta, self)
+		if bank:
+			bank.tick(self)
+		else:
+			museum.tick(delta, self)
 		if prompt.is_empty():
 			prompt = groups.dialogue
 		return
@@ -389,6 +398,8 @@ func _update_window_climb(delta: float) -> void:
 func tools_text() -> String:
 	var coin_text := "1 coin" if coins == 1 else "%d coins" % coins
 	var line_text := "1 silk line" if silk_lines == 1 else "0 silk lines"
+	if bank:
+		return coin_text + "   /   " + bank.inventory_text()
 	if job == Job.MUSEUM:
 		return coin_text + "   /   " + museum.inventory_text()
 	if job == Job.COLLEGE:
@@ -835,7 +846,7 @@ func _update_throw(delta: float, climbing: bool) -> void:
 			_land_coin(impact)
 	if not _aiming_coin:
 		return
-	if climbing or _interact_requested:
+	if climbing or _interact_requested or (bank and bank.exchanging()):
 		cancel_aim()
 		return
 	if player.carrying_bulky or coins == 0:
@@ -889,6 +900,8 @@ func _land_coin(at: Vector3) -> void:
 
 func _hear_footstep(at: Vector3, crouched: bool) -> void:
 	if crouched or (job == Job.CONSERVATORY and not is_staff_area()) or (job == Job.MAPLEWOOD and not maplewood.restricted(at)):
+		return
+	if bank and not bank.restricted(at):
 		return
 	if job == Job.MUSEUM and not museum.restricted(at):
 		return
@@ -955,6 +968,12 @@ func _say(message: String, duration := 3.1, station: StaticBody3D = null) -> voi
 
 
 func _build_world() -> void:
+	if job == Job.BANK:
+		bank = Bank.new()
+		bank.name = "UnionMercantile"
+		add_child(bank)
+		bank.build(self)
+		return
 	if job == Job.MUSEUM:
 		museum = Museum.new()
 		museum.name = "Linden"

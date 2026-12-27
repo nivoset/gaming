@@ -2,7 +2,7 @@
 
 A first-person stealth game set in Linden City from 1960 to 1972. At ten, Kit Mercer takes a cherry pie and discovers the pleasure of hearing the neighbours argue about who did it. Twelve years later, Detective Collins has a theory about the thief and a stack of newspaper cuttings.
 
-Start on Maplewood Crescent, choose **Kit’s ledger** for her memories, or pick any of the five playable locations. Union Mercantile Bank is the sixth and final chapter, currently a story preview.
+Start on Maplewood Crescent, choose **Kit’s ledger** for her memories, or pick any of the six playable locations. The finale at **Union Mercantile Bank** offers two jobs, **The Last Dividend** and **The Founders’ Cup**. Both lead to the first dollar Kit saw in her childhood ledger.
 
 ## Play in Godot
 
@@ -15,7 +15,7 @@ godot --headless --path godot --editor --import
 godot --path godot
 ```
 
-The [game guide](godot/README.md) covers controls, all five locations, accessibility, testing and desktop exports. The [translation guide](godot/localization/README.md) explains how to add languages and map-specific phrases to the Gazette.
+The [game guide](godot/README.md) covers controls, all six locations, accessibility, testing and desktop exports. The [translation guide](godot/localization/README.md) explains how to add languages and map-specific phrases to the Gazette.
 
 ## Run the headless tests
 

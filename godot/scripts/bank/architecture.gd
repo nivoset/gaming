@@ -1,0 +1,299 @@
+extends "res://scripts/venue_geometry.gd"
+
+const Finishes := preload("res://scripts/museum/finishes.gd")
+const Paper := preload("res://scripts/den_paper.gd")
+const TOP := 4.4
+const LOW := -4.4
+const STONE := Color("#e8d6ac")
+const WALNUT := Color("#6c3926")
+const OAK := Color("#a36942")
+const GREEN := Color("#19493f")
+const BRASS := Color("#e3b35e")
+const RED := Color("#8c3030")
+const INK := Color("#222f32")
+const IVORY := Color("#fff0bf")
+const GLARE := Color("#ffeab0")
+const ORANGE := Color("#d96527")
+var finishes := {}
+var display_font := Paper.face(Paper.TITLE, 740)
+
+
+func finish_material(key: StringName, tint: Color) -> StandardMaterial3D:
+	if key == &"":
+		return super.finish_material(key, tint)
+	if not finishes.has(key):
+		finishes[key] = {}
+	if not finishes[key].has(tint):
+		var mat := Finishes.make(key, tint)
+		if key == &"lamp":
+			mat.albedo_texture = null
+			mat.emission_enabled = true
+			mat.emission = tint
+			mat.emission_energy_multiplier = 1.9
+		elif key == &"bronze":
+			mat.metallic = 0.32
+		elif key == &"marble":
+			mat.albedo_texture = preload("res://assets/museum/linden_stone_albedo.png")
+			mat.roughness = 0.22
+			mat.uv1_scale = Vector3.ONE * 0.37
+		finishes[key][tint] = mat
+	return finishes[key][tint]
+
+
+func trim(at: Vector3, size: Vector3, tint: Color, key := &"", angle := 0.0, parent: Node3D = self) -> MeshInstance3D:
+	var part := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	part.mesh = mesh
+	part.position = at
+	part.rotation.z = angle
+	part.material_override = finish_material(key, tint)
+	parent.add_child(part)
+	return part
+
+
+func round_part(at: Vector3, r: float, h: float, tint: Color, key := &"bronze", face := false, parent: Node3D = self) -> MeshInstance3D:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = r
+	mesh.bottom_radius = r
+	mesh.height = h
+	mesh.radial_segments = 48 if r > 0.25 else 12
+	var node := MeshInstance3D.new()
+	node.mesh = mesh
+	node.position = at
+	node.material_override = finish_material(key, tint)
+	if face:
+		node.rotation.x = PI / 2
+	parent.add_child(node)
+	return node
+
+
+func lettering(words: String, at: Vector3, height: float, tint := IVORY, yaw := 0.0, parent: Node3D = self) -> Label3D:
+	var label := Label3D.new()
+	label.position = at
+	label.rotation.y = yaw
+	label.text = words
+	label.modulate = tint
+	label.font = display_font
+	label.font_size = 74
+	label.outline_size = 0
+	label.pixel_size = height / 74.0
+	parent.add_child(label)
+	return label
+
+
+func plaque(words: String, at: Vector3, width: float, height := 0.46, yaw := 0.0, tint := GREEN) -> void:
+	var plate := Node3D.new()
+	plate.position = at
+	plate.rotation.y = yaw
+	add_child(plate)
+	trim(Vector3.ZERO, Vector3(width, height, 0.075), BRASS, &"bronze", 0, plate)
+	trim(Vector3(0, 0, 0.04), Vector3(width - 0.055, height - 0.055, 0.02), tint, &"", 0, plate)
+	lettering(words, Vector3(0, 0, 0.055), minf(height * 0.58, (width - 0.16) / (0.68 * words.length())), IVORY, 0, plate)
+
+
+func _lights() -> void:
+	var sky := ProceduralSkyMaterial.new()
+	sky.sky_top_color = Color("#6198b5")
+	sky.sky_horizon_color = Color("#ffe2af")
+	sky.ground_horizon_color = sky.sky_horizon_color
+	var env := Environment.new()
+	env.sky = Sky.new()
+	env.sky.sky_material = sky
+	env.background_mode = Environment.BG_SKY
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("#ffe9d0")
+	env.ambient_light_energy = 0.59
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_exposure = 1.05
+	var world := WorldEnvironment.new()
+	world.environment = env
+	add_child(world)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-31, 29, 0)
+	sun.light_color = Color("#ffe0a7")
+	sun.light_energy = 1.03
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 55
+	sun.shadow_bias = 0.05
+	add_child(sun)
+	for x in [-6.5, 0.0, 6.5]:
+		for z in [-4, 6, 10]:
+			var y := 8.99 if x == 0.0 else 5.9
+			round_part(Vector3(x, (10 + y) / 2, z), 0.037, 10 - y, BRASS)
+			round_part(Vector3(x, y, z), 0.51, 0.22, BRASS)
+			round_part(Vector3(x, y - 0.4, z), 0.435, 0.64, GLARE, &"lamp")
+			round_part(Vector3(x, y - 0.74, z), 0.47, 0.06, BRASS)
+			practical("Pendant", Vector3(x, y - 1, z), GLARE, 1.65, 10.5)
+	for x in [-16, 16]:
+		for z in [-8, 2, 10]:
+			for y in [3.9, 9.3]:
+				trim(Vector3(x, y, z), Vector3(2.4, 0.12, 0.62), GLARE, &"lamp")
+				practical("Office ceiling", Vector3(x, y - 0.2, z), GLARE, 1.65, 8.8)
+	for x in [-15, -7, 0]:
+		for z in [-8, 2]:
+			trim(Vector3(x, -0.66, z), Vector3(2.8, 0.09, 0.6), GLARE, &"lamp")
+			practical("Viewing room", Vector3(x, -0.9, z), IVORY, 1.75, 9.0)
+
+
+# Each floor is cut around its own staircase. Only the treads are decorative.
+func _slab(x0: float, x1: float, z0: float, z1: float, y: float, mat := &"terrazzo") -> void:
+	box("Floor", Vector3((x0 + x1) / 2, y - 0.16, (z0 + z1) / 2), Vector3(x1 - x0, 0.32, z1 - z0), STONE, true, mat)
+
+
+func _stairs(x: float, top: float, up: bool) -> void:
+	var lower := Vector3(x, top - TOP, 2 if up else -6.8)
+	var higher := Vector3(x, top, -6.8 if up else 2)
+	stair("Community" if up else "Appointments", lower, higher, 3.2, RED, &"carpet")
+	for side in [-1, 1]:
+		var edge: float = x + side * 1.6
+		var rail := box("Rail", Vector3(edge, top - 1.64, -2.4), Vector3(0.12, 1.12, 9.84), WALNUT, true, &"oak")
+		rail.rotation.x = atan(0.5 if up else -0.5)
+		var cap := trim(Vector3(edge, top - 1, -2.4), Vector3(0.16, 0.08, 9.88), BRASS, &"bronze")
+		cap.rotation.x = rail.rotation.x
+		# Close the well at the high floor and the underside of the rising stair.
+		if up:
+			box("Stringer", Vector3(edge, 1.35, -2.4), Vector3(0.12, 2.7, 8.8), GREEN, true, &"marble")
+		else:
+			box("Well", Vector3(edge, -1.5, -2.4), Vector3(0.12, 3, 8.8), GREEN, true, &"marble")
+		_balustrade(Vector3(edge, top, -2.4), 8.8, true)
+	if up:
+		_balustrade(Vector3(x, top, 2.05), 3.24, false)
+		box("Under stair", Vector3(x, 1.55, -6.81), Vector3(3.2, 3.1, 0.11), WALNUT, true, &"oak")
+	else:
+		_balustrade(Vector3(x, top, -6.8), 3.24, false)
+		box("Under stair", Vector3(x, LOW + 1.7, 2), Vector3(3.2, 3.4, 0.11), WALNUT, true, &"oak")
+	var at := Vector3(x, 2.78, 2.23)
+	plaque("UP   /   HEARING   •   REHEARSAL" if up else "DOWN   /   PRIVATE VIEWING", at, 4.1, 0.48)
+	for side in [-1, 1]:
+		trim(at + Vector3(side * 1.58, -0.95, 0), Vector3(0.055, 1.91, 0.055), BRASS, &"bronze")
+
+
+func _balustrade(at: Vector3, length: float, along_z: bool) -> void:
+	var axis := Vector3.BACK if along_z else Vector3.RIGHT
+	box("Brass rail", at + Vector3.UP * 0.51, axis * (length - 0.12) + Vector3(0.12, 1.02, 0.12), GREEN, true, &"marble")
+	trim(at + Vector3.UP * 1.06, axis * length + Vector3(0.16, 0.09, 0.16), BRASS, &"bronze")
+	trim(at + Vector3.UP * 0.15, axis * length + Vector3(0.15, 0.055, 0.15), BRASS, &"bronze")
+	for i in ceili(length):
+		trim(at + axis * (i + 0.5 - length / 2) + Vector3.UP * 0.57, Vector3(0.14, 0.87, 0.14), BRASS, &"bronze")
+
+
+func shell() -> void:
+	_lights()
+	_slab(-21, -9.6, -13, 13, 0)
+	_slab(-6.4, 21, -13, 13, 0)
+	_slab(-9.6, -6.4, -13, -6.8, 0)
+	_slab(-9.6, -6.4, 2, 13, 0)
+	_slab(-21, 4, -13, 8, LOW, &"tile")
+	_slab(-21, -10, -13, 13, TOP, &"parquet")
+	_slab(-10, 10, -13, -8.4, TOP, &"parquet")
+	_slab(10, 11.4, -13, 13, TOP, &"parquet")
+	_slab(14.6, 21, -13, 13, TOP, &"parquet")
+	_slab(11.4, 14.6, -13, -6.8, TOP, &"parquet")
+	_slab(11.4, 14.6, 2, 13, TOP, &"parquet")
+	_stairs(-8, 0, false)
+	_stairs(13, TOP, true)
+	_balustrade(Vector3(0, TOP, -8.4), 20, false)
+	for side in [-1, 1]:
+		_balustrade(Vector3(side * 10, TOP, 2.3), 21.4, true)
+		trim(Vector3(side * 10, 4.2, 2.3), Vector3(0.22, 0.43, 21.4), BRASS, &"bronze")
+		for z in [-8.1, 3.7, 10.8]:
+			var p := Vector3(side * 10, 0, z)
+			box("Fluted pier", p + Vector3.UP * 4.95, Vector3(0.86, 9.9, 0.84), STONE, true, &"ashlar")
+			for d in [-0.26, 0, 0.26]:
+				trim(p + Vector3(d, 5, 0.426), Vector3(0.08, 9.7, 0.038), Color("#beaa84"))
+			for h in [0.26, 3.84, 9.6]:
+				trim(p + Vector3.UP * h, Vector3(1.13, 0.36, 1.13), GREEN, &"marble")
+				trim(p + Vector3.UP * (h + 0.21), Vector3(1.18, 0.07, 1.18), BRASS, &"bronze")
+		box("Outside wall", Vector3(side * 21, 5, 0), Vector3(0.4, 10, 26), STONE, true, &"ashlar")
+		# Windows looking into the two upper wings.
+		for z in [5.4, 9.7]:
+			trim(Vector3(side * 20.76, 6.81, z), Vector3(0.055, 3.37, 3.65), GLARE, &"lamp")
+			for dz in [-1.8, 0, 1.8]:
+				trim(Vector3(side * 20.68, 6.81, z + dz), Vector3(0.14, 3.4, 0.085), INK)
+	box("North wall", Vector3(0, 5, -13), Vector3(42, 10, 0.34), STONE, true, &"ashlar")
+	box("Ceiling", Vector3(0, 10.15, 0), Vector3(42.4, 0.3, 26.4), STONE, true, &"plaster")
+	for x in range(-10, 11, 5):
+		trim(Vector3(x, 9.79, 0), Vector3(0.32, 0.43, 26), WALNUT, &"oak")
+	for z in range(-12, 13, 4):
+		trim(Vector3(0, 9.85, z), Vector3(21, 0.31, 0.28), OAK, &"oak")
+	# Inlaid border and a pair of runners leading into the building.
+	for x in [-8.85, -7, 7, 8.85]:
+		trim(Vector3(x, 0.003, 7.5), Vector3(0.09, 0.006, 11), GREEN)
+	for z in [-7, 8, 11.5]:
+		trim(Vector3(0, 0.004, z), Vector3(19, 0.008, 0.09), GREEN)
+	for x in [0, 16]:
+		trim(Vector3(x, 0.012, 10.7), Vector3(3.66, 0.018, 4.65), RED, &"carpet")
+		for dx in [-1.67, 1.67]:
+			trim(Vector3(x + dx, 0.023, 10.7), Vector3(0.045, 0.008, 4.65), BRASS)
+	_front()
+	_clock()
+	_street()
+
+
+func _front() -> void:
+	var openings := [Rect2(-2, 0, 4, 3.5), Rect2(14, 0, 4, 3.5)]
+	for x in [-16, -6, 6]:
+		openings.append(Rect2(x - 2.7, 1.1, 5.4, 7.7))
+		var glass := box("Cathedral glass", Vector3(x, 4.95, 13), Vector3(5.4, 7.7, 0.06), Color(0.68, 0.84, 0.87, 0.14))
+		glass.collision_layer = GLASS
+		glass.get_node("Surface").cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for dx in [-2.65, -1.32, 0, 1.32, 2.65]:
+			trim(Vector3(x + dx, 4.95, 13), Vector3(0.098, 7.8, 0.24), INK)
+		for y in [1.1, 4.4, 7.65, 8.8]:
+			trim(Vector3(x, y, 13), Vector3(5.4, 0.13, 0.26), INK)
+	wall("Facade", Vector3(0, 5, 13), Vector3(42, 10, 0.32), STONE, openings, 0, &"ashlar")
+	for x in [0, 16]:
+		plaque("CLOCK STEPS" if x == 0 else "ARCADE EXIT", Vector3(x, 3.75, 12.76), 3.96, 0.51, PI, RED)
+		plaque("MAIN HALL" if x == 0 else "EXHIBITION", Vector3(x, 3.82, 13.25), 4.1, 0.6)
+		for dx in [-2, 2]:
+			trim(Vector3(x + dx, 1.76, 13), Vector3(0.15, 3.52, 0.49), BRASS, &"bronze")
+	for x in [-20, -11, -2.6, 2.6, 11, 19.6]:
+		box("Limestone column", Vector3(x, 4.6, 13.46), Vector3(0.88, 9.2, 0.74), STONE, true, &"ashlar")
+		for y in [0.35, 8.85]:
+			trim(Vector3(x, y, 13.46), Vector3(1.25, 0.7, 1.1), GREEN, &"marble")
+	trim(Vector3(0, 9.6, 13.38), Vector3(42.66, 1.11, 0.86), GREEN, &"marble")
+	lettering("U N I O N    M E R C A N T I L E    B A N K", Vector3(0, 9.6, 13.85), 0.84, BRASS)
+	for h in [9, 10.2]:
+		trim(Vector3(0, h, 13.39), Vector3(42.9, 0.15, 1.1), BRASS, &"bronze")
+	plaque("UNION   MERCANTILE", Vector3(0, 5.08, 13.24), 6, 0.87)
+	lettering("1922    •    1972", Vector3(0, 6.27, 13.2), 0.51, GREEN)
+
+
+func _clock() -> void:
+	trim(Vector3(0, 6.96, -8.22), Vector3(7.6, 6, 0.25), GREEN, &"marble")
+	for side in [-1, 1]:
+		for d in [3.48, 3.7]:
+			trim(Vector3(side * d, 7, -8.03), Vector3(0.07, 6, 0.09), BRASS, &"bronze")
+	for i in 3:
+		round_part(Vector3(0, 7.35, -8 + i * 0.1), [2.08, 1.98, 1.89][i], 0.13, [BRASS, INK, GLARE][i], &"lamp" if i == 2 else &"bronze", true)
+	for i in 60:
+		var a := i * TAU / 60
+		var length := 0.25 if i % 5 == 0 else 0.086
+		trim(Vector3(-sin(a), cos(a), 0) * (1.82 - length / 2) + Vector3(0, 7.35, -7.7), Vector3(0.07 if i % 5 == 0 else 0.024, length, 0.045), INK, &"", a)
+	for hand in [[-PI / 3, 1.56], [PI * 11 / 36, 1.14]]:
+		var a: float = hand[0]
+		trim(Vector3(-sin(a), cos(a), 0) * (hand[1] * 0.5) + Vector3(0, 7.35, -7.64), Vector3(0.106, hand[1], 0.07), INK, &"", a)
+	round_part(Vector3(0, 7.35, -7.58), 0.135, 0.08, BRASS, &"bronze", true)
+	lettering("U N I O N   M E R C A N T I L E", Vector3(0, 4.85, -7.99), 0.34, BRASS)
+
+
+func _street() -> void:
+	_slab(-24, 24, 13, 25, 0, &"concrete")
+	box("Road", Vector3(0, -0.22, 32), Vector3(92, 0.4, 14), INK)
+	for x in [-21, 21]:
+		box("Street corner", Vector3(x, 1, 19), Vector3(1.1, 2, 12), STONE, true, &"ashlar")
+	box("Tram rail", Vector3(0, 0.53, 24.35), Vector3(42, 1.06, 0.12), GREEN)
+	trim(Vector3(0, 1.1, 24.35), Vector3(42, 0.085, 0.16), BRASS, &"bronze")
+	for x in range(-40, 41, 8):
+		var h := 8.4 + posmod(x, 7)
+		trim(Vector3(x, h / 2, 38), Vector3(7.98, h, 6), [RED, OAK, STONE, GREEN][posmod(x / 8, 4)], &"brick")
+		for y in range(2, int(h), 3):
+			for dx in [-2.45, 0, 2.45]:
+				trim(Vector3(x + dx, y, 34.9), Vector3(1.52, 2.1, 0.13), INK)
+				trim(Vector3(x + dx, y - 1.06, 34.9), Vector3(1.7, 0.12, 0.24), IVORY)
+	for x in [-16, -7, 7, 17]:
+		round_part(Vector3(x, 1.85, 21), 0.078, 3.7, INK)
+		round_part(Vector3(x, 3.92, 21), 0.27, 0.69, GLARE, &"lamp")
+		round_part(Vector3(x, 4.3, 21), 0.36, 0.1, INK)
+		box("Planter", Vector3(x, 0.39, 21), Vector3(1.3, 0.78, 1.3), STONE, true, &"ashlar")

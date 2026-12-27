@@ -39,6 +39,12 @@ func _init(m: Mission, previous_headline := "", edition_seed := -1,
 		rules.window_name = copy.source(m.caught_window) if not m.caught_window.is_empty() else copy.text.upper
 		opening = "#window#"
 		reports.append("#interrupted#")
+	elif m.job == Mission.Job.BANK:
+		angle = "dollar"
+		opening = "#dollar#"
+		reports.append("#dividend#" if m.route == Mission.Bank.DIVIDEND else "#dedication#")
+		if m.bank.interrupted:
+			reports.append("#reprise#")
 	elif m.job == Mission.Job.MAPLEWOOD:
 		rules.when = copy.text.night if m.route == 1 else copy.text.day
 		angle = "trespass" if seen else "pie"
@@ -85,7 +91,7 @@ func _init(m: Mission, previous_headline := "", edition_seed := -1,
 	if not m.window_caught:
 		if m.pursuit_started:
 			reports.append("#chase#")
-		elif seen:
+		elif seen and m.job != Mission.Job.BANK:
 			if m.observers.size() > 1:
 				reports.append("#several#")
 			elif m.job == Mission.Job.MUSEUM and m.route == Mission.Museum.CUP:

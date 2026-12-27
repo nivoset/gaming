@@ -16,7 +16,11 @@ By the time the clerk asks, the player has worked hard to put the right name in 
 
 ## Scope
 
-The interactive study contains two short evidence puzzles, three annotated floor plans, a shuffled bill comparison, the exchange, both exits and a newspaper ending. The first-person level below is a design. Godot still opens the existing chapter preview. The drawings describe play spaces and relationships. They are not construction plans.
+Choose **Union Mercantile Bank** on the Godot mission board. Both jobs are playable in the same continuous 3D building. The [game guide](../README.md#union-mercantile-bank) explains the controls. The browser study is a separate planning tool.
+
+The playable version keeps both routes open throughout the anniversary. Choose the viewing or the hearing, and the rehearsal or the engraver, at your own pace. The clock stays at ten past ten. **Tab** shows the schedule during the exchange. Witnesses turn with the cues, and captions carry the dialogue. Leaving the table resets the demonstration. The next attempt uses the same three mounts until a full restart. After the Gazette, choose **Ruth’s copy** to read the scene at Arthur’s.
+
+The production notes below also describe staging ideas for a later pass, including a changing event timetable, a crowd rehearsal, voiced lines, the child’s close-up and a walkable scene at the market.
 
 ## The building tells you what to do
 
@@ -73,7 +77,7 @@ The first visit offers two tempting placements at the start. Choosing the wrong 
 <details><summary>Solutions and recovery for the level team</summary>
 
 - Dividend goes **ledger → answer → frame**. Cup goes **frame → ledger → answer**. Each has exactly one clean order among the six permutations.
-- The browser study lets the player arrange the three moves before committing. In the proposed first-person version, let the player rehearse, inspect the next cue, then face either destination and press **E**, or face Collins to answer. **Tab** repeats the instructions with the active witnesses written out. No countdown or precision aiming. The spoken time follows the live clock. The study depicts the 10:10 showing.
+- The browser study lets the player arrange the three moves before committing. In Godot, inspect the schedule with **Tab**, then face either destination and press **E**, or face Collins to answer. **Tab** repeats the instructions with the active witnesses written out. No countdown or precision aiming. Both versions depict the 10:10 showing.
 - Give the table its own interaction priority. Reserve Kit’s dollar separately from her throwable coins. Declining the demonstration leaves both bills with their original owners. Exit or cancel before the first move to watch another rehearsal.
 - A placement seen in progress interrupts the demonstration before the bill is released. Stop at the first observed move. Restore both bills, name the observer and destination, then offer the reprise. Preserve the public job and the confirmed notice. A recovery can finish the chapter. Only a fresh attempt clears notice.
 - If the player is seen elsewhere, keep the ordinary evidence record. Talking to Collins, attending the ceremony and receiving a wrong quiz answer are all legitimate. A clean outcome follows the game’s existing Ghost rule.
@@ -97,7 +101,7 @@ Getting the extra copy for Ruth is the player’s last action. At ten Kit sat al
 
 ## First playable check
 
-Build the hall table, one rehearsal, Nell’s presentation and the newspaper handoff first. Reuse the clerk and photographer for the second schedule. Test the camera at Kit’s adult eye height. Keep both destinations and both faces readable at once. If a player can only see a witness by turning away from the table, change the staging before tuning difficulty.
+Run [bank_routes.gd](../tests/bank_routes.gd) to exercise both approaches per job, including the staircases, interrupted demonstrations, recovery and both exits. For a first-time player session, test the camera at Kit’s adult eye height. Keep both destinations and both faces readable at once. If a player can only see a witness by turning away from the table, change the staging before tuning difficulty.
 
 | Test | Evidence to look for |
 |---|---|
@@ -107,4 +111,4 @@ Build the hall table, one rehearsal, Nell’s presentation and the newspaper han
 | Stand still near Collins, then act under observation | Proximity alone is uneventful. A watched move produces a specific reaction. Neither result tells Collins the thief’s name. |
 | Ask a first-time player what made the scene difficult | If the answer is reading small text or fighting the camera, enlarge the clues or move the actors. The intended challenge is deciding which move to save for later. |
 
-The logic and copy can be checked in the browser study. First-person sightlines, voice timing, the emotional effect and difficulty for a new player still need a Godot playtest.
+Check the emotional effect and difficulty with first-time players in Godot.

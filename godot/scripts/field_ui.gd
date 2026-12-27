@@ -13,7 +13,6 @@ const Prefs := preload("res://scripts/indicators/preferences.gd")
 enum Action { NONE, RESTART, LEAVE, QUIT }
 
 signal mission_chosen(job: Mission.Job)
-signal bank_preview_requested
 signal diary_requested
 signal next_chapter_requested
 signal route_chosen(route: int)
@@ -34,14 +33,13 @@ const ISSUE_WIDTH := 940
 const WALL := preload("res://assets/den/wall.png")
 const ENGRAVING := preload("res://assets/den/prints/pie.svg")
 const KEY_MARK := preload("res://assets/den/key.svg")
-const BANK_PRINT := preload("res://assets/den/prints/bank.svg")
-const BANK_NAME := "Union Mercantile Bank"
 const PRINTS := [
 	preload("res://assets/den/prints/gallery.svg"),
 	preload("res://assets/den/prints/conservatory.svg"),
 	preload("res://assets/den/prints/maplewood.svg"),
 	preload("res://assets/den/prints/college.svg"),
 	preload("res://assets/den/prints/museum.svg"),
+	preload("res://assets/den/prints/bank.svg"),
 ]
 const FOREST := Color("#183e35")
 const INK := Color("#161e20")
@@ -58,7 +56,7 @@ var _options: Button
 var _diary: Button
 var _controls: Button
 var _quit: Button
-var _selected := 0  # Board row. The bank preview follows the playable jobs.
+var _selected := 0  # Slot in Ledger.ORDER, independent of the stable job ID.
 var preferences := Prefs.new()
 var indicators: Indicators
 var _screen: Control
@@ -102,8 +100,7 @@ func keep_issue() -> void:
 
 
 func _clipping_labels() -> Dictionary:
-	# The bank has no Gazette catalogue yet. Use the shared reader labels.
-	var job: int = Ledger.ORDER[_selected] if _selected < Ledger.ORDER.size() else Mission.Job.MAPLEWOOD
+	var job: int = Ledger.ORDER[_selected]
 	return Gazette.Copy.for_job(job, TranslationServer.get_locale()).text
 
 
@@ -135,17 +132,6 @@ func show_board(returning_from_clipping := false) -> void:
 	for slot in Ledger.ORDER.size():
 		var job: int = Ledger.ORDER[slot]
 		_board_entry(read, slot, Mission.TITLES[job], PRINTS[job], mission_chosen.emit.bind(job))
-	var bank := _board_entry(read, Ledger.ORDER.size(), BANK_NAME, BANK_PRINT, bank_preview_requested.emit)
-	bank.accessibility_description = "Job preview only"
-	var stamp := _label("PREVIEW", 15, Paper.RED, Paper.TYPE)
-	bank.add_child(stamp)
-	stamp.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
-	stamp.offset_left = -76
-	stamp.offset_right = -8
-	stamp.offset_top = -10
-	stamp.offset_bottom = 10
-	stamp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_tint_with_button(bank, stamp, Paper.RED)
 	_rule(_body, 2)
 	var actions := _actions(_body)
 	_controls = _button("Controls", controls_requested.emit, actions)
@@ -268,20 +254,6 @@ func _briefing_sheet(slot: int, title: String, art: Texture2D, description: Stri
 	return choices
 
 
-func show_bank_preview() -> void:
-	var page := _briefing_sheet(Ledger.ORDER.size(), BANK_NAME, BANK_PRINT,
-		"“I’ve known that dollar since I was ten. Now I want the real one.” Start at the kiosk opposite the clock. Both stories lead to the bank’s first dollar, on display for one day.")
-	_add_label(page, "PREVIEW    /    NOT YET PLAYABLE", 18, Paper.RED, Paper.TYPE)
-	_rule(page, 1)
-	_add_label(page, "The Last Dividend", 25, FOREST, _headline_face)
-	_sheet_note(page, "A widow’s shares are still in her maiden name. Find her in the staff photograph and recover her certificate at a private viewing or the evening hearing.")
-	_rule(page, 1)
-	_add_label(page, "The Founders’ Cup", 25, FOREST, _headline_face)
-	_sheet_note(page, "The cup has come home from the museum. Match its inscription to the maker’s sketch and get the workers’ names read at the unveiling.")
-	_rule(_body, 2)
-	_button("Mission board", board_requested.emit, _actions(_body)).grab_focus()
-
-
 func _sheet_note(page: VBoxContainer, text: String) -> Label:
 	var note := _add_label(page, text, 19, Paper.INK, Paper.ROMAN)
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -294,7 +266,7 @@ func show_briefing(job: Mission.Job) -> void:
 	var prompt := "Choose a route to begin"
 	if job == Mission.Job.MAPLEWOOD:
 		prompt = "Choose a time to begin"
-	elif job in [Mission.Job.COLLEGE, Mission.Job.MUSEUM]:
+	elif job in [Mission.Job.COLLEGE, Mission.Job.MUSEUM, Mission.Job.BANK]:
 		prompt = "Choose a job to begin"
 	_add_label(choices, prompt, 18, Paper.RED, Paper.TYPE)
 	for entry in range(2):
@@ -450,6 +422,9 @@ func _update_notes(mission: Mission, full: bool) -> void:
 		_objective.text = goal + "\n" + inventory
 		if mission.job == Mission.Job.MAPLEWOOD and mission.maplewood.listing_collected:
 			_objective.text += "\n" + mission.maplewood.listing_hint()
+	if mission.bank and mission.bank.exchanging():
+		# Keep the two banknotes unobstructed. Tab still shows the full schedule.
+		_change_until = 0.0
 	if _slip != null:
 		_slip.show_change(_change_title, _change_text, _change_until - mission.elapsed)
 
@@ -465,6 +440,8 @@ func update_hud(mission: Mission) -> void:
 	if held:
 		_objective.text += "\n" + FieldStatus.TITLES[_status.sight]
 		_objective.text += "   /   " + ("Evidence recorded" if _status.evidence else "Clean")
+		if mission.bank and mission.bank.exchanging():
+			_objective.text += "\n" + mission.bank.cue_text()
 		if mission.job == Mission.Job.MUSEUM:
 			_objective.text += "\n" + mission.museum.readout()
 		if not mission.group_status().is_empty():
@@ -478,6 +455,8 @@ func update_hud(mission: Mission) -> void:
 func _context_text(mission: Mission, held: bool) -> String:
 	var restricted := false
 	match mission.job:
+		Mission.Job.BANK:
+			restricted = mission.bank.restricted(mission.player.position)
 		Mission.Job.MAPLEWOOD:
 			restricted = mission.maplewood.restricted(mission.player.position)
 		Mission.Job.COLLEGE:
@@ -497,6 +476,8 @@ func _context_text(mission: Mission, held: bool) -> String:
 			timers.append("Tray isolated  %ds" % mission.tray_hold_remaining())
 		if not timers.is_empty():
 			return "   ·   ".join(timers)
+	if mission.bank and not restricted and not held:
+		return mission.bank.cue_text()
 	if restricted and (mission.elapsed < _warning_until or held):
 		return "Restricted area"
 	return ""
@@ -504,7 +485,9 @@ func _context_text(mission: Mission, held: bool) -> String:
 
 func _goal(mission: Mission) -> String:
 	var goal: String = Mission.TARGETS[mission.job]
-	if mission.job == Mission.Job.MUSEUM:
+	if mission.bank:
+		goal = mission.bank.objective_text()
+	elif mission.job == Mission.Job.MUSEUM:
 		goal = mission.museum.objective_text()
 	elif mission.job == Mission.Job.COLLEGE:
 		goal = mission.college.objective_text()
@@ -519,7 +502,9 @@ func _goal(mission: Mission) -> String:
 
 func _update_debug(mission: Mission) -> void:
 	var state := "No confirmed notice" if mission.notice.is_empty() else "NOTICE CONFIRMED"
-	if mission.job == Mission.Job.MUSEUM:
+	if mission.bank:
+		state += "\n" + mission.bank.cue_text()
+	elif mission.job == Mission.Job.MUSEUM:
 		state += "\n" + mission.museum.readout()
 	elif mission.job == Mission.Job.GALLERY:
 		state += "\nPressure sensor " + ("triggered" if mission.sensor_triggered else "quiet")
@@ -717,7 +702,7 @@ func show_debrief(mission: Mission) -> void:
 		var notice := _add_label(_body, copy.notice + "   /   " + _issue.notice_text(mission), 16, Paper.RED, Paper.TYPE)
 		notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if not mission.window_caught:
-		var memory := "memory_" + str(mission.route) if mission.job in [Mission.Job.COLLEGE, Mission.Job.MUSEUM] else "memory"
+		var memory := "memory_" + str(mission.route) if mission.job in [Mission.Job.COLLEGE, Mission.Job.MUSEUM, Mission.Job.BANK] else "memory"
 		_sheet_note(_body, copy[memory])
 	var actions := _actions(_body)
 	_button(copy.replay, restart_requested.emit, actions).grab_focus()

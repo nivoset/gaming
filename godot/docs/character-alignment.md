@@ -1,6 +1,6 @@
 # Cast and sightlines
 
-The four Maplewood bodies carry the same scale, rigged poses and stride into all five playable locations. The two visits to each location use the same wardrobe rules. The ten visit rosters have 109 entries in total, counting recurring actors on each visit. The trolley porter is separate.
+The four Maplewood bodies carry the same scale, rigged poses and stride into all six playable locations. The two visits to each location use the same wardrobe rules. The bank has 17 actors on each visit. The trolley porter is separate.
 
 | Location | What the player can read |
 | --- | --- |
@@ -9,6 +9,7 @@ The four Maplewood bodies carry the same scale, rigged poses and stride into all
 | Maplewood Crescent | Officer Collins, Harold Bennett and Margaret Whitmore keep their street identities. Margaret’s walk is adapted from Harold’s, as in the existing port. |
 | Bellwether College | Both the quad and service lane security wear blue-grey uniforms. The clerk and students wear civilian colours. In the dark between lamps, use the cap silhouette. Fine details can be hard to read. |
 | Linden City Museum | The six attendants who can interrupt the theft wear cream and teal pins. Other visitors, including the curator and trustee, have no police insignia. The cup porter wears teal and uses Harold’s stride. |
+| Union Mercantile Bank | Collins stands to Kit’s right. The clerk checks the green ledger and the photographer with the box camera watches the brass frame. Their gaze follows the cues. |
 
 ## How the models fit
 

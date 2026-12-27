@@ -3,7 +3,7 @@ extends RefCounted
 # Keep raw CSV in the export. Godot's normal translation importer treats
 # the scope and variant columns as languages and loses the rule grouping.
 const PATH := "res://localization/gazette.csv"
-const MAPS := ["gallery", "conservatory", "maplewood", "college", "museum"]
+const MAPS := ["gallery", "conservatory", "maplewood", "college", "museum", "bank"]
 static var _catalog: Dictionary = {}
 static var _cache: Dictionary = {}
 

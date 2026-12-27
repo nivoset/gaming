@@ -5,7 +5,7 @@ Import `project.godot` in Godot 4 and press **F5**. To launch from a terminal in
 ## Play
 
 - **WASD** or **arrow keys** move, **mouse** looks, and **Shift** crouches.
-- You walk by default in all five locations. Hold **Space** to run. Footsteps and camera movement follow the distance you cover.
+- You walk by default in all six locations. Hold **Space** to run. Footsteps and camera movement follow the distance you cover.
 - **E** interacts with the object you face. Hold **Tab** to see field notes.
 - Hold **Q** and move the mouse to aim a coin. The dashed arc and gold ring mark its first impact. Release **Q** to throw. **Right-click while holding Q** to cancel and keep the coin. Pausing or interacting also cancels your aim.
 - **Esc** pauses. The pause sheet shows your location, route and elapsed time. Restart and Leave ask for confirmation. Press **Esc** to cancel and stay paused.
@@ -14,11 +14,11 @@ Import `project.godot` in Godot 4 and press **F5**. To launch from a terminal in
 
 Use the arrow keys and **Enter**, or click a print in the ledger to open its briefing. Each location has its own illustration. Choose either route, time or job to start. The description is part of the button. **Esc** returns to the same row in the ledger.
 
-The opening row is **01 · Maplewood Crescent**. After a successful job, **Next chapter** follows Kit to Bellwether College, the Museum Gallery, the Conservatory and Linden City Museum. All five locations are open for replay. **Bank preview** follows the museum.
+The opening row is **01 · Maplewood Crescent**. After a successful job, **Next chapter** follows Kit to Bellwether College, the Museum Gallery, the Conservatory, Linden City Museum and Union Mercantile Bank. All six are open for replay.
 
-Choose **Kit’s ledger** beneath the framed paper to read six memories in her own words. For the route Kit remembers, choose **Dean for a Day** at college and **Opening Night** at the museum. Each results slip reflects the job you actually chose. **Read ending** reveals the bank finale.
+Choose **Kit’s ledger** beneath the framed paper to read six memories in her own words. For the route Kit remembers, choose **Dean for a Day** at college and **Opening Night** at the museum. Each results slip reflects the job you actually chose. Choose **Ruth’s copy** on the final results slip for Kit’s account of the morning after.
 
-**06 · Union Mercantile Bank** opens a preview of *The Last Dividend* and *The Founders’ Cup*. The [interactive floor plans and exchange](docs/bank-plan.html) are a separate browser prototype. The 3D level is still in design. Choose **Mission board** or press **Esc** to return to the bank row.
+**06 · Union Mercantile Bank** opens both jobs directly. Start with the anniversary programme at the red and cream kiosk on the pavement.
 
 **Controls** opens a reference sheet from the board or pause menu. **Quit** closes the game after confirmation.
 
@@ -29,6 +29,14 @@ Choose a destination on the mission board. In the Museum Gallery and Conservator
 The coin travels along the previewed arc. A closing door can intercept it. The nearest available guard investigates the sound at impact. Guards and visitors who saw you release it recognize the source and ignore that distraction. A witnessed throw still spends a coin. If all nearby guards are already investigating coins or the spot is out of hearing range, you keep it. The owl and the fitted case each occupy both hands.
 
 Guards can hear a coin within 14 m and ordinary footsteps within 4.2 m in restricted areas. A solid wall or glass between the noise and the listener halves the range. A floor-height difference over 2 m excludes that listener. Walking into a wall makes no footsteps. Wet steps on the Conservatory walkway carry up to 7 m.
+
+### Union Mercantile Bank
+
+- **The Last Dividend** takes you left to Nell at Payroll. Compare the staff number and her old name with the certificates. Take the west staircase down and follow the green runner around the partition, or go up the east stairs and cross the bridge to the trust hearing.
+- **The Founders’ Cup** takes you right to the arcade. Read the rubbing, choose a corrected dedication at rehearsal upstairs and take it to the lectern. You can also bring the engraver straight to the microphone below the hall clock.
+- **The first dollar** is on the red table. Stand on the entrance side and look at each bill. Compare its last two digits and crease with the souvenir. A missed guess is harmless.
+- Once Kit holds both dollars, **Tab** shows the order in which the clerk and photographer watch. Look at the brass frame, green ledger or Collins on the right and press **E**. Each turn waits for you. A watched placement ends that demonstration. You keep the invitation and can try again, but the witness remains on the record.
+- Close the ledger with **E**, walk outside through the clock doors or arcade, then press **E** for the Gazette. The [design study](docs/bank-level.md) includes solutions and the [browser prototype](docs/bank-plan.html).
 
 ### Pursuit and the next edition
 
@@ -129,7 +137,7 @@ Under **Esc → Options & accessibility**, preview **Enamel**, **Case file** and
 
 ### Character indicators
 
-Open **Options & accessibility** on the mission board, in a briefing or from **Esc** during play. The legend shows the selected viewing distances. Choose **All reactions**, **Alerts only** (curiosity through confirmation), or **Off**. Labels identify the reaction, and names identify individual characters. The settings persist locally in `user://indicators.cfg` across all five maps.
+Open **Options & accessibility** on the mission board, in a briefing or from **Esc** during play. The legend shows the selected viewing distances. Choose **All reactions**, **Alerts only** (curiosity through confirmation), or **Off**. Labels identify the reaction, and names identify individual characters. The settings persist locally in `user://indicators.cfg` across all six maps.
 
 | Reaction | Symbol | Default range | When it appears |
 | --- | --- | ---: | --- |
@@ -191,7 +199,7 @@ godot --headless --path . --fixed-fps 60 --script res://tests/neighborhood_patro
 
 The Gallery test walks both entries through extraction, samples all four faces of the mat, and checks movement and hearing against the same isolated floor and wall on every map.
 
-The [cast and sightline notes](docs/character-alignment.md) cover both visits to all five maps. The character test checks uniform assignments, staff pins, pose height and visibility across cover.
+The [cast and sightline notes](docs/character-alignment.md) cover both visits to all six maps. The character test checks uniform assignments, staff pins, pose height and visibility across cover.
 
 The patrol check runs both Maplewood schedules, both Bellwether jobs and both museum visits. It checks each guard and visitor for missed stops and overlaps with solid scenery or glass at every physics tick.
 

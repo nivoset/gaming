@@ -22,7 +22,7 @@ The combination of scope, key and variant uniquely identifies a row. Whole rows 
 
 The shared question becomes “Where is the Moon Orchid?” at the Conservatory. If the grammar of a language requires a different article for one object, copy the shared row to that map with the same key and variant, then adjust its wording. A map override replaces the whole row, so carry across the translations you want to keep.
 
-- Use `shared` for common lines. Supported map scopes are `gallery`, `conservatory`, `maplewood`, `college` and `museum`.
+- Use `shared` for common lines. Supported map scopes are `gallery`, `conservatory`, `maplewood`, `college`, `museum` and `bank`.
 - Give each additional `headline.*` or `rule.*` alternative a new ID such as `v05`. Reusing a shared ID within a map replaces that alternative for that map alone. Keep the underlying event the same for every alternative.
 - Leave the variant blank for `term.*` (reusable names), `text.*` (labels and fixed phrases) and `source.*` (names already supplied by a mission). Keep English `source.*` cells identical to the original in-game wording for lookup.
 - A rule can include another rule. For instance, `#coin#` selects a witness account that itself uses `#coin_name#`. Avoid references that lead back to the same rule.

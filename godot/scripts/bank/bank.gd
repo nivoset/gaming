@@ -1,4 +1,4 @@
-extends "res://scripts/bank/interior.gd"
+extends "res://scripts/bank/safe_deposit.gd"
 
 const Guard := preload("res://scripts/guard.gd")
 const START := Vector3(-1.65, 0.045, 21.35)
@@ -74,7 +74,7 @@ func _cast(m) -> void:
 	souvenir.position = BOOK + Vector3(0, 0.065, -0.038)
 	souvenir.rotation.x = -PI / 2
 	souvenir.scale = Vector3.ONE * 0.83
-	_guest(m, "Deposit attendant", Vector3(-15.8, LOW, -9.52), "#764634", Guard.Model.MARGARET)
+	_guest(m, "Deposit attendant", RECEPTION + Vector3(-0.35, 0, -1.02), "#764634", Guard.Model.MARGARET)
 	_guest(m, "Trustee", Vector3(-15, TOP, -7.68), "#735139", Guard.Model.HAROLD)
 	_guest(m, "Reader", Vector3(17.6, TOP, -10.7), "#7b4260", Guard.Model.MARGARET)
 	_guest(m, "Appointments host", Vector3(-2, LOW, -7.64), "#304857", Guard.Model.HAROLD)
@@ -109,7 +109,7 @@ func objective_text() -> String:
 		Stage.CLUE:
 			return "Meet Nell at Payroll, left of the main hall." if job == DIVIDEND else "Inspect the cup in the arcade, right of the main hall."
 		Stage.PROOF:
-			return "Take the west stairs down and follow the green runner, or go up the east stairs and cross to the hearing." if job == DIVIDEND else "Pick a dedication at rehearsal up the east stairs, or bring the engraver to the lectern below the clock."
+			return "Take the west stairs down and follow the green runner to Room 1, or go up the east stairs and cross to the hearing." if job == DIVIDEND else "Pick a dedication at rehearsal up the east stairs, or bring the engraver to the lectern below the clock."
 		Stage.ANNOUNCE:
 			return "Read the corrected dedication at the lectern below the hall clock."
 		Stage.QUIZ:
@@ -203,6 +203,9 @@ func _focus(player: Player) -> String:
 			points = {"ledger": BOOK + Vector3.UP * 0.06, "frame": FRAME, "answer": collins.eye_position()}
 		Stage.CLOSE:
 			points.ledger = BOOK + Vector3.UP * 0.06
+	if player.position.y < LOW + 0.5 and stage < Stage.EXIT:
+		points.register = RECEPTION + Vector3(0.19, 1.12, 0.14)
+		points.gate = Vector3(VAULT_X, LOW + 1.38, GRILLE_Z + 0.19)
 	var camera := player.camera
 	var eye := camera.global_position
 	var best := 0.82
@@ -225,6 +228,8 @@ func _hint() -> String:
 	if target.is_empty():
 		return ""
 	match target:
+		"register": return "E   Ask the attendant about appointments"
+		"gate": return "E   Look through the locked grille"
 		"kiosk": return "E   Take the anniversary programme"
 		"clinic": return "E   Check Nell’s staff photograph"
 		"cup": return "E   Compare the rubbing to the engraving"
@@ -240,6 +245,17 @@ func _hint() -> String:
 
 
 func _act(m) -> void:
+	if target == "register":
+		if job == DIVIDEND and stage == Stage.PROOF:
+			m._say("“Finishing Room? I have you in Room 1. Follow the green carpet.”", 4.5)
+		elif job == DIVIDEND and stage == Stage.CLUE:
+			m._say("“The foundry claims start at Payroll, upstairs.”")
+		else:
+			m._say("“The anniversary party? Back upstairs, under the clock.”")
+		return
+	if target == "gate":
+		m._say("All that steel. And the dollar I want is upstairs in a picture frame.", 4.5)
+		return
 	match stage:
 		Stage.PROGRAMME:
 			stage = Stage.CLUE

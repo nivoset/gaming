@@ -131,31 +131,6 @@ func _kiosk() -> void:
 
 
 func _offices() -> void:
-	for x in [-21, 4]:
-		box("Booth wall", Vector3(x, LOW / 2, -2.5), Vector3(0.24, 4.4, 21), STONE, true, &"plaster")
-	for z in [-13, 8]:
-		box("Lower wall", Vector3(-8.5, LOW / 2, z), Vector3(25, 4.4, 0.28), STONE, true, &"ashlar")
-	for x in [-4.55, 1.15]:
-		box("Viewing booth", Vector3(x, LOW + 1.2, -7.6), Vector3(0.14, 2.4, 10), WALNUT, true, &"oak")
-		trim(Vector3(x, LOW + 2.42, -7.6), Vector3(0.18, 0.06, 10), BRASS)
-	# A solid, supervised vault door and a wall of small brass deposit boxes.
-	var vault := Vector3(-15, LOW + 1.85, -12.72)
-	for i in 4:
-		round_part(vault + Vector3.BACK * (i * 0.15), [1.87, 1.72, 1.58, 0.24][i], 0.18, [INK, BRASS, Color("#727973"), BRASS][i], &"bronze", true)
-	for i in 8:
-		var a := i * PI / 4
-		trim(vault + Vector3.BACK * 0.51, Vector3(0.075, 2.1, 0.08), BRASS, &"bronze", a)
-		round_part(vault + Vector3(1.32 * sin(a), 1.32 * cos(a), 0.42), 0.097, 0.08, INK, &"", true)
-	for i in 12:
-		for j in 5:
-			var slot := Vector3(-19 + 0.63 * i, LOW + 0.37 + j * 0.43, 7.81)
-			trim(slot, Vector3(0.61, 0.41, 0.12), OAK, &"bronze")
-			trim(slot - Vector3.BACK * 0.072, Vector3(0.21, 0.06, 0.05), BRASS)
-	plaque("PRIVATE VIEWING   →", Vector3(-8, LOW + 2.34, -12.75), 4.8)
-	plaque("←   PRIVATE VIEWING", Vector3(-6.6, LOW + 2.4, 1.89), 3.9, 0.46, PI)
-	_seats(Vector3(-15, LOW, -1), 5, ORANGE)
-	_seats(Vector3(0, LOW, 4), 5, GREEN)
-	_poster(Vector3(-2, LOW + 2, -12.77), "DIVIDENDS", GREEN)
 	for x in [-15, 16]:
 		var left: bool = x < 0
 		_poster(Vector3(x, TOP + 2.3, -12.79), "TRUST" if left else "FOUNDRY", RED if left else GREEN)
@@ -350,54 +325,7 @@ func furnish() -> void:
 	_offices()
 	_hall()
 	_exhibition()
-	_appointments()
 	_period_details()
-
-
-# Vault and appointments lobby. The public path turns right at the bottom
-# of the stairs and follows the runner around the privacy partition.
-func _appointments() -> void:
-	var vault := Vector3(-15, LOW + 1.85, -12.72)
-	trim(vault - Vector3.BACK * 0.02, Vector3(4.7, 4.14, 0.14), WALNUT, &"oak")
-	plaque("UNION   •   SAFE DEPOSIT", Vector3(-15, LOW + 3.88, -12.47), 4.5, 0.46)
-	for side in [-1, 1]:
-		var hinge: Vector3 = vault + Vector3(side * 1.87, 0, 0.26)
-		for h in [-0.78, 0.78]:
-			round_part(hinge + Vector3.UP * h, 0.17, 0.46, BRASS)
-			trim(hinge + Vector3(-side * 0.18, h, 0.03), Vector3(0.54, 0.23, 0.18), INK, &"bronze")
-		var jamb: Vector3 = vault + Vector3(side * 3.86, 0.2, 0.02)
-		trim(jamb, Vector3(2.68, 4.1, 0.17), GREEN, &"marble")
-		for i in 10:
-			trim(jamb + Vector3(i * 0.27 - 1.21, 0, 0.12), Vector3(0.05, 4.1, 0.08), BRASS, &"bronze")
-	# A raised handwheel, with its own rim and centre spindle.
-	for i in 24:
-		var a := TAU * i / 24
-		trim(vault + Vector3(sin(a) * 0.65, cos(a) * 0.65, 0.68), Vector3(0.184, 0.066, 0.07), BRASS, &"bronze", -a)
-	for i in 3:
-		trim(vault + Vector3.BACK * 0.68, Vector3(0.058, 1.28, 0.06), BRASS, &"bronze", i * PI / 3)
-	round_part(vault + Vector3.BACK * 0.6, 0.16, 0.34, INK, &"bronze", true)
-	# A shaded work light separates the clerk from the vault door.
-	_downlight(Vector3(-15.2, LOW + 3.65, -7.32), Color("#ffdeb0"), 2.04, 5.92, 50, true)
-	var desk := Vector3(-15, LOW, -8.4)
-	_writing_set(desk + Vector3(-0.48, 1, 0.13))
-	_counter(desk, "APPOINTMENTS", 4.2)
-	_paper(desk + Vector3(0.4, 1.02, 0.2), "VISITORS")
-	for i in 5:
-		trim(desk + Vector3(1.45, 1.037 + i * 0.074, 0), Vector3(0.59, 0.072, 0.44), RED if i % 2 else GREEN, &"fabric", 0).rotation.y = 0.04 * i
-	for side in [-1, 1]:
-		var p := desk + Vector3(side * 3.02, 0, -0.6)
-		box("Screen", p + Vector3.UP * 0.54, Vector3(1.82, 1.08, 0.14), WALNUT, true, &"oak")
-		for j in 11:
-			trim(p + Vector3(-0.87 + 0.174 * j, 1.68, 0), Vector3(0.044, 1.28, 0.044), BRASS, &"bronze")
-		trim(p + Vector3.UP * 2.32, Vector3(1.88, 0.085, 0.14), BRASS, &"bronze")
-	trim(Vector3(-15, LOW + 0.009, -5.8), Vector3(6.5, 0.016, 3.9), RED, &"carpet")
-	for x in [-18, -12]:
-		trim(Vector3(x, LOW + 0.02, -5.8), Vector3(0.048, 0.01, 3.84), BRASS)
-	for run in [[-6.6, -8.38, 3.5, 1.52], [-5.54, -4.15, 1.52, 7], [-3.49, -1.36, 2.62, 1.42], [-2, -2.95, 1.48, 4.63]]:
-		trim(Vector3(run[0], LOW + 0.012, run[1]), Vector3(run[2], 0.017, run[3]), GREEN, &"carpet")
-	plaque("PRIVATE VIEWING", Vector3(-2, LOW + 2.45, -7.7), 3.45)
-	plaque("←   PRIVATE VIEWING", Vector3(-5.83, LOW + 2.6, -6.45), 2.76, 0.44, PI)
-	plaque("HALL   ↑", Vector3(-8, LOW + 2.86, -6.46), 2.2, 0.45, PI)
 
 
 func _period_details() -> void:

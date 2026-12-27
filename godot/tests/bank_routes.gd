@@ -63,6 +63,33 @@ func _pick(id: int, expected: Stage) -> void:
 	_use(bank.mounts[bank.order.find(id)].position, expected)
 
 
+func _visit_reception() -> void:
+	await _walk([Vector2(-10.45, -8.6), Vector2(-10.45, -2.75), Vector2(Bank.RECEPTION.x, -2.75)])
+	_use(Bank.RECEPTION + Vector3(0.19, 1.12, 0.14), Stage.PROOF)
+	_check(bank.target == "register" and "Room 1" in m.prompt, "The attendant directs Kit to the certificate")
+	await _walk([Vector2(Bank.VAULT_X, -2.75), Vector2(Bank.VAULT_X, -5.84)])
+	_use(Vector3(Bank.VAULT_X, Bank.LOW + 1.38, Bank.GRILLE_Z + 0.19), Stage.PROOF)
+	_check(bank.target == "gate" and "picture frame" in m.prompt, "The secure gate is a story beat")
+	m.player.rotation.y = 0
+	Input.action_press("move_forward")
+	for i in 100:
+		m.player._physics_process(1.0 / 60)
+	Input.action_release("move_forward")
+	m.player.velocity = Vector3.ZERO
+	_check(m.player.position.z > Bank.GRILLE_Z and m.player.position.z < Bank.GRILLE_Z + 0.6,
+		"The gate physically stops the player")
+	var space := m.get_world_3d().direct_space_state
+	for x in [-20.4, -18.7, -15.15, -13.7, -11.65]:
+		var point := Vector3(x, Bank.LOW + 1.55, Bank.GRILLE_Z)
+		var ray := PhysicsRayQueryParameters3D.create(point + Vector3.BACK, point + Vector3.FORWARD, Bank.GEOMETRY)
+		_check(space.intersect_ray(ray).get("collider") == bank.get_node("Locked grille"), "Full grille span at %s" % x)
+	var side := Vector3(Bank.RETURN_X, Bank.LOW + 1.55, -9.2)
+	var query := PhysicsRayQueryParameters3D.create(side + Vector3.RIGHT, side + Vector3.LEFT, Bank.GEOMETRY)
+	_check(not space.intersect_ray(query).is_empty(), "No passage around the grille from the stairs")
+	_check(m.notice.is_empty() and not m.primary_secured, "Reception is public and cannot grant the first dollar")
+	await _walk([Vector2(Bank.VAULT_X, -2.75), Vector2(-10.45, -2.75), Vector2(-10.45, -8.6), Vector2(-8, -8.6)])
+
+
 func _visit(job: int, alternate: bool) -> void:
 	game._ui._screen.find_child("Job5", true, false).pressed.emit()
 	game._ui._screen.find_child("Route%d" % job, true, false).pressed.emit()
@@ -88,7 +115,9 @@ func _visit(job: int, alternate: bool) -> void:
 	await _walk([Vector2(x, 9), Vector2(x, Bank.DESKS[desk].z + 1.9)])
 	_use(Bank.DESKS[desk] + Vector3.UP * 1.3, Stage.PROOF)
 	if job == Bank.DIVIDEND and not alternate:
-		await _walk([Vector2(x, 6), Vector2(-8, 6), Vector2(-8, -8.6), Vector2(-5.5, -8.6), Vector2(-5.5, -1), Vector2(-2, -1), Vector2(-2, -4.7)])
+		await _walk([Vector2(x, 6), Vector2(-8, 6), Vector2(-8, -8.6)])
+		await _visit_reception()
+		await _walk([Vector2(-5.5, -8.6), Vector2(-5.5, -1), Vector2(-2, -1), Vector2(-2, -4.7)])
 		_check(absf(m.player.position.y - Bank.LOW) < 0.1, "Descend to the booth")
 		_use(Bank.DESKS.viewing + Vector3(-0.91, 1.1, 0.12), Stage.PROOF)
 		_use(Bank.DESKS.viewing + Vector3(0, 1.1, 0.12), Stage.QUIZ)

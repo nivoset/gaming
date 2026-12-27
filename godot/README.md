@@ -32,7 +32,7 @@ Guards can hear a coin within 14 m and ordinary footsteps within 4.2 m in restri
 
 ### Union Mercantile Bank
 
-- **The Last Dividend** takes you left to Nell at Payroll. Compare the staff number and her old name with the certificates. Take the west staircase down and follow the green runner around the partition, or go up the east stairs and cross the bridge to the trust hearing.
+- **The Last Dividend** takes you left to Nell at Payroll. Compare the staff number and her old name with the certificates. Take the west staircase down, turn right and follow the green runner to Room 1. You can also turn left at the landing to ask the attendant for directions or look through the locked brass grille. For the alternate route, go up the east stairs and cross the bridge to the trust hearing.
 - **The Founders’ Cup** takes you right to the arcade. Read the rubbing, choose a corrected dedication at rehearsal upstairs and take it to the lectern. You can also bring the engraver straight to the microphone below the hall clock.
 - **The first dollar** is on the red table. Stand on the entrance side and look at each bill. Compare its last two digits and crease with the souvenir. A missed guess is harmless.
 - Once Kit holds both dollars, **Tab** shows the order in which the clerk and photographer watch. Look at the brass frame, green ledger or Collins on the right and press **E**. Each turn waits for you. A watched placement ends that demonstration. You keep the invitation and can try again, but the witness remains on the record.

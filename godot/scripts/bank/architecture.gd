@@ -161,7 +161,10 @@ func _lights() -> void:
 				trim(Vector3(x, y, z), Vector3(2.4, 0.12, 0.62), GLARE, &"lamp")
 				_downlight(Vector3(x, y - 0.14, z), Color("#ffdfad"), 1.28, 6.3, 64)
 	for x in [-15, -7, 0]:
-		for z in [-8, 2]:
+		for z in [-9.15, 3.15]:
+			for side in [-1, 1]:
+				round_part(Vector3(x + side, -0.48, z), 0.018, 0.3, BRASS)
+			trim(Vector3(x, -0.606, z), Vector3(2.87, 0.074, 0.67), INK, &"bronze")
 			trim(Vector3(x, -0.66, z), Vector3(2.8, 0.09, 0.6), GLARE, &"lamp")
 			_downlight(Vector3(x, -0.83, z), Color("#f6e4c4"), 1.44, 6.4, 64)
 

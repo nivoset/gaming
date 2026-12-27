@@ -1,6 +1,7 @@
 extends "res://scripts/venue_geometry.gd"
 
-const Finishes := preload("res://scripts/museum/finishes.gd")
+const Finishes := preload("res://scripts/bank/finishes.gd")
+const Millwork := preload("res://scripts/bank/millwork.gd")
 const Paper := preload("res://scripts/den_paper.gd")
 const TOP := 4.4
 const LOW := -4.4
@@ -18,25 +19,52 @@ var finishes := {}
 var display_font := Paper.face(Paper.TITLE, 740)
 
 
+var _profiles := {}
+var _footprints := {}
+
+
+func _profile(at: Vector3, size: Vector3, corner: float, arris: float, tint: Color, finish: StringName, parent: Node3D = self) -> MeshInstance3D:
+	var key := [size, corner, arris]
+	if not _profiles.has(key):
+		_profiles[key] = Millwork.slab(size, corner, arris)
+	var part := MeshInstance3D.new()
+	part.mesh = _profiles[key]
+	part.material_override = finish_material(finish, tint)
+	part.position = at
+	parent.add_child(part)
+	return part
+
+
+func _contact(at: Vector3, area: Vector2, spread: float, opacity: float, parent: Node3D = self) -> void:
+	var key := [area, spread, opacity]
+	if not _footprints.has(key):
+		var mat := ShaderMaterial.new()
+		mat.shader = preload("res://scripts/bank/contact.gdshader")
+		mat.set_shader_parameter("footprint", area)
+		mat.set_shader_parameter("spread", spread)
+		mat.set_shader_parameter("opacity", opacity)
+		var plane := PlaneMesh.new()
+		plane.size = area + Vector2.ONE * spread * 2
+		plane.material = mat
+		_footprints[key] = plane
+	var node := MeshInstance3D.new()
+	node.mesh = _footprints[key]
+	node.position = at
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(node)
+
+
 func finish_material(key: StringName, tint: Color) -> StandardMaterial3D:
+	# Brass is used for railings, frames, lettering surrounds and hardware.
+	# Other bronze requests include iron, clock hands and the steel vault.
+	if tint == BRASS and key in [&"", &"bronze"]:
+		key = &"brass"
 	if key == &"":
 		return super.finish_material(key, tint)
 	if not finishes.has(key):
 		finishes[key] = {}
 	if not finishes[key].has(tint):
-		var mat := Finishes.make(key, tint)
-		if key == &"lamp":
-			mat.albedo_texture = null
-			mat.emission_enabled = true
-			mat.emission = tint
-			mat.emission_energy_multiplier = 1.9
-		elif key == &"bronze":
-			mat.metallic = 0.32
-		elif key == &"marble":
-			mat.albedo_texture = preload("res://assets/museum/linden_stone_albedo.png")
-			mat.roughness = 0.22
-			mat.uv1_scale = Vector3.ONE * 0.37
-		finishes[key][tint] = mat
+		finishes[key][tint] = Finishes.make(key, tint)
 	return finishes[key][tint]
 
 
@@ -57,7 +85,7 @@ func round_part(at: Vector3, r: float, h: float, tint: Color, key := &"bronze", 
 	mesh.top_radius = r
 	mesh.bottom_radius = r
 	mesh.height = h
-	mesh.radial_segments = 48 if r > 0.25 else 12
+	mesh.radial_segments = 48 if r > 0.25 else 24
 	var node := MeshInstance3D.new()
 	node.mesh = mesh
 	node.position = at
@@ -93,30 +121,32 @@ func plaque(words: String, at: Vector3, width: float, height := 0.46, yaw := 0.0
 
 
 func _lights() -> void:
-	var sky := ProceduralSkyMaterial.new()
-	sky.sky_top_color = Color("#6198b5")
-	sky.sky_horizon_color = Color("#ffe2af")
-	sky.ground_horizon_color = sky.sky_horizon_color
+	var sky := ShaderMaterial.new()
+	sky.shader = preload("res://scripts/bank/hall_sky.gdshader")
 	var env := Environment.new()
 	env.sky = Sky.new()
 	env.sky.sky_material = sky
+	env.sky.process_mode = Sky.PROCESS_MODE_QUALITY
 	env.background_mode = Environment.BG_SKY
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("#ffe9d0")
-	env.ambient_light_energy = 0.59
+	env.ambient_light_color = Color("#d1d8df")
+	env.ambient_light_energy = 0.30
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_exposure = 1.05
+	env.tonemap_exposure = 0.94
 	var world := WorldEnvironment.new()
 	world.environment = env
 	add_child(world)
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-31, 29, 0)
-	sun.light_color = Color("#ffe0a7")
-	sun.light_energy = 1.03
+	sun.rotation_degrees = Vector3(-34, 11, 0)
+	sun.light_color = Color("#ffe5c0")
+	sun.light_energy = 0.47
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 55
+	sun.directional_shadow_max_distance = 42
 	sun.shadow_bias = 0.05
 	add_child(sun)
+	# A focused pool picks out the guest table without bleaching the notes.
+	_downlight(Vector3(-0.72, 6.98, 4.36), Color("#ffdda0"), 2.2, 8.5, 28, true)
 	for x in [-6.5, 0.0, 6.5]:
 		for z in [-4, 6, 10]:
 			var y := 8.99 if x == 0.0 else 5.9
@@ -124,20 +154,39 @@ func _lights() -> void:
 			round_part(Vector3(x, y, z), 0.51, 0.22, BRASS)
 			round_part(Vector3(x, y - 0.4, z), 0.435, 0.64, GLARE, &"lamp")
 			round_part(Vector3(x, y - 0.74, z), 0.47, 0.06, BRASS)
-			practical("Pendant", Vector3(x, y - 1, z), GLARE, 1.65, 10.5)
+			_downlight(Vector3(x, y - 0.86, z), Color("#ffd391"), 1.65, y + 2.3, 48)
 	for x in [-16, 16]:
 		for z in [-8, 2, 10]:
 			for y in [3.9, 9.3]:
 				trim(Vector3(x, y, z), Vector3(2.4, 0.12, 0.62), GLARE, &"lamp")
-				practical("Office ceiling", Vector3(x, y - 0.2, z), GLARE, 1.65, 8.8)
+				_downlight(Vector3(x, y - 0.14, z), Color("#ffdfad"), 1.28, 6.3, 64)
 	for x in [-15, -7, 0]:
 		for z in [-8, 2]:
 			trim(Vector3(x, -0.66, z), Vector3(2.8, 0.09, 0.6), GLARE, &"lamp")
-			practical("Viewing room", Vector3(x, -0.9, z), IVORY, 1.75, 9.0)
+			_downlight(Vector3(x, -0.83, z), Color("#f6e4c4"), 1.44, 6.4, 64)
+
+
+# A cone limits spill between the public floor and the basement.
+func _downlight(at: Vector3, tint: Color, energy: float, reach: float, angle: float, shadows := false) -> void:
+	var pool := SpotLight3D.new()
+	pool.position = at
+	pool.rotation.x = -PI / 2
+	pool.light_color = tint
+	pool.light_energy = energy
+	pool.spot_angle = angle
+	pool.spot_angle_attenuation = 1.45
+	pool.spot_range = reach
+	pool.spot_attenuation = 0.88
+	pool.shadow_enabled = shadows
+	pool.shadow_bias = 0.028
+	pool.light_specular = 0.72
+	add_child(pool)
 
 
 # Each floor is cut around its own staircase. Only the treads are decorative.
 func _slab(x0: float, x1: float, z0: float, z1: float, y: float, mat := &"terrazzo") -> void:
+	if y >= 0.0 and mat != &"concrete":
+		trim(Vector3((x0 + x1) / 2, y - 0.333, (z0 + z1) / 2), Vector3(x1 - x0, 0.025, z1 - z0), Color("#d5c4a4"), &"plaster")
 	box("Floor", Vector3((x0 + x1) / 2, y - 0.16, (z0 + z1) / 2), Vector3(x1 - x0, 0.32, z1 - z0), STONE, true, mat)
 
 
@@ -149,7 +198,7 @@ func _stairs(x: float, top: float, up: bool) -> void:
 		var edge: float = x + side * 1.6
 		var rail := box("Rail", Vector3(edge, top - 1.64, -2.4), Vector3(0.12, 1.12, 9.84), WALNUT, true, &"oak")
 		rail.rotation.x = atan(0.5 if up else -0.5)
-		var cap := trim(Vector3(edge, top - 1, -2.4), Vector3(0.16, 0.08, 9.88), BRASS, &"bronze")
+		var cap := _profile(Vector3(edge, top - 1, -2.4), Vector3(0.16, 0.08, 9.88), 0.05, 0.035, BRASS, &"brass")
 		cap.rotation.x = rail.rotation.x
 		# Close the well at the high floor and the underside of the rising stair.
 		if up:
@@ -172,10 +221,10 @@ func _stairs(x: float, top: float, up: bool) -> void:
 func _balustrade(at: Vector3, length: float, along_z: bool) -> void:
 	var axis := Vector3.BACK if along_z else Vector3.RIGHT
 	box("Brass rail", at + Vector3.UP * 0.51, axis * (length - 0.12) + Vector3(0.12, 1.02, 0.12), GREEN, true, &"marble")
-	trim(at + Vector3.UP * 1.06, axis * length + Vector3(0.16, 0.09, 0.16), BRASS, &"bronze")
-	trim(at + Vector3.UP * 0.15, axis * length + Vector3(0.15, 0.055, 0.15), BRASS, &"bronze")
+	_profile(at + Vector3.UP * 1.06, axis * length + Vector3(0.16, 0.09, 0.16), 0.065, 0.039, BRASS, &"brass")
+	_profile(at + Vector3.UP * 0.15, axis * length + Vector3(0.15, 0.055, 0.15), 0.04, 0.023, BRASS, &"brass")
 	for i in ceili(length):
-		trim(at + axis * (i + 0.5 - length / 2) + Vector3.UP * 0.57, Vector3(0.14, 0.87, 0.14), BRASS, &"bronze")
+		_profile(at + axis * (i + 0.5 - length / 2) + Vector3.UP * 0.58, Vector3(0.14, 0.89, 0.14), 0.029, 0.008, BRASS, &"brass")
 
 
 func shell() -> void:

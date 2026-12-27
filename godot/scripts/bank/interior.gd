@@ -38,27 +38,66 @@ func _paper(at: Vector3, title: String, tilt := 0.0) -> void:
 
 
 func _lamp(at: Vector3) -> void:
-	round_part(at + Vector3.UP * 0.024, 0.137, 0.048, BRASS)
-	round_part(at + Vector3.UP * 0.224, 0.019, 0.41, BRASS)
-	trim(at + Vector3.UP * 0.46, Vector3(0.4, 0.15, 0.22), GREEN, &"marble")
-	trim(at + Vector3.UP * 0.378, Vector3(0.37, 0.018, 0.19), GLARE, &"lamp")
+	_contact(at + Vector3.UP * 0.003, Vector2(0.13, 0.13), 0.17, 0.58)
+	for tier in [[0.018, 0.144, 0.036], [0.049, 0.114, 0.03], [0.08, 0.047, 0.07], [0.228, 0.017, 0.29]]:
+		round_part(at + Vector3.UP * tier[0], tier[1], tier[2], BRASS)
+	# Emerald glass shade and rolled metal lip on a brass yoke.
+	_profile(at + Vector3.UP * 0.444, Vector3(0.436, 0.153, 0.235), 0.083, 0.071, Color("#17634b"), &"pool")
+	_profile(at + Vector3.UP * 0.379, Vector3(0.45, 0.026, 0.25), 0.062, 0.009, BRASS, &"brass")
+	trim(at + Vector3.UP * 0.36, Vector3(0.36, 0.014, 0.18), GLARE, &"lamp")
+	for side in [-1, 1]:
+		round_part(at + Vector3(0.225 * side, 0.432, 0), 0.024, 0.039, BRASS).rotation.z = PI / 2
+		trim(at + Vector3(0.12 * side, 0.364, 0), Vector3(0.252, 0.012, 0.014), BRASS, &"brass", side * 0.47)
+	_downlight(at + Vector3(0, 0.34, 0.03), Color("#ffd293"), 1.48, 0.88, 68)
 
 
 func _counter(p: Vector3, title: String, width := 3.7, tint := GREEN) -> void:
-	box(title, p + Vector3.UP * 0.48, Vector3(width - 0.16, 0.96, 0.92), WALNUT, true, &"oak")
-	trim(p + Vector3.UP * 0.946, Vector3(width, 0.108, 1.13), GREEN, &"marble")
-	trim(p + Vector3(0, 0.88, 0.49), Vector3(width, 0.045, 0.08), BRASS, &"bronze")
-	trim(p + Vector3(0, 0.095, 0.46), Vector3(width - 0.1, 0.15, 0.08), INK)
-	plaque(title, p + Vector3(0, 0.52, 0.49), width - 0.42, 0.48, 0, tint)
-	_lamp(p + Vector3(-width / 2 + 0.33, 1, -0.32))
+	# Keep the same footprint and interaction plane at 1 m. The stone and
+	# joinery wrap a single collision body, including on the narrower lectern.
+	var body := box(title, p + Vector3.UP * 0.48, Vector3(width - 0.16, 0.96, 0.92), WALNUT, true, &"oak")
+	var cabinet := body.get_node("Surface") as MeshInstance3D
+	cabinet.mesh = _carcass(width)
+	_contact(p + Vector3.UP * 0.013, Vector2(width - 0.29, 0.78), 0.49, 0.68)
+	trim(p + Vector3.UP * 0.071, Vector3(width - 0.32, 0.142, 0.76), Color("#241b16"))
+	trim(p + Vector3.UP * 0.157, Vector3(width - 0.14, 0.074, 0.94), WALNUT, &"oak")
+	trim(p + Vector3.UP * 0.196, Vector3(width - 0.135, 0.012, 0.945), BRASS)
+	var bays := maxi(3, 2 * floori(width / 2.6) + 1)
+	var spacing := (width - 0.26) / bays
+	for i in bays + 1:
+		var x := (i - 0.5 * bays) * spacing
+		trim(p + Vector3(x, 0.489, 0.445), Vector3(0.094, 0.596, 0.064), OAK, &"oak")
+		trim(p + Vector3(x, 0.489, 0.479), Vector3(0.012, 0.588, 0.008), BRASS)
+		if i < bays:
+			var panel := p + Vector3(x + spacing * 0.5, 0.48, 0.426)
+			trim(panel, Vector3(spacing - 0.15, 0.488, 0.028), OAK, &"oak")
+	for side in [-1, 1]:
+		trim(p + Vector3(side * (width * 0.5 - 0.095), 0.48, 0), Vector3(0.053, 0.61, 0.91), WALNUT, &"oak")
+	trim(p + Vector3.UP * 0.756, Vector3(width - 0.105, 0.064, 0.969), OAK, &"oak")
+	trim(p + Vector3.UP * 0.784, Vector3(width - 0.146, 0.037, 0.938), Color("#211810"))
+	_profile(p + Vector3.UP * 0.806, Vector3(width - 0.04, 0.033, 1.078), 0.064, 0.011, BRASS, &"brass")
+	var top := _profile(p + Vector3.UP * 0.91, Vector3(width, 0.18, 1.13), 0.095, 0.032, GREEN, &"marble")
+	top.name = "Verde slab"
+	var sign_width := minf(width - 0.47, maxf(1.68, title.length() * 0.158))
+	var board := p + Vector3(0, 0.489, 0.498)
+	plaque(title, board, sign_width, 0.315, 0, tint.darkened(0.24))
+	for side in [-1, 1]:
+		round_part(board + Vector3(side * (sign_width / 2 - 0.066), 0, 0.052), 0.016, 0.009, BRASS, &"brass", true)
+	_lamp(p + Vector3(-width / 2 + 0.33, 1, -0.30))
+
+
+func _carcass(width: float) -> BoxMesh:
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(width - 0.21, 0.59, 0.844)
+	return mesh
 
 
 func _seats(at: Vector3, count: int, tint: Color) -> void:
+	_contact(at + Vector3.UP * 0.012, Vector2(count * 0.69, 0.41), 0.49, 0.43)
 	box("Vinyl seats", at + Vector3.UP * 0.37, Vector3(count * 0.75, 0.14, 0.62), INK)
 	for i in count:
 		var p := at + Vector3.RIGHT * (i - (count - 1) * 0.5) * 0.75
-		trim(p + Vector3.UP * 0.49, Vector3(0.69, 0.125, 0.68), tint, &"painted_metal")
-		trim(p + Vector3(0, 0.765, -0.26), Vector3(0.69, 0.49, 0.11), tint, &"painted_metal").rotation.x = -0.16
+		_profile(p + Vector3.UP * 0.49, Vector3(0.69, 0.125, 0.68), 0.069, 0.05, tint, &"painted_metal")
+		_profile(p + Vector3(0, 0.765, -0.26), Vector3(0.69, 0.11, 0.49), 0.053, 0.04, tint, &"painted_metal").rotation.x = PI / 2 - 0.16
 		round_part(p + Vector3.UP * 0.17, 0.055, 0.34, BRASS)
 		round_part(p + Vector3.UP * 0.03, 0.23, 0.06, INK)
 
@@ -140,6 +179,62 @@ func _offices() -> void:
 		plaque(words, Vector3(x, 2.31, 4.18), 2.85, 0.59)
 
 
+func _writing_set(p: Vector3) -> void:
+	# A bank pen in its weighted swivel socket with a short brass retainer.
+	_contact(p + Vector3.UP * 0.003, Vector2(0.29, 0.17), 0.08, 0.54)
+	_profile(p + Vector3.UP * 0.023, Vector3(0.325, 0.046, 0.19), 0.04, 0.012, INK, &"bronze")
+	_profile(p + Vector3.UP * 0.049, Vector3(0.29, 0.012, 0.16), 0.023, 0.005, BRASS, &"brass")
+	var socket := Node3D.new()
+	add_child(socket)
+	socket.position = p + Vector3(-0.058, 0.056, 0)
+	socket.rotation.z = -0.48
+	round_part(Vector3.UP * 0.042, 0.029, 0.088, BRASS, &"brass", false, socket)
+	round_part(Vector3.UP * 0.177, 0.014, 0.203, INK, &"", false, socket)
+	round_part(Vector3.UP * 0.257, 0.0165, 0.018, BRASS, &"brass", false, socket)
+	_cord(p + Vector3(0.073, 0.3, 0), p + Vector3(0.104, 0.056, 0), 0.14, 0.0035, BRASS)
+
+
+func _cord(start: Vector3, end: Vector3, bend: float, radius: float, tint: Color) -> void:
+	var pen_chain := tint == BRASS
+	var offset := (Vector3.RIGHT if pen_chain else Vector3.DOWN) * bend
+	var axis := Vector3.BACK if pen_chain else Vector3.RIGHT
+	var tube := MeshInstance3D.new()
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 17:
+		var t := i / 16.0
+		var point := start.lerp(end, t) + offset * 4 * t * (1 - t)
+		var along := end - start + offset * 4 * (1 - 2 * t)
+		var up := along.normalized().cross(axis)
+		for j in 9:
+			var angle := j * TAU / 8
+			var radial := axis * cos(angle) + up * sin(angle)
+			surface.set_normal(radial)
+			surface.set_uv(Vector2(t, j / 8.0))
+			surface.add_vertex(point + radial * radius)
+			if i > 0 and j > 0:
+				var k := i * 9 + j
+				for index in [k - 10, k - 1, k, k - 10, k, k - 9]:
+					surface.add_index(index)
+	surface.generate_tangents()
+	tube.mesh = surface.commit()
+	tube.material_override = finish_material(&"brass" if pen_chain else &"fabric", tint)
+	add_child(tube)
+
+
+func _teller_window(x: float) -> void:
+	# The pass-through tray sits below a speaking aperture.
+	for j in range(-5, 6):
+		var bottom := 1.0 if abs(j) > 2 else 1.97 - 0.055 * j * j
+		round_part(Vector3(x + j * 0.18, (3.47 + bottom) / 2, -8.12), 0.028, 3.47 - bottom, BRASS)
+		if abs(j) <= 2:
+			round_part(Vector3(x + j * 0.18, bottom, -8.12), 0.042, 0.074, BRASS)
+	var tray := Vector3(x, 1.013, -7.94)
+	_profile(tray, Vector3(0.87, 0.026, 0.57), 0.054, 0.011, BRASS, &"brass")
+	trim(tray + Vector3.UP * 0.014, Vector3(0.78, 0.005, 0.51), INK, &"fabric")
+	_writing_set(Vector3(x + 0.73, 1, -7.76))
+
+
 func _hall() -> void:
 	# The queue sits behind the presentation, leaving a clear central aisle.
 	_counter(Vector3(0, 0, -8.1), "UNION   •   1922", 12.2)
@@ -148,21 +243,30 @@ func _hall() -> void:
 	for i in 5:
 		var x := (i - 2) * 2.28
 		plaque("0" + str(i + 1), Vector3(x, 2.7, -7.95), 0.84, 0.5)
-		for j in range(-5, 6):
-			trim(Vector3(x + j * 0.18, 2.21, -8.12), Vector3(0.046, 2.45, 0.07), BRASS, &"bronze")
-	for y in [1.36, 2.26, 3.47, 3.62]:
-		trim(Vector3(0, y, -8.05), Vector3(12.2, 0.065, 0.12), BRASS, &"bronze")
+		_teller_window(x)
+	for y in [2.26, 3.47, 3.62]:
+		_profile(Vector3(0, y, -8.05), Vector3(12.2, 0.065, 0.12), 0.04, 0.028, BRASS, &"brass")
 	for side in [-1, 1]:
 		for z in [-1.2, 1.1]:
 			_seats(Vector3(side * 5.8, 0, z), 4, RED if z < 0 else ORANGE)
 		for z in [3.35, 5.1, 6.85]:
 			var p := Vector3(side * 3.3, 0, z)
-			round_part(p + Vector3.UP * 0.035, 0.2, 0.07, BRASS)
+			_contact(p + Vector3.UP * 0.012, Vector2(0.2, 0.2), 0.23, 0.59)
+			round_part(p + Vector3.UP * 0.027, 0.207, 0.054, BRASS)
+			round_part(p + Vector3.UP * 0.061, 0.163, 0.029, BRASS)
+			round_part(p + Vector3.UP * 0.109, 0.073, 0.07, BRASS)
 			round_part(p + Vector3.UP * 0.51, 0.035, 0.96, BRASS)
-			round_part(p + Vector3.UP, 0.083, 0.13, BRASS)
+			round_part(p + Vector3.UP * 0.968, 0.074, 0.061, BRASS)
+			var crown := MeshInstance3D.new()
+			var ball := SphereMesh.new()
+			ball.radius = 0.095
+			ball.height = 0.19
+			crown.mesh = ball
+			crown.material_override = finish_material(&"brass", BRASS)
+			crown.position = p + Vector3.UP * 1.06
+			add_child(crown)
 			if z < 6:
-				var rope := trim(p + Vector3(0, 0.89, 0.875), Vector3(0.068, 0.068, 1.75), RED)
-				rope.rotation.y = 0.0
+				_cord(p + Vector3.UP * 0.955, p + Vector3(0, 0.955, 1.75), 0.265, 0.036, RED)
 		for x in [5.7, 8]:
 			trim(Vector3(side * x, 6.65, -8.12), Vector3(1.55, 4.41, 0.065), RED, &"fabric")
 			lettering("50", Vector3(side * x, 7.2, -8.07), 0.92, BRASS)
@@ -205,22 +309,29 @@ func cash(parent: Node3D, id: int) -> Node3D:
 
 func _exhibition() -> void:
 	_counter(DESKS.table, "THE FIRST DOLLAR", 4.5, RED)
+	_writing_set(DESKS.table + Vector3(1.58, 1, 0.035))
 	order.shuffle()
 	for i in 3:
 		var mount := Node3D.new()
 		add_child(mount)
 		mount.position = DESKS.table + Vector3(0.91 * (i - 1), 1.24, 0.07)
 		mount.rotation.x = -0.45
-		trim(Vector3.ZERO, Vector3(0.81, 0.48, 0.06), BRASS, &"bronze", 0, mount)
+		_profile(Vector3.ZERO, Vector3(0.84, 0.076, 0.49), 0.034, 0.014, BRASS, &"brass", mount).rotation.x = PI / 2
+		# Counter-rotate the foot so its lower face sits on the 1 m worktop.
+		var foot := Vector3(0, -0.2175, 0.095).rotated(Vector3.RIGHT, -mount.rotation.x)
+		_profile(foot, Vector3(0.79, 0.045, 0.24), 0.035, 0.012, BRASS, &"brass", mount).rotation.x = 0.45
 		trim(Vector3(0, 0, 0.035), Vector3(0.78, 0.45, 0.022), RED, &"fabric", 0, mount)
 		var bill := cash(mount, order[i])
 		bill.position = Vector3(0, 0.045, 0.055)
 		bill.scale = Vector3.ONE * 1.43
-		lettering("0" + str(i + 1), Vector3(0, -0.165, 0.055), 0.085, IVORY, 0, mount)
+		lettering("0" + str(i + 1), Vector3(0, -0.143, 0.055), 0.07, IVORY, 0, mount)
 		mounts.append(mount)
 	add_child(ceremony)
 	ceremony.visible = false
-	trim(FRAME, Vector3(0.93, 0.47, 0.066), BRASS, &"bronze", 0, ceremony)
+	_profile(FRAME, Vector3(0.97, 0.086, 0.49), 0.036, 0.017, BRASS, &"brass", ceremony).rotation.x = PI / 2
+	_profile(FRAME + Vector3(0, -0.20, 0), Vector3(1.04, 0.06, 0.24), 0.04, 0.014, BRASS, &"brass", ceremony)
+	_contact(FRAME - Vector3.UP * 0.226, Vector2(1, 0.19), 0.11, 0.63, ceremony)
+	_contact(BOOK - Vector3.UP * 0.036, Vector2(0.76, 0.53), 0.085, 0.58, ceremony)
 	trim(FRAME + Vector3.BACK * 0.04, Vector3(0.88, 0.42, 0.04), RED, &"fabric", 0, ceremony)
 	lettering("FRAME", FRAME + Vector3(0, -0.15, 0.065), 0.061, IVORY, 0, ceremony)
 	trim(BOOK, Vector3(0.77, 0.065, 0.55), GREEN, &"oak", 0, ceremony)
@@ -265,11 +376,14 @@ func _appointments() -> void:
 	for i in 3:
 		trim(vault + Vector3.BACK * 0.68, Vector3(0.058, 1.28, 0.06), BRASS, &"bronze", i * PI / 3)
 	round_part(vault + Vector3.BACK * 0.6, 0.16, 0.34, INK, &"bronze", true)
+	# A shaded work light separates the clerk from the vault door.
+	_downlight(Vector3(-15.2, LOW + 3.65, -7.32), Color("#ffdeb0"), 2.04, 5.92, 50, true)
 	var desk := Vector3(-15, LOW, -8.4)
+	_writing_set(desk + Vector3(-0.48, 1, 0.13))
 	_counter(desk, "APPOINTMENTS", 4.2)
 	_paper(desk + Vector3(0.4, 1.02, 0.2), "VISITORS")
 	for i in 5:
-		trim(desk + Vector3(1.45, 1.037 + i * 0.074, 0), Vector3(0.59, 0.072, 0.44), RED if i % 2 else OAK, &"oak", 0).rotation.y = 0.04 * i
+		trim(desk + Vector3(1.45, 1.037 + i * 0.074, 0), Vector3(0.59, 0.072, 0.44), RED if i % 2 else GREEN, &"fabric", 0).rotation.y = 0.04 * i
 	for side in [-1, 1]:
 		var p := desk + Vector3(side * 3.02, 0, -0.6)
 		box("Screen", p + Vector3.UP * 0.54, Vector3(1.82, 1.08, 0.14), WALNUT, true, &"oak")

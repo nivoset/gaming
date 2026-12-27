@@ -87,6 +87,7 @@ func _cast(m) -> void:
 	for person in m._guards + m._visitors:
 		person.use_baked_navigation = false
 		person.collision_mask |= GLASS
+		_contact(Vector3.UP * 0.014, Vector2(0.22, 0.14), 0.37, 0.57, person)
 
 
 func _guest(m, role: String, at: Vector3, suit: String, model: int) -> Guard:

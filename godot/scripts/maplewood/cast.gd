@@ -1,13 +1,25 @@
 extends RefCounted
 
 const Guard := preload("res://scripts/guard.gd")
-const DAY_COLLINS := [Vector3(-35, 0, -4.98), Vector3(32.8, 0, -4.98)]
-const NIGHT_COLLINS := [Vector3(32.8, 0, -4.98), Vector3(32.8, 0, 5.0), Vector3(-34.0, 0, 5.0), Vector3(-34.0, 0, -4.98)]
+# Stay on the pavement past the parked cars, then clear the garage jambs
+# in both directions. A straight return from the east turn clips the wall.
+const WEST := Vector3(-35, 0, -4.98)
+const EAST := Vector3(32.8, 0, -4.98)
+const GARAGE_WEST := Vector3(2, 0, -4.55)
+const GARAGE_EAST := Vector3(14, 0, -4.55)
+const WEST_CARS := Vector3(-5, 0, -5.16)
+const EAST_CARS := Vector3(19, 0, -5.16)
+const DAY_COLLINS := [WEST, WEST_CARS, GARAGE_WEST, GARAGE_EAST, EAST_CARS, EAST,
+	EAST_CARS, GARAGE_EAST, GARAGE_WEST, WEST_CARS]
+const NIGHT_COLLINS := [EAST, Vector3(32.8, 0, 5.0), Vector3(-34.0, 0, 5.0),
+	Vector3(-34.0, 0, -5.16), WEST_CARS, GARAGE_WEST, GARAGE_EAST, EAST_CARS]
 
 
 static func build(mission, dark: bool) -> Guard:
 	var collins := _guard(mission, "Officer Collins", NIGHT_COLLINS if dark else DAY_COLLINS)
 	collins.security = true
+	# Keep the capsule clear of sub-centimetre floor contacts on the long pavement.
+	collins.safe_margin = 0.01
 	collins.rotation.y = 0.0 if dark else -PI * 0.5
 	collins.linger_at(0, Vector3(25, 0, -3.5) if dark else Vector3(-42, 0, -13), 3.5)
 	var landing := Vector3(24.8, 3.2, -12.0)

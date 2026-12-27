@@ -1,6 +1,6 @@
 # The Quiet Ledger · Level plans and art direction
 
-The board follows [Kit’s ledger](../scripts/kit_ledger.gd). Five destinations are playable. The final chapter has a briefing and a written ending. The Marlowe remains a separate design study.
+The board follows [Kit’s ledger](../scripts/kit_ledger.gd). Five destinations are playable. The final chapter has a briefing, a written ending and a separate browser study. The Marlowe remains a separate design study.
 
 ## The story on the board
 
@@ -26,7 +26,7 @@ The map numbers below follow the original design sequence.
 | 03 · Maplewood Crescent | How does a household change between morning and night? | [Production plan](design-studies/maplewood-houses.md) · [House review](maplewood-house-review.md) |
 | 04 · Bellwether College | How far can an errand take me with my hands full? | [Room study](design-studies/bellwether-rooms.md) · [Chairs](design-studies/bellwether-chairs.md) · [Furniture and art](design-studies/bellwether-furniture.md) · [Signage](signage-review.md) |
 | 05 · Marlowe Hotel | Can I recognize where an item will be handed off next? | [Level brief and concept art](hotel-level.md) · [Interactive floor plans](hotel-plan.html) |
-| 06 · Union Mercantile Bank | Which customer owns the disputed item, and who can prove it? | [Payday and the founders’ exhibition](#06--union-mercantile-bank) |
+| 06 · Union Mercantile Bank | Which customer owns the disputed item, and who can prove it? | [Level brief](bank-level.md) · [Interactive plans and exchange](bank-plan.html) |
 | 07 · Linden City Museum | Can I tell an original from a convincing exhibition copy? | [Level brief](museum-level.md) · [Route atlas](museum-plan.html) |
 
 ## Shared direction
@@ -43,20 +43,13 @@ The first four rows are selected sRGB inputs from [mission materials](../scripts
 
 ## 06 · Union Mercantile Bank
 
-**Theme — Who does the town trust?** On payday, everyone seems to know the teller. A local foundry is closing and the bank is celebrating its founders with an exhibition of silver from the workers’ relief fund. The owners are taking credit for a gift the employees paid for.
+[The First Dollar](bank-level.md) · [Explore the building and try the job](bank-plan.html)
 
-**Look.** Start with a fictional 1920s limestone bank. A 1950s addition cuts a drive-in window into the side court. The 1968 remodeling budget bought low desks, frosted partitions and a new illuminated clock. Original bronze grilles survive above the counters. Let daylight rake across green marble writing ledges. At closing the tellers shade their windows while the mezzanine desk lamps stay on. Use ticking, rubber stamps and the abrupt silence at the end of an adding-machine run.
+On payday the foundry workers arrive for their last cheques. A birthday exhibition gives Kit a chance to hold the bank’s first dollar. It is the bill reproduced inside the ledger she took from Maplewood Crescent at ten.
 
-**Plan.** Start at the newspaper kiosk opposite the clock. The front steps lead to the banking hall. A side arcade serves the exhibition and a public stair to the community room. The upper floor holds trust offices, a boardroom and a typing pool. Below the hall, separate the staffed safe-deposit lobby and private viewing booths from records, staff lockers and plant. Keep the public pavement continuous between the front steps, arcade and tram stop. The vault is a memorable part of a supervised appointment.
+**The Last Dividend** takes Kit to a private viewing with Nell Price or to the trust hearing. **The Founders’ Cup** leads through the arcade to a disputed dedication. Both jobs give Kit a place at the comparison table. The witnesses change their attention in a different order on each visit.
 
-| Job | How the work happens | Other ways through |
-|---|---|---|
-| The Last Dividend | Recover a widow’s original share certificate. Link the married name on her letter to the maiden name in a staff photograph. A trustee brings the disputed packet to a private viewing. | Start with her appointment, trace an unclaimed dividend during the payroll clinic, or pursue the packet at the board’s evening arbitration. A clerk records its next stop. Leave via the clock steps or arcade. |
-| The Founders’ Cup | Prove who commissioned the cup. Match the maker’s sketch to the names under its base. Get the workers’ dedication read at the unveiling. | Join the history society’s rehearsal, help the photographer set up a detail shot, or bring the retired engraver’s testimony to the master of ceremonies. Hear the corrected dedication, then join the dispersing crowd or leave through the community stair. |
-
-**Planned final scene.** Both jobs converge at the bank’s first-dollar exhibition. Keep the public outcome of the chosen job in the Gazette. Give the player the final exchange of bills and the closing of the little green ledger. A child comparing the souvenir reproduction with the frame calls attention to the serial number. Cut back to the crate outside Arthur’s Market in the opening scene. Collins buys the crowd its papers. End when Kit goes back for Ruth’s copy.
-
-**First test.** Build the queue, one interview room and the community stair. Let the player see a single packet change hands from below and from the mezzanine. A late arrival can pursue the hearing. Make the window closing, change of staff and crowd movement readable without a timer.
+The final exchange belongs to the player. Place one dollar in the frame, tuck the other into the ledger and answer Detective Collins. The interactive study models the choices and the Gazette ending. The Godot mission board still opens a preview.
 
 ## 07 · Linden City Museum
 

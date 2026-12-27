@@ -18,7 +18,7 @@ The opening row is **01 · Maplewood Crescent**. After a successful job, **Next 
 
 Choose **Kit’s ledger** beneath the framed paper to read six memories in her own words. For the route Kit remembers, choose **Dean for a Day** at college and **Opening Night** at the museum. Each results slip reflects the job you actually chose. **Read ending** reveals the bank finale.
 
-**06 · Union Mercantile Bank** opens a preview of *The Last Dividend* and *The Founders’ Cup*. Neither job is playable yet. Choose **Mission board** or press **Esc** to return to the bank row.
+**06 · Union Mercantile Bank** opens a preview of *The Last Dividend* and *The Founders’ Cup*. The [interactive floor plans and exchange](docs/bank-plan.html) are a separate browser prototype. The 3D level is still in design. Choose **Mission board** or press **Esc** to return to the bank row.
 
 **Controls** opens a reference sheet from the board or pause menu. **Quit** closes the game after confirmation.
 
@@ -105,7 +105,7 @@ Keep each executable and its own `Linden.pck` together. The [material audit](tes
 
 ## Level plans and art direction
 
-See the [level index](docs/level-plans.md) for the design studies, [color chart](docs/design-studies/level-colors.svg), and the bank proposal.
+See the [level index](docs/level-plans.md) for the design studies, [color chart](docs/design-studies/level-colors.svg), and [The First Dollar](docs/bank-level.md) for the bank finale.
 
 ### Planned level · The Marlowe Hotel
 

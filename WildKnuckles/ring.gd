@@ -565,19 +565,16 @@ func _input(event):
 				get_viewport().set_input_as_handled()
 				change_mode()
 				return
-			if side>=0 or point.y<110:
+			if side>=0:
 				return
 			side = int(point.x>width/2)
-			if ids[side]!=-1 or min(point.x,width-point.x)>width*0.36:
+			if ids[side]!=-1:
 				return
 			ids[side] = event.index
 			ready_at[side] = point
 			pos[side] = point
 		elif side>=0:
-			if (side==0 and point.x>width/2) or (side==1 and point.x<width/2):
-				ids[side] = -1
-				pause_bout()
-				return
+			# Only touch-down chooses a hand. Follow its ID across the whole screen.
 			pos[side] = point
 			if active:
 				track(side)

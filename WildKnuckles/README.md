@@ -1,4 +1,4 @@
-# Wild Knuckles 0.9
+# Wild Knuckles 0.10
 
 A landscape, first-person arcade boxing ladder for Android 7 or newer with OpenGL ES 3, two simultaneous touches and an accelerometer. This is an offline debug build. The only permission requested is vibration. No account or network connection required.
 
@@ -14,9 +14,9 @@ Choose Enter Ring, then tap Practice Bag before setting your grip or while pause
 
 Your health is the turquoise bar on the left edge. Your opponent’s health is the red bar on the right. Both empty from the top. The short yellow bar under YOU shows stamina.
 
-1. Hold the phone in a comfortable neutral landscape position. Put one thumb near the lower part of each bracket. Hold still for 0.35 seconds to set the two home dots and calibrate neutral tilt.
+1. Hold the phone in a comfortable neutral landscape position. Start with one thumb on each side. The brackets suggest a comfortable starting position. Hold still for 0.35 seconds to set the two home dots and calibrate neutral tilt.
 2. Keep both thumbs down. Slide either thumb straight up for a jab or diagonally up toward the center for a cross. For an uppercut, trace the bottom of a J inward, then rise sharply. Mirror the motion on the right. Slide one thumb inward horizontally and hold briefly or return it for a hook. A second swipe during the last 0.23 seconds of a punch queues one follow-up.
-3. Return to your dot to rearm that hand. Slide both thumbs inward together to guard. Stay on your own half. Return both thumbs to release.
+3. Return to your dot to rearm that hand. Slide both thumbs inward together to guard. Once set, either thumb can travel anywhere on screen, even across the center line. Return both thumbs to release.
 4. Read the incoming glove. Tilt away from it shortly before impact, then return to center. A continuous lean lasts 0.74 seconds. Teal attacks can also be blocked. Red hooks and smashes break through a block. When a smash flashes gold, a well-timed jab can interrupt it.
 5. Lift either thumb to pause. Replace it and hold still to resume. After switching apps, put both thumbs back down. A fresh grip recalibrates neutral tilt.
 
@@ -52,8 +52,8 @@ Open project.godot in Godot 4.7.2. Godot renders the player arms and all gloves 
 
 Configure the Godot Android SDK, Java and debug keystore paths in Editor Settings and install the matching official templates. This build used OpenJDK 21, Android build tools 35.0.0 and Godot 4.7.2 stable. Use your own Android debug key. A different signing key requires removing the prior debug install before installing its replacement.
 
-    godot --headless --export-debug Android ../WildKnuckles-v9-dev.apk
-    adb install -r ../WildKnuckles-v9-dev.apk
+    godot --headless --export-debug Android ../WildKnuckles-v10-dev.apk
+    adb install -r ../WildKnuckles-v10-dev.apk
 
 ## Replay tests
 

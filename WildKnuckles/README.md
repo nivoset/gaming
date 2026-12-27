@@ -1,4 +1,4 @@
-# Wild Knuckles 0.10
+# Wild Knuckles 0.11
 
 A landscape, first-person arcade boxing ladder for Android 7 or newer with OpenGL ES 3, two simultaneous touches and an accelerometer. This is an offline debug build. The only permission requested is vibration. No account or network connection required.
 
@@ -8,7 +8,7 @@ The gym closes Friday. Collect three signatures and challenge your old teammate 
 
 ## Practice
 
-Choose Enter Ring, then tap Practice Bag before setting your grip or while paused between exchanges. Set both thumbs, swipe and return each thumb to its dot. The swinging heavy bag shows the hand, move, hit count and cumulative base power. No timer, attacks or stamina limit. Lift a thumb and tap Back to Fight to return to the paused bout. Reposition both thumbs to resume.
+Choose Enter Ring, then tap Practice Bag before setting your grip or while paused between exchanges. Set both thumbs and chain swipes from wherever each thumb lands. The swinging heavy bag shows the hand, move, hit count and cumulative base power. No timer, attacks or stamina limit. Lift a thumb and tap Back to Fight to return to the paused bout. Reposition both thumbs to resume.
 
 ## In the ring
 
@@ -16,7 +16,7 @@ Your health is the turquoise bar on the left edge. Your opponent’s health is t
 
 1. Hold the phone in a comfortable neutral landscape position. Start with one thumb on each side. The brackets suggest a comfortable starting position. Hold still for 0.35 seconds to set the two home dots and calibrate neutral tilt.
 2. Keep both thumbs down. Slide either thumb straight up for a jab or diagonally up toward the center for a cross. For an uppercut, trace the bottom of a J inward, then rise sharply. Mirror the motion on the right. Slide one thumb inward horizontally and hold briefly or return it for a hook. A second swipe during the last 0.23 seconds of a punch queues one follow-up.
-3. Return to your dot to rearm that hand. Slide both thumbs inward together to guard. Once set, either thumb can travel anywhere on screen, even across the center line. Return both thumbs to release.
+3. Each dot follows its thumb after a brief break in movement (85 ms). Start the next swipe there. Near the top edge, slide down to make room and swipe up again. Slide both thumbs inward together to guard. Once set, either thumb can travel anywhere on screen, even across the center line. Spread your thumbs to release.
 4. Read the incoming glove. Tilt away from it shortly before impact, then return to center. A continuous lean lasts 0.74 seconds. Teal attacks can also be blocked. Red hooks and smashes break through a block. When a smash flashes gold, a well-timed jab can interrupt it.
 5. Lift either thumb to pause. Replace it and hold still to resume. After switching apps, put both thumbs back down. A fresh grip recalibrates neutral tilt.
 
@@ -41,7 +41,7 @@ Land a punch in the first 0.52 seconds of an opening to earn a bolt. Bank up to 
 
 There are three 60-second rounds with short automatic breaks. Damage scores one point per health lost. A knockdown adds 40 points. The three dots beside each name count knockdowns in that round. Three in a round end the bout by TKO. After the final bell the higher score wins. A draw allows a rematch.
 
-If knocked down, keep contact and swipe up with alternating thumbs, returning to the dots between strokes. Reach the displayed target before ten. The first two rivals can get up once, the last two twice. Tap the result action to advance, retry, or see the ending.
+If knocked down, keep contact and swipe up with alternating thumbs. Reach the displayed target before ten. The first two rivals can get up once, the last two twice. Tap the result action to advance, retry, or see the ending.
 
 ## Build
 
@@ -52,14 +52,15 @@ Open project.godot in Godot 4.7.2. Godot renders the player arms and all gloves 
 
 Configure the Godot Android SDK, Java and debug keystore paths in Editor Settings and install the matching official templates. This build used OpenJDK 21, Android build tools 35.0.0 and Godot 4.7.2 stable. Use your own Android debug key. A different signing key requires removing the prior debug install before installing its replacement.
 
-    godot --headless --export-debug Android ../WildKnuckles-v10-dev.apk
-    adb install -r ../WildKnuckles-v10-dev.apk
+    godot --headless --export-debug Android ../WildKnuckles-v11-dev.apk
+    adb install -r ../WildKnuckles-v11-dev.apk
 
 ## Replay tests
 
     godot --headless --script tests/play.gd
     godot --headless --script tests/campaign_test.gd
     godot --headless --script tests/contact.gd
+    godot --headless --script tests/chains.gd
     godot --script tests/training.gd --fixed-fps 30 --write-movie ../training.avi
     godot --resolution 1400x630 --script tests/play.gd
     godot --resolution 1024x768 --script tests/play.gd

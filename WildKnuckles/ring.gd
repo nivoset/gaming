@@ -18,6 +18,8 @@ var home = pos.duplicate()
 var ready_at = pos.duplicate()
 var path = [[],[]]
 var spent = [false,false]
+var motion_sample = [Vector2.ZERO,Vector2.ZERO]
+const END_STROKE = 0.085
 var still = [0.0,0.0]
 var hold = 0.0
 var active = false
@@ -386,7 +388,28 @@ func resolve_attack():
 		if hp==0:
 			knockdown(0)
 
+func anchor_thumb(i):
+	home[i] = pos[i]
+	motion_sample[i] = pos[i]
+	path[i].clear()
+	spent[i] = false
+	still[i] = 0.0
+
+func settle_thumbs(dt):
+	if guard:
+		return
+	for i in 2:
+		still[i] += dt
+		# Follow the end of the swipe, including travel after punch detection.
+		# Use input time even during impact freeze. Ignore small sensor jitter.
+		if still[i]<END_STROKE:
+			continue
+		var v = offset(i)
+		if spent[i] or v.y>85 or (v.x < -50 and v.y > -50):
+			anchor_thumb(i)
+
 func advance_fight(dt,accel):
+	settle_thumbs(dt)
 	if hit_pause>0:
 		hit_pause = maxf(0,hit_pause-dt)
 		return
@@ -430,7 +453,6 @@ func advance_fight(dt,accel):
 		if stamina>=40:
 			tired = false
 	for i in 2:
-		still[i] += dt
 		if not guard and not spent[i] and path[i].size() and still[i]>0.09:
 			var move = classify(path[i])
 			if move!=3 or still[i]>0.19:
@@ -574,6 +596,10 @@ func _input(event):
 			ready_at[side] = point
 			pos[side] = point
 		elif side>=0:
+			# A downward reset can reverse straight into a fresh stroke at the screen edge.
+			var previous = offset(side)
+			if active and not guard and previous.y>85 and absf(previous.x)<45 and point.y<pos[side].y-3:
+				anchor_thumb(side)
 			# Only touch-down chooses a hand. Follow its ID across the whole screen.
 			pos[side] = point
 			if active:
@@ -606,7 +632,9 @@ func offset(i):
 
 func track(i):
 	var v = offset(i)
-	still[i] = 0
+	if pos[i].distance_squared_to(motion_sample[i])>=36:
+		motion_sample[i] = pos[i]
+		still[i] = 0
 	if down>=0 or rest>0:
 		if v.length()<36:
 			spent[i] = false
@@ -635,7 +663,7 @@ func track(i):
 			return
 		else:
 			return
-	if offset(0).x>85 and offset(1).x>85 and abs(offset(0).y)<85 and abs(offset(1).y)<85:
+	if not spent.has(true) and offset(0).x>85 and offset(1).x>85 and abs(offset(0).y)<85 and abs(offset(1).y)<85:
 		guard = true
 		pending=[]
 		timer = 0
@@ -666,6 +694,7 @@ func throw_punch(i,move):
 	if move<0 or guard:
 		return
 	spent[i] = true
+	path[i].clear()
 	if stun>0 or tired or down>=0 or rest>0 or delay>0:
 		return
 	if timer>0:
@@ -719,6 +748,7 @@ func step(dt,accel):
 			active = true
 			began = true
 			home = pos.duplicate()
+			motion_sample = pos.duplicate()
 			neutral = accel
 			delay = 0.28 if elapsed>0 else 0.0
 		return
@@ -1190,10 +1220,10 @@ func hud():
 		label("HOLD BOTH SIDES  /  TILT TO SLIP",cx,566,28)
 		label("UP   JAB      DIAGONAL IN   CROSS",cx,601,26)
 		label("J   UPPERCUT      INWARD   HOOK",cx,634,26)
-		label("BOTH IN   BLOCK     /     RETURN TO DOTS",cx,668,25)
+		label("BOTH IN   BLOCK     /     CHAIN SWIPES",cx,668,25)
 		return
 	if practice:
-		var readout = "GUARD" if guard else ("RETURN TO DOTS" if spent.has(true) else "SWIPE UP TO JAB")
+		var readout = "GUARD" if guard else ("KEEP SWIPING" if bag_hits else "SWIPE UP TO JAB")
 		if pop>0 and not guard:
 			readout=("LEFT " if hand==0 else "RIGHT ")+MOVES[punch]+"   +%d"%last_damage
 		label(readout,cx,583,41,SUN if pop>0 else MINT)
@@ -1203,7 +1233,7 @@ func hud():
 	if down>=0:
 		label(str(mini(10,1+int(count_time))),cx,282 if down==1 else 364,136,SUN,14)
 		if down==0:
-			ribbon(cx,515,"GET UP!   %d / %d"%[rises,rise_needed()],"ALTERNATE UP SWIPES  /  RETURN TO DOTS",MINT)
+			ribbon(cx,515,"GET UP!   %d / %d"%[rises,rise_needed()],"ALTERNATE UP SWIPES",MINT)
 		else:
 			if stage==3 and not stays_down():
 				ribbon(cx,363,STANCES[stance()],"WATCH FOR FOUR" if stance()==2 else "NEW PATTERN",SUN)
@@ -1247,8 +1277,6 @@ func hud():
 	var hint = "EARLY COUNTER EARNS A BOLT"
 	if tired:
 		hint = "WINDED  /  RELEASE GUARD AND SLIP"
-	elif spent.has(true) and not guard and timer<=0:
-		hint = "RETURN TO DOTS TO PUNCH AGAIN"
 	elif stars>0:
 		hint = "BOLT READY  /  J UPPERCUT WHEN OPEN"
 	elif abs(slip)>0.48 and slip_time>0.74:

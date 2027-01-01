@@ -175,5 +175,4 @@ static func _viewing(map) -> void:
 	_rug(map, Vector3(-5.91, 3.218, 13.71), 3.79, 2.91, CLAY)
 	Fixtures.framed_print(map, "Broker riverfront parcels", Vector3(-8.42, 4.96, 13.84), PI/2, Vector2(1.7, 1.1), SKY)
 	_bureau(map, Vector3(-3.48, 3.2, 17.43), 2.3, -PI/2, OAK)
-	Fixtures.lamp(map, "Packing lamp", Vector3(3.53, 3.69, 15.16), GOLD, 0.38)
 	_rug(map, Vector3(4.4, 3.215, 12.06), 1.88, 1.63, TEAL)

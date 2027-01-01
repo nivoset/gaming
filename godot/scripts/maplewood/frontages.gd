@@ -3,6 +3,7 @@ extends RefCounted
 const Garden := preload("res://scripts/college/vegetation.gd")
 const Bennett := preload("res://scripts/maplewood/bennett_layout.gd")
 const Domestic := preload("res://scripts/maplewood/domestic_fixtures.gd")
+const WhitmoreRear := preload("res://scripts/maplewood/whitmore_rear.gd")
 const CREAM := Color("#eadcb8")
 const SAGE := Color("#415d55")
 const OXBLOOD := Color("#794237")
@@ -70,6 +71,10 @@ func _bennett() -> void:
 func _whitmore() -> void:
 	# Pre-war porch with fretwork, restored shutters and tended planting.
 	_facade(18.0, 27.0, -10.89, 1, 21.55, 1.1, CREAM, BRICK)
+	_facade(18.0, 27.0, -20.11, -1, 24.0, 1.1, CREAM, BRICK)
+	_drain(18.26, -20.11, 6.35, -1, CREAM)
+	_garden_box(Vector3(24.0, 3.96, -20.32), 1.67, SAGE, 310)
+	WhitmoreRear.build(map)
 	_drain(26.82, -10.89, 6.4, 1, CREAM)
 	_window(Vector3(19.55, 1.65, -10.89), 1.5, 1.3, 1, CREAM, true)
 	_window(Vector3(20.8, 4.85, -10.89), 1.2, 1.35, 1, CREAM, true)

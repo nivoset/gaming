@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Bathroom := preload("res://scripts/maplewood/bathroom.gd")
 const Domestic := preload("res://scripts/maplewood/domestic_fixtures.gd")
 const Furniture := preload("res://scripts/college/furniture_models.gd")
 const Casework := preload("res://scripts/college/casework.gd")
@@ -136,8 +137,9 @@ static func _household_rooms(map) -> void:
 		Color("#aca17d"), false, &"linoleum")
 	Domestic.kitchen(map, "Bennett painted kitchen", Vector3(0.86, 0.01, -23.36),
 		Color("#b2b09a"), Color("#d6c9a1"), 0.0)
-	Domestic.bathroom(map, "Bennett upstairs bath", Vector3(3.93, 3.20, -23.31),
-		Vector3(4.68, 3.20, -21.18), Vector3(2.56, 3.20, -22.42), 5.12, Color("#83a29a"))
+	Bathroom.build(map, "Bennett upstairs bath", Vector3(3.93, 3.20, -23.31),
+		Vector3(4.68, 3.20, -21.18), Vector3(2.56, 3.20, -22.42),
+		Rect2(2.18, -23.75, 2.97, 3.27), Bathroom.Style.BENNETT)
 	Domestic.ceiling_light(map, "Bennett kitchen ceiling fixture", Vector3(0.85, 2.95, -22.15), 1.10, 3.75)
 	Domestic.entry_trim(map, "Bennett side garage door casing", Vector3(10.654, 0.0, -21.85), Vector3.RIGHT,
 		Vector2(1.20, 2.12), Color("#9a9f82"))

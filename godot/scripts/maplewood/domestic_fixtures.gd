@@ -37,32 +37,6 @@ static func kitchen(map, title: String, floor: Vector3, cabinets: Color, top: Co
 	_disc(run, "Flour tin", Vector3(-1.27, 1.03, -0.20), 0.087, 0.18, PORCELAIN)
 
 
-static func bathroom(map, title: String, tub: Vector3, basin: Vector3, toilet: Vector3,
-		mirror_x: float, accent: Color) -> void:
-	var inward := signf(basin.z - tub.z)
-	map.box(title + " tile underfoot", tub + Vector3(0.0, 0.009, inward * 0.52), Vector3(2.20, 0.014, 1.75), accent, false, &"tile")
-	# The dark well sits below the rim so the bath reads at standing height.
-	map.box(title + " enamel bath", tub + Vector3.UP * 0.243, Vector3(1.56, 0.48, 0.69), PORCELAIN, true, &"painted_metal")
-	map.box(title + " bath interior", tub + Vector3.UP * 0.487, Vector3(1.34, 0.011, 0.48), accent.lightened(0.2), false, &"painted_metal")
-	map.box(title + " bath lip", tub + Vector3(0.0, 0.508, -inward * 0.303), Vector3(1.53, 0.046, 0.075), PORCELAIN, false, &"painted_metal")
-	map.box(title + " bath spout", tub + Vector3(0.60, 0.577, -inward * 0.092), Vector3(0.052, 0.115, 0.16), CHROME, false, &"painted_metal")
-	map.box(title + " basin pedestal", basin + Vector3.UP * 0.37, Vector3(0.25, 0.74, 0.30), PORCELAIN, true, &"painted_metal")
-	map.box(title + " basin lip", basin + Vector3.UP * 0.77, Vector3(0.53, 0.13, 0.43), PORCELAIN, true, &"painted_metal")
-	map.box(title + " basin tap", basin + Vector3(0.17, 0.88, 0.0), Vector3(0.08, 0.11, 0.065), CHROME, false, &"painted_metal")
-	map.box(title + " toilet pedestal", toilet + Vector3.UP * 0.21, Vector3(0.52, 0.42, 0.35), PORCELAIN, true, &"painted_metal")
-	map.box(title + " toilet tank", toilet + Vector3(-0.21, 0.50, 0.0), Vector3(0.23, 0.48, 0.41), PORCELAIN, true, &"painted_metal")
-	map.box(title + " toilet seat lid", toilet + Vector3(0.075, 0.46, 0.0), Vector3(0.41, 0.07, 0.35), PORCELAIN, false, &"painted_metal")
-	map.box(title + " medicine cabinet", Vector3(mirror_x, basin.y + 1.47, basin.z),
-		Vector3(0.09, 0.56, 0.45), PORCELAIN, false, &"painted_metal")
-	map.box(title + " cabinet mirror", Vector3(mirror_x - 0.050, basin.y + 1.47, basin.z),
-		Vector3(0.012, 0.49, 0.38), Color("#abb5ae"), false, &"painted_metal")
-	map.box(title + " towel bar", Vector3(mirror_x - 0.065, basin.y + 1.24, basin.z + inward * 0.54),
-		Vector3(0.028, 0.025, 0.45), CHROME, false, &"painted_metal")
-	map.box(title + " folded hand towel", Vector3(mirror_x - 0.074, basin.y + 1.08, basin.z + inward * 0.54),
-		Vector3(0.045, 0.32, 0.28), accent.lightened(0.14), false, &"fabric")
-	ceiling_light(map, title + " ceiling fixture", Vector3(tub.x - 0.18, tub.y + 3.0, tub.z + inward * 0.86), 0.72, 3.4)
-
-
 static func framed_print(map, title: String, wall: Vector3, facing: float, size: Vector2, art: Texture2D) -> void:
 	var frame := Node3D.new()
 	frame.name = title

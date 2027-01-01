@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Bathroom := preload("res://scripts/maplewood/bathroom.gd")
 const Domestic := preload("res://scripts/maplewood/domestic_fixtures.gd")
 const Furniture := preload("res://scripts/college/furniture_models.gd")
 const Casework := preload("res://scripts/college/casework.gd")
@@ -86,17 +87,20 @@ static func build(map) -> void:
 	Domestic.kitchen(map, "Viewing rear scullery", Vector3(4.06, 0.0, 20.88), Color("#a49376"), Color("#d5c8a3"), PI, 0.95)
 	map.box("Scullery linoleum", Vector3(3.92, 0.007, 20.05), Vector3(2.96, 0.012, 2.37),
 		Color("#8d8d72"), false, &"linoleum")
-	map.box("Domestic bed frame", Vector3(4.35, 3.46, 15.7), Vector3(1.35, 0.34, 2.15), timber)
-	map.box("Domestic mattress", Vector3(4.35, 3.68, 15.7), Vector3(1.27, 0.16, 2.05), fabric, false)
-	map.box("Bedroom quilt", Vector3(4.35, 3.78, 15.9), Vector3(1.22, 0.08, 1.38), Color(0.42, 0.48, 0.38), false)
-	map.box("Bedroom pillow", Vector3(4.35, 3.79, 14.95), Vector3(0.68, 0.12, 0.38), paper, false)
-	Casework.table(map, "Bedside stool", Vector3(3.55, 3.2, 15.05), Vector3(0.5, 0.49, 0.5), wood_light, wood_light)
-	map.box("Bedside keepsake", Vector3(3.55, 3.72, 14.91), Vector3(0.13, 0.06, 0.12), brass, false)
+	# The bedroom is the only way to the bath. Leave a metre beside the
+	# bed and at its foot so Kit can turn and use the door from either side.
+	map.box("Domestic bed frame", Vector3(4.83, 3.46, 15.03), Vector3(1.30, 0.34, 2.10), timber)
+	map.box("Domestic mattress", Vector3(4.83, 3.68, 15.03), Vector3(1.22, 0.16, 2.02), fabric, false)
+	map.box("Bedroom quilt", Vector3(4.83, 3.78, 15.23), Vector3(1.19, 0.08, 1.38), Color(0.42, 0.48, 0.38), false)
+	map.box("Bedroom pillow", Vector3(4.83, 3.79, 14.31), Vector3(0.68, 0.12, 0.38), paper, false)
+	Casework.table(map, "Bedside stool", Vector3(4.92, 3.2, 13.62), Vector3(0.5, 0.49, 0.5), wood_light, wood_light)
+	map.box("Bedside keepsake", Vector3(4.9, 3.72, 13.49), Vector3(0.13, 0.06, 0.12), brass, false)
+	Domestic.lamp(map, "Packing lamp", Vector3(4.94, 3.69, 13.72), Color("#d9a056"), 0.38)
 	# A few packing traces remain in the private room behind the polished public rooms.
-	map.box("Viewing partly packed carton", Vector3(4.95, 3.56, 13.35), Vector3(0.74, 0.70, 0.66), Color("#a98259"), true, &"matte_plaster")
-	map.box("Carton open left flap", Vector3(4.55, 3.94, 13.35), Vector3(0.42, 0.045, 0.66), Color("#b89267"), false, &"matte_plaster")
-	map.box("Carton open right flap", Vector3(5.35, 3.94, 13.35), Vector3(0.42, 0.045, 0.66), Color("#b89267"), false, &"matte_plaster")
-	map.box("Carton packing paper", Vector3(4.95, 3.95, 13.35), Vector3(0.47, 0.035, 0.42), Color("#ddd0b2"), false, &"matte_plaster")
+	map.box("Viewing partly packed carton", Vector3(4.9, 3.56, 12.80), Vector3(0.74, 0.70, 0.66), Color("#a98259"), true, &"matte_plaster")
+	map.box("Carton open left flap", Vector3(4.50, 3.94, 12.80), Vector3(0.42, 0.045, 0.66), Color("#b89267"), false, &"matte_plaster")
+	map.box("Carton open right flap", Vector3(5.30, 3.94, 12.80), Vector3(0.42, 0.045, 0.66), Color("#b89267"), false, &"matte_plaster")
+	map.box("Carton packing paper", Vector3(4.90, 3.95, 12.80), Vector3(0.47, 0.035, 0.42), Color("#ddd0b2"), false, &"matte_plaster")
 	var runner := MeshInstance3D.new()
 	runner.name = "Viewing rolled hallway runner"
 	var runner_mesh := CylinderMesh.new()
@@ -105,15 +109,16 @@ static func build(map) -> void:
 	runner_mesh.height = 1.18
 	runner_mesh.radial_segments = 16
 	runner.mesh = runner_mesh
-	runner.position = Vector3(4.02, 3.33, 13.35)
+	runner.position = Vector3(4.32, 3.33, 12.80)
 	runner.rotation.x = PI * 0.5
 	runner.material_override = map.finish_material(&"carpet", Color("#8b6553"))
 	map.add_child(runner, true)
 	map.box("Bedroom empty-picture paint ghost", Vector3(5.535, 5.05, 15.65), Vector3(0.018, 0.82, 1.10), Color("#e5e1d7"), false, &"matte_plaster")
 	map.box("Picture nail left", Vector3(5.505, 5.49, 15.25), Vector3(0.022, 0.05, 0.035), Color("#7f7667"), false, &"painted_metal")
 	map.box("Picture nail right", Vector3(5.505, 5.49, 16.05), Vector3(0.022, 0.05, 0.035), Color("#7f7667"), false, &"painted_metal")
-	Domestic.bathroom(map, "Viewing upstairs bathroom", Vector3(4.20, 3.2, 20.68),
-		Vector3(5.20, 3.2, 18.62), Vector3(3.46, 3.2, 19.18), 5.50, Color("#a6a894"))
+	Bathroom.build(map, "Viewing upstairs bathroom", Vector3(4.20, 3.2, 20.68),
+		Vector3(5.20, 3.2, 18.62), Vector3(3.46, 3.2, 19.18),
+		Rect2(3.12, 17.42, 2.42, 3.82), Bathroom.Style.VIEWING)
 	Domestic.ceiling_light(map, "Scullery milk-glass light", Vector3(3.83, 2.95, 19.85), 0.96, 3.80)
 	Domestic.lamp(map, "Listing desk task lamp", Vector3(-6.96, 3.95, 13.11), Color("#d3ab77"), 0.42)
 	Domestic.entry_trim(map, "Office landing door casing", Vector3(-6.54, 3.20, 21.566), Vector3.BACK,

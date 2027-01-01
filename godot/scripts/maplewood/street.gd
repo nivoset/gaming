@@ -143,9 +143,9 @@ static func _rear_fences(map, street: MeshInstance3D) -> void:
 		# Place each batch in the same local frame as its continuous collider.
 		const COUNT := 340
 		const PITCH := 110.0 / COUNT
-		var boards := _fence_batch(map, "Weathered rear fence planks", at, COUNT,
+		var boards := box_batch(map, "Weathered rear fence planks", at, COUNT,
 			Vector3(PITCH - 0.003, 1.59, 0.07), Color.WHITE, true)
-		var nails := _fence_batch(map, "Rear fence nail heads", at, COUNT * 2,
+		var nails := box_batch(map, "Rear fence nail heads", at, COUNT * 2,
 			Vector3(0.02, 0.02, 0.009), Color("#594934"))
 		for i in COUNT:
 			var x := (float(i) + 0.5) * PITCH - 55.0
@@ -164,19 +164,19 @@ static func _rear_fences(map, street: MeshInstance3D) -> void:
 				map.box("Rear fence cross rail", at + Vector3(0, y, face * 0.061),
 					Vector3(110, 0.105, 0.055), cedar.darkened(0.11), false, &"matte_wood")
 		# One capped post at every tenth board.
-		var posts := _fence_batch(map, "Rear fence posts", at, 35, Vector3(0.18, 1.75, 0.20), cedar.darkened(0.16))
-		var caps := _fence_batch(map, "Rear fence post caps", at, 35, Vector3(0.25, 0.07, 0.25), cedar.lightened(0.16))
+		var posts := box_batch(map, "Rear fence posts", at, 35, Vector3(0.18, 1.75, 0.20), cedar.darkened(0.16))
+		var caps := box_batch(map, "Rear fence post caps", at, 35, Vector3(0.25, 0.07, 0.25), cedar.lightened(0.16))
 		for i in posts.instance_count:
 			var x := float(i - 17) * PITCH * 10
 			posts.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(x, 0.86, 0)))
 			caps.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(x, 1.755, 0)))
 
 
-static func _fence_batch(map, label: String, at: Vector3, count: int, size: Vector3,
-		tint: Color, varied := false) -> MultiMesh:
+static func box_batch(map, label: String, at: Vector3, count: int, size: Vector3,
+		tint: Color, varied := false, finish_name: StringName = &"matte_wood") -> MultiMesh:
 	var mesh := BoxMesh.new()
 	mesh.size = size
-	var finish: StandardMaterial3D = map.finish_material(&"matte_wood", tint)
+	var finish: StandardMaterial3D = map.finish_material(finish_name, tint)
 	if varied:
 		finish = finish.duplicate()
 		finish.vertex_color_use_as_albedo = true
@@ -225,8 +225,8 @@ static func _fence(map, at: Vector3, length: float) -> void:
 	map.box("Garden fence top cap", at + Vector3.UP * 0.91, Vector3(length + 0.04, 0.075, 0.14),
 		WOOD.lightened(0.06), false, &"matte_wood")
 	var count := roundi(length / 0.24)
-	var pickets := _fence_batch(map, "Garden pickets", at, count, Vector3(0.115, 0.86, 0.075), Color.WHITE, true)
-	var screws := _fence_batch(map, "Garden fence screws", at, count * 2, Vector3(0.018, 0.018, 0.009), Color("#85775d"))
+	var pickets := box_batch(map, "Garden pickets", at, count, Vector3(0.115, 0.86, 0.075), Color.WHITE, true)
+	var screws := box_batch(map, "Garden fence screws", at, count * 2, Vector3(0.018, 0.018, 0.009), Color("#85775d"))
 	for i in count:
 		var x := (float(i) + 0.5) * length / count - length * 0.5
 		var height := rng.randf_range(0.98, 1.02)

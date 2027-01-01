@@ -28,6 +28,15 @@ static func build(map) -> void:
 	if map.after_dark:
 		map.practical("Whitmore kitchen light", Vector3(23.0, 2.63, -18.5), Color("#ffcf83"), 0.62, 3.4)
 
+	# A compact period porch lantern on the rear kitchen approach helps read the
+	# exit after dark without throwing a broad wash into the lane.
+	map.box("Whitmore rear lantern backplate", Vector3(24.88, 2.13, -20.16), Vector3(0.16, 0.38, 0.07), bronze, false, &"painted_metal")
+	map.box("Whitmore rear lantern crown", Vector3(24.88, 2.34, -20.23), Vector3(0.25, 0.07, 0.17), bronze, false, &"painted_metal")
+	map.box("Whitmore rear lantern base", Vector3(24.88, 1.91, -20.23), Vector3(0.22, 0.06, 0.15), bronze, false, &"painted_metal")
+	map.box("Whitmore rear lantern glass", Vector3(24.88, 2.12, -20.23), Vector3(0.12, 0.28, 0.09), glass, false, &"painted_metal")
+	if map.after_dark:
+		map.practical("Whitmore rear kitchen porch light", Vector3(24.88, 2.11, -20.38), warm, 0.52, 2.8)
+
 	# Bedroom glow behind the street window leaves Margaret's balcony in silhouette.
 	map.box("Whitmore bedroom window lamp", Vector3(20.8, 6.15, -13.0), Vector3(0.3, 0.08, 0.3), brass, false)
 	if map.after_dark:

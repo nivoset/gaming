@@ -170,6 +170,21 @@ func _check_solid_sight_and_movement() -> void:
 	guard.position.x = -6.5
 	await physics_frame
 	_check(not guard._has_sight(player), "Opaque exterior beside the clear window blocks NPC sight")
+	# Look down each lane from beyond the far end of a piece of cover.
+	# Test the guard's actual eye ray, including the player's change in height.
+	var low_cover := [Vector3(3.7, 0.04, -24.7), Vector3(-6, 0.04, 27.1)]
+	var screens := [Vector3(9.3, 0.04, -24.7), Vector3(4, 0.04, 27.1)]
+	for at: Vector3 in low_cover + screens:
+		guard.position = at + Vector3.RIGHT * 4.0
+		player.position = at + Vector3.LEFT * 1.65
+		player._set_height(Player.STANDING_HEIGHT)
+		await physics_frame
+		_check(player.test_move(player.transform, Vector3.RIGHT), "Solid lane cover at %s" % at)
+		_check(guard._has_sight(player) == (at in low_cover), "Only low cover exposes a standing player at %s" % at)
+		player._set_height(Player.CROUCH_HEIGHT)
+		_check(not guard._has_sight(player), "Crouching breaks sight at %s" % at)
+		player.position.z = signf(at.z) * 26.0
+		_check(guard._has_sight(player), "Stepping out past the end restores sight at %s" % at)
 	map.queue_free()
 	await physics_frame
 
@@ -228,8 +243,9 @@ func _check_house_approaches(after_dark: bool) -> void:
 	var pavement := Transform3D(Basis.IDENTITY, Vector3(-8, 0.10, -5.85))
 	_check(not player.test_move(pavement, Vector3.RIGHT * 22.0), "Walk past the porch and garage " + state)
 	for side: float in [-1, 1]:
-		var lane := Transform3D(Basis.IDENTITY, Vector3(1.25, 0.1, 26.0 * side))
-		_check(not player.test_move(lane, Vector3.RIGHT * 16.0), "Continuous rear lane %s %s" % [side, state])
+		var lane := Transform3D(Basis.IDENTITY, Vector3(-40.0, 0.1, 26.0 * side))
+		_check(not player.test_move(lane, Vector3.RIGHT * 80.0), "Continuous rear lane %s %s" % [side, state])
+		lane.origin.x = 1.25
 		var hit := KinematicCollision3D.new()
 		_check(player.test_move(lane, Vector3.BACK * 4.0 * side, hit) and "Rear lane fence" in hit.get_collider().name,
 			"Player capsule stops at rear fence %s %s" % [side, state])
@@ -279,8 +295,31 @@ func _check_house_approaches(after_dark: bool) -> void:
 		"Viewing House survey registers after crossing the office threshold %s" % state)
 	_check(await _walk_route(player, [Vector3(-6.54, 3.2, 22.60), Vector3(0.82, 0.02, 22.60),
 		Vector3(0.82, 0.02, 25.5)]), "Viewing House service stair also works as an exit %s" % state)
+	await _check_rear_rooms(map, player, state)
 	map.queue_free()
 	await physics_frame
+
+
+func _check_rear_rooms(map: Maplewood, player: Player, state: String) -> void:
+	player.position = Vector3(24, 0.08, -26)
+	player.velocity = Vector3.ZERO
+	_check(await _walk_route(player, [Vector3(24, 0, -19.22), Vector3(24, 0, -26)]),
+		"Whitmore’s open kitchen exit connects to the rear lane both ways " + state)
+
+	player.position = Vector3(3.34, 3.25, -19.46)
+	player.velocity = Vector3.ZERO
+	_check(_open_from_player(map, player, "bennett_bath") and await _walk_route(player, [
+		Vector3(3.34, 3.2, -21.24), Vector3(3.72, 3.2, -22.33),
+		Vector3(3.34, 3.2, -21.24), Vector3(3.34, 3.2, -19.46)]),
+		"Bennett’s bathroom is accessible from the hall and back " + state)
+
+	player.position = Vector3(3.70, 3.25, 11.10)
+	player.velocity = Vector3.ZERO
+	var approach := await _walk_route(player, [Vector3(3.70, 3.2, 16.62), Vector3(4.535, 3.2, 16.62)])
+	_check(approach and _open_from_player(map, player, "viewing_bath") and await _walk_route(player, [
+		Vector3(4.535, 3.2, 18.01), Vector3(4.30, 3.2, 19.78), Vector3(4.535, 3.2, 18.01),
+		Vector3(4.535, 3.2, 16.62), Vector3(3.70, 3.2, 16.62), Vector3(3.70, 3.2, 11.10)]),
+		"Viewing House bathroom can be reached past the bed and exited " + state)
 
 
 func _open_from_player(map: Maplewood, player: Player, id: String) -> bool:

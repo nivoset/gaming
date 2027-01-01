@@ -33,6 +33,8 @@ var _mission
 var _next_check := 0.0
 var _watcher: Node3D
 var _exposure := 0.0
+var _recognised := false
+var _action_watched := false
 
 
 func _init(m) -> void:
@@ -71,7 +73,7 @@ func taken(index: int) -> void:
 	_move(item, Location.CARRIED)
 	if item.prepared:
 		_cover(item)
-	_witness(item.spot(), "taking the " + item.title)
+	_witness(item.spot(), "taking the " + item.title, index)
 
 
 func _move(item: Item, destination: Location) -> void:
@@ -95,18 +97,43 @@ func _sees(person: Node3D, point: Vector3, reach: float) -> bool:
 			and person._can_see_point(point)
 
 
-func _observer(point: Vector3, reach: float, require_player := false) -> Node3D:
+func _can_identify(person: Node3D, point: Vector3, reach: float) -> bool:
+	return _sees(person, point, reach) and person.sees_throw(_mission.player, _mission.in_mist())
+
+
+func _observer(point: Vector3, reach: float) -> Node3D:
 	for person in _mission._guards + _mission._visitors:
-		if _sees(person, point, reach) and (not require_player or person.sees_throw(_mission.player, _mission.in_mist())):
+		if _can_identify(person, point, reach):
 			return person
 	return null
 
 
-func _witness(point: Vector3, action: String) -> void:
-	var witness := _observer(point, 4.0, true)
-	if witness:
-		witness.investigate(point, action)
-		_mission._confirm_notice(witness.patrol_name, action)
+func watched() -> bool:
+	return _action_watched or (_watcher != null and (_recognised or _exposure >= 0.3))
+
+
+func action_prompt(label: String, point: Vector3) -> String:
+	_action_watched = _observer(point, 4.0) != null
+	return label + ("   •   WATCHED" if _action_watched else "")
+
+
+func _identify(witness: Node3D, action: String) -> void:
+	# Do not report the same lift again as carrying a second later.
+	_watcher = witness
+	_recognised = true
+	witness.confirm_witness(_mission.player.camera.global_position)
+	_mission._confirm_notice(witness.patrol_name, action, witness)
+
+
+func _witness(point: Vector3, action: String, taken_index := -1) -> void:
+	for person in _mission._guards + _mission._visitors:
+		if _can_identify(person, point, 4.0):
+			_identify(person, action)
+			if taken_index >= 0:
+				# The eyewitness already knows why the display is empty.
+				items[taken_index].discovered_by[person] = true
+				if _mission.maplewood:
+					_mission.maplewood.calls.report(_mission, taken_index, person)
 
 
 func _check_carry() -> void:
@@ -115,17 +142,19 @@ func _check_carry() -> void:
 	var inside: bool = _mission.maplewood.indoors(player.position) if _mission.maplewood else player.position.x > -10.1
 	var exposed := inside and items.any(func(item): return item.location == Location.CARRIED)
 	var at: Vector3 = player.camera.global_position - Vector3.UP * 0.32
-	var person := _observer(at, 3.6, true) if exposed else null
+	var person := _observer(at, 3.6) if exposed else null
 	if person == null or person != _watcher:
 		_watcher = person
+		_recognised = false
 		_exposure = 0
+		return
+	if _recognised or person.pursuing():
 		return
 	_exposure += 0.1
 	if is_equal_approx(_exposure, 0.3):
 		_mission._say("They’re looking at what you’re carrying.", 1.1)
 	if _exposure >= 1.2:
-		_mission._confirm_notice(person.patrol_name, "seen carrying stolen goods")
-		person.investigate(at, "stolen goods")
+		_identify(person, "seen carrying stolen goods")
 		_mission._say(person.patrol_name + " recognised the goods.")
 
 
@@ -135,8 +164,7 @@ func _inspect(delta: float) -> void:
 	if _next_check > 0:
 		return
 	_next_check = 0.1
-	if _mission.notice.is_empty():
-		_check_carry()
+	_check_carry()
 	for item in items:
 		if item.location == Location.ORIGINAL or item.covered:
 			continue
@@ -174,6 +202,7 @@ func _aim(point: Vector3, body: Node3D = null, reach := 2.55) -> bool:
 
 
 func update(delta: float, available: bool) -> String:
+	_action_watched = false
 	_inspect(delta)
 	if not available:
 		return ""
@@ -191,7 +220,7 @@ func update(delta: float, available: bool) -> String:
 				_witness(item.spot(), "covering the gap")
 				_cover(item)
 				return _report("Placed the " + item.substitute)
-			return "E   Set down the " + item.substitute
+			return action_prompt("E   Set down the " + item.substitute, item.spot())
 		var bin := _aim(item.bin.position + Vector3.UP * 0.18, item.bin) or _aim(item.bin.position, item.bin)
 		var hatch := _aim(item.hatch.position, item.hatch)
 		if hatch and item.location == Location.BIN:
@@ -201,15 +230,15 @@ func update(delta: float, available: bool) -> String:
 			continue
 		var retrieving := item.location == Location.BIN
 		var action := "Retrieve " if retrieving else ("Send down chute · " if hatch else "Hide in bin · ")
+		var station := item.hatch if hatch else item.bin
+		var face := station.position + station.basis.z * (0.08 if hatch else 0.34)
 		if _use():
-			var station := item.hatch if hatch else item.bin
-			var face := station.position + station.basis.z * (0.08 if hatch else 0.34)
 			_witness(face, "handling the " + item.title)
 			_move(item, Location.CARRIED if retrieving else Location.BIN)
 			Fixtures.open_and_close(station)
 			_mission.sounds.gate(retrieving)
 			return _report("Recovered the " + item.title if retrieving else cached_goal())
-		return "E   " + action + item.title
+		return action_prompt("E   " + action + item.title, face)
 	return ""
 
 

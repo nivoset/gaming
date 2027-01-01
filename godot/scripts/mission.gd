@@ -60,6 +60,7 @@ const TRAY_INSPECTION_POINT := Vector3(1.0, 0.0, 2.0)
 const TRAY_INSPECTION_RADIUS_SQUARED := 0.9 * 0.9
 const TRAY_GUARD_PAUSE := 2.2
 const TRAY_CALIBRATION_WINDOW := 16.0
+const EXIT_BLOCKED := "Lose security before leaving."
 
 var groups := SocialGroups.new()
 var job: Job
@@ -79,6 +80,9 @@ const CleanExit := preload("res://scripts/clean_exit.gd")
 var clean: CleanExit
 var primary_secured := false
 var window_caught := false
+var caught_by := ""
+var _in_pursuit := false
+var _escaped_until := 0.0
 var optional_secured := false
 var sensor_triggered := false
 var valve_used := false
@@ -321,6 +325,8 @@ func cancel_aim() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if attempt_lost():
+		return
 	elapsed += delta
 	sounds.update(delta, player.sprinting, maplewood != null and maplewood.indoors(player.position))
 	var climbing := job == Job.COLLEGE and college.windows.is_active()
@@ -349,6 +355,11 @@ func _physics_process(delta: float) -> void:
 			pickup = null
 	var special := clean.update(delta, pickup == null and not taken and not _aiming_coin) if clean else ""
 	_update_job(delta)
+	if attempt_lost() or get_tree().paused:
+		return
+	_update_pursuit()
+	if attempt_lost():
+		return
 	sounds.watch(_guards.any(func(g): return g.observing))
 	if taken:
 		prompt = _item_message
@@ -404,7 +415,10 @@ func _update_job(delta: float) -> void:
 	if _interact_requested:
 		_interact_requested = false
 		_interact(target)
-	if elapsed < _message_until:
+	var at_exit := target and primary_secured and int(target.get_meta(&"interaction")) == Interaction.EXIT
+	if at_exit or (target and target == gallery_display and not primary_secured):
+		prompt = _context_prompt(target)
+	elif elapsed < _message_until:
 		prompt = _message
 	else:
 		prompt = _context_prompt(target) if target != null else _nearby_cue()
@@ -432,7 +446,8 @@ func _update_maplewood(delta: float) -> void:
 	if _interact_requested:
 		_interact_requested = false
 		if at_market:
-			extracted.emit()
+			if not try_extract():
+				prompt = EXIT_BLOCKED
 			return
 		if target != null:
 			var item := maplewood.keepsakes.take(target)
@@ -457,12 +472,13 @@ func _update_maplewood(delta: float) -> void:
 			maplewood.calls.call_out(self, door)
 		elif door != null:
 			_say(maplewood.operate(door))
-	if elapsed < _message_until:
+	if at_market:
+		prompt = EXIT_BLOCKED if exit_blocked() else "E   Listen to the gossip at Arthur’s"
+	elif target != null and target.visible:
+		var item := clean.items[maplewood.keepsakes.items.find(target)]
+		prompt = clean.action_prompt("E   Take the " + target.name, item.spot())
+	elif elapsed < _message_until:
 		prompt = _message
-	elif at_market:
-		prompt = "E   Listen to the gossip at Arthur’s"
-	elif target != null:
-		prompt = "E   Take the " + target.name
 	elif listing:
 		prompt = "E   Take the folded property listing"
 	elif calling:
@@ -494,8 +510,8 @@ func _update_college(delta: float) -> void:
 	if _interact_requested:
 		_interact_requested = false
 		if exit_ready:
-			_log("Left college grounds")
-			extracted.emit()
+			if not try_extract("Left college grounds"):
+				prompt = EXIT_BLOCKED
 			return
 		if window_aimed:
 			_start_window_climb(window)
@@ -514,10 +530,10 @@ func _update_college(delta: float) -> void:
 	# Keep the confirmation until the player aims at a different usable item.
 	if _message_station != null and station != null and station != _message_station:
 		_message_until = 0.0
-	if elapsed < _message_until and not _message.is_empty():
+	if exit_ready:
+		prompt = EXIT_BLOCKED if exit_blocked() else "E   Leave college grounds"
+	elif elapsed < _message_until and not _message.is_empty():
 		prompt = _message
-	elif exit_ready:
-		prompt = "E   Leave college grounds"
 	elif window_aimed:
 		prompt = "E   Climb %s • Stay unseen" % window.to_lower()
 	elif light_switch != null:
@@ -619,7 +635,66 @@ func evidence_recorded() -> bool:
 
 
 func ghost_eligible() -> bool:
-	return primary_secured and notice.is_empty() and not sensor_triggered
+	return not attempt_lost() and primary_secured and notice.is_empty() and not sensor_triggered
+
+
+func attempt_lost() -> bool:
+	return window_caught or not caught_by.is_empty()
+
+
+func exit_blocked() -> bool:
+	# Check live guards. A sighting and an exit press can land on the same tick.
+	return attempt_lost() or _guards.any(func(g): return g.pursuing())
+
+
+func try_extract(event := "") -> bool:
+	if exit_blocked():
+		return false
+	if not event.is_empty():
+		_log(event)
+	extracted.emit()
+	return true
+
+
+func _update_pursuit() -> void:
+	var active := false
+	for guard in _guards:
+		if not guard.pursuing():
+			continue
+		active = true
+		if guard.close_time >= Guard.CATCH_SECONDS:
+			caught_by = guard.patrol_name
+			_log(caught_by + " caught Kit")
+			attempt_failed.emit()
+			return
+	if _in_pursuit and not active:
+		_log("Lost security")
+		_escaped_until = elapsed + 2.0
+	_in_pursuit = active
+
+
+func pursuit_status() -> String:
+	# Show the most urgent threat, and the longest remaining search.
+	var closest: Guard
+	var search := 0.0
+	var alerted: Guard
+	for guard in _guards:
+		if guard.pursuing():
+			if guard.observing and (not closest or guard.close_time > closest.close_time):
+				closest = guard
+			search = maxf(search, guard.search_remaining())
+		elif guard.lookout_left > 0.0 and (not alerted or guard.lookout_left > alerted.lookout_left):
+			alerted = guard
+	if closest:
+		if closest.close_time > 0.0:
+			var left := ceilf((Guard.CATCH_SECONDS - closest.close_time) * 10.0) / 10.0
+			return "Caught in %.1f s   •   Break sight now!" % left
+		return closest.patrol_name + " in pursuit   •   Get behind cover"
+	if search > 0.0:
+		return "Searching   •   Stay out of sight for %d s" % ceili(search)
+	if alerted:
+		return "%s alerted   •   Avoid being seen for %d s" % [alerted.patrol_name, ceili(alerted.lookout_left)]
+	return "Search over   •   You lost security" if elapsed < _escaped_until else ""
 
 
 func in_mist() -> bool:
@@ -816,10 +891,13 @@ func _context_prompt(target: StaticBody3D) -> String:
 					return "E   Swap the ballast for the Moon Orchid"
 				if tray_hold_remaining() == 0:
 					return "E   Check the orchid case · Tray armed"
-			if job == Job.GALLERY and not sensor_triggered:
-				return "E   Take Glass Moth  ·  Outside pressure field"
+			if job == Job.GALLERY:
+				var field := "" if sensor_triggered else "  ·  Outside pressure field"
+				return clean.action_prompt("E   Take Glass Moth" + field, clean.items[0].spot())
 			return "E   Secure " + TARGETS[job]
 		Interaction.EXIT:
+			if exit_blocked():
+				return EXIT_BLOCKED
 			if job == Job.CONSERVATORY:
 				return "E   Call for the taxi" if primary_secured else "E   Check the taxi call box"
 			return "E   Commit extraction" if primary_secured else "E   Check extraction gate"
@@ -879,16 +957,17 @@ func _interact(target: StaticBody3D) -> void:
 			sounds.pocket()
 			_mark_secured(target)
 			_log(TARGETS[job] + " secured")
-			_say("Replica in place. Reach the south gate." if clean and clean.items[0].covered else TARGETS[job] + " secured. Reach the south gate.")
+			var result: String = "Replica in place." if clean and clean.items[0].covered else TARGETS[job] + " secured."
+			_say(result + (" Lose security." if exit_blocked() else " Reach the south gate."))
 		Interaction.EXIT:
 			if job == Job.GALLERY:
-				sounds.gate(primary_secured)
+				sounds.gate(primary_secured and not exit_blocked())
 			if not primary_secured:
 				_log("Extraction attempted before objective secured")
 				_say(clean.cached_goal() if clean and not clean.cached_goal().is_empty() else "Secure the primary objective to unlock extraction.")
 				return
-			_log("Extraction committed")
-			extracted.emit()
+			if not try_extract("Extraction committed"):
+				_say(EXIT_BLOCKED, 0.5)
 		Interaction.VALVE:
 			if valve_used:
 				_say("The valve is already set.")
@@ -1180,12 +1259,13 @@ func _pressure_crossed(body: Node3D) -> void:
 	_say("Pressure sensor registered the display boundary crossing.")
 
 
-func _confirm_notice(patrol_name: String, stimulus: String) -> void:
+func _confirm_notice(patrol_name: String, stimulus: String, witness: Guard = null) -> void:
 	sounds.alarm()
 	for guard in _guards:
 		if guard.pursuing():
 			pursuit_started = true
-			break
+		elif witness and not witness.security and guard.hear_identification(witness.global_position):
+			_log(patrol_name + " alerted " + guard.patrol_name)
 	if patrol_name not in observers:
 		observers.append(patrol_name)
 	notice = patrol_name + " / " + stimulus
@@ -1465,7 +1545,7 @@ func _add_guard(patrol_name: String, points: PackedVector3Array, skin_color := C
 	guard.skin_color = skin_color
 	guard.position = points[0]
 	guard.event_logged.connect(_log)
-	guard.notice_confirmed.connect(_confirm_notice)
+	guard.notice_confirmed.connect(_confirm_notice.bind(guard))
 	guard.attention_drawn.connect(_share_attention)
 	add_child(guard)
 	_guards.append(guard)

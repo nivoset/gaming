@@ -288,8 +288,7 @@ func use(id: String, player: Player, mission) -> String:
 	if id.ends_with("_exit"):
 		if not solved or (scenario==CUP and (_case_stashed or not player.carrying_bulky)):
 			return prompt_for(id, player)
-		mission.extracted.emit()
-		return "Left the museum."
+		return "Left the museum." if mission.try_extract() else mission.EXIT_BLOCKED
 	if id in ["lift","down"]:
 		player.position = Vector3(12, (TOP if id=="lift" else 0.0)+0.04,38)
 		player.velocity = Vector3.ZERO
@@ -309,7 +308,7 @@ func use(id: String, player: Player, mission) -> String:
 		var witness := _witness(player)
 		if witness:
 			witness.confirm_witness(player.camera.global_position)
-			mission._confirm_notice("Museum staff","noticed the case handoff")
+			mission._confirm_notice("Museum staff","noticed the case handoff",witness)
 			return "Staff notice the case handoff. Keep carrying it or try again when unobserved."
 		_held.reparent(self, false)
 		# The desk is 0.91 m high with a document on the counter.
@@ -348,7 +347,7 @@ func use(id: String, player: Player, mission) -> String:
 			var witness := _witness(player)
 			if witness:
 				witness.confirm_witness(player.camera.global_position)
-				mission._confirm_notice("Museum staff","interrupted at the tray")
+				mission._confirm_notice("Museum staff","interrupted at the tray",witness)
 				trolley.depart()
 				return "A witness stops you. Follow the trolley and try the next handoff."
 			solved = true
@@ -457,7 +456,9 @@ func tick(delta: float, mission) -> void:
 			mission._say(message, 3.8 if not message.is_empty() else 0)
 		elif door_item != null:
 			mission._say(operate(door_item),0.65)
-	if mission.elapsed<mission._message_until:
+	if id.ends_with("_exit") and solved and mission.exit_blocked():
+		mission.prompt = mission.EXIT_BLOCKED
+	elif mission.elapsed<mission._message_until:
 		mission.prompt = mission._message
 	elif door_item != null:
 		mission.prompt = door_prompt(door_item)

@@ -168,10 +168,13 @@ func tick(delta: float, m) -> void:
 		m.prompt = "Come round to the red sign, facing the clock."
 		return
 	if stage == Stage.EXIT and at.z >= 13.38 and (absf(at.x) < 2.6 or absf(at.x - 16) < 2.6):
+		if m.exit_blocked():
+			m.prompt = m.EXIT_BLOCKED
+			return
 		m.prompt = "E   Leave by the clock steps" if at.x < 8 else "E   Join the tram queue"
 		if pressed:
 			stage = Stage.FINISHED
-			m.extracted.emit()
+			m.try_extract()
 		return
 	target = _focus(m.player)
 	if grille_view and grille_view.current:

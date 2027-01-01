@@ -108,6 +108,9 @@ func _run() -> void:
 	m.sensor_triggered = false
 	m.diversion_reported = true
 	_sample(m, "Witnessed diversion", ["coin", "ledger", chase, quiet, ["clatter", "sound"]], hit, ["moneda", "registro", "patrulla"])
+	m.caught_by = "Gallery patrol"
+	_sample(m, "Caught during pursuit", ["museum gallery", "suspect"], ["got away", "without an arrest", "eluded", "vanishes", "missing"], ["galería del museo"])
+	m.caught_by = ""
 
 	var first := Gazette.new(m, "", 1972)
 	var repeat := Gazette.new(m, "", 1972, "zz")

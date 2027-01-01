@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Mission := preload("res://scripts/mission.gd")
+const FieldStatus := preload("res://scripts/indicators/field_status.gd")
 const Location := Mission.CleanExit.Location
 const HOMES := [Vector3(2.6, 0.04, -8.75), Vector3(19.11, 0.025, -15.2), Vector3(-5.2, 3.21, 14.35)]
 const SUPPLIES := [Vector3(-6.85, 3.21, -10.9), Vector3(23.61, 0.03, -17.1), Vector3(-4.55, 0.03, 13.32)]
@@ -174,7 +175,16 @@ func _run() -> void:
 		scene.clean.update(0.12, false)
 	_check(not scene.clean.evidence.is_empty() and scene.notice.is_empty(), "Discovery without identifying Kit")
 	await _press(scene, SUPPLIES[0], item.model.global_position + Vector3.UP * 0.08)
+	scene.player.position = HOMES[0]
+	scene.player.camera.look_at(item.spot())
+	var hud := FieldStatus.new()
+	var prompt := scene.clean.update(0.12, true)
+	hud.update(scene)
+	_check("WATCHED" in prompt and hud.sight == FieldStatus.Sight.WATCHED, "A civilian watching the swap changes the prompt and the eye")
 	await _press(scene, HOMES[0], item.home + Vector3.UP * 0.032)
+	hud.update(scene)
+	_check(hud.sight == FieldStatus.Sight.IDENTIFIED and not scene.exit_blocked(), "The civilian identifies Kit without starting a pursuit alone")
+	hud.free()
 	_check(not scene.notice.is_empty() and not scene.clean.evidence.is_empty(), "Witness sees late cover and remembers discovery")
 	scene.free()
 

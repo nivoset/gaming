@@ -33,8 +33,14 @@ const GLANCE_COOLDOWN := 5.0
 const SPEED := 1.65
 const PURSUIT_SPEED := 5.3
 const PURSUIT_ACCEL := 12.0
+const SPRINT_TURN_RATE := 1.6
+const BRAKE_ON_LOST_SIGHT := 0.65
 const PURSUIT_MEMORY := 4.0
 const STANDOFF := 1.0
+const CATCH_RANGE := 1.6
+const CATCH_SECONDS := 3.0
+const REPORT_RANGE := 18.0
+const LOOKOUT_SECONDS := 10.0
 const BODY_RADIUS := 0.36
 const BODY_HEIGHT := 1.78
 const INVESTIGATION_TIMEOUT := 15.0
@@ -51,6 +57,8 @@ var character_model := Model.COLLINS
 var skin_color := Color.TRANSPARENT
 var visitor := false
 var security := false
+var close_time := 0.0
+var lookout_left := 0.0
 var _pursuit_left := 0.0
 var _last_seen := Vector3.INF
 var social_target := Vector3.INF
@@ -131,8 +139,12 @@ func tick(delta: float, player: Player, mist_reduces_sight: bool, can_notice := 
 	_listening = maxf(0.0, _listening - delta)
 	_advance_glance(delta)
 	if _pursuit_left > 0.0:
-		# Steering uses the last verified position, never the hidden player's transform.
-		_move_toward(_last_seen, PURSUIT_SPEED, delta, true)
+		# A fast turn can send the guard past the corner. Brake on the old
+		# heading, then search only the last position actually seen.
+		if not observing and _pursuit_left > PURSUIT_MEMORY - BRAKE_ON_LOST_SIGHT:
+			_brake(delta)
+		else:
+			_move_toward(_last_seen, PURSUIT_SPEED if observing else SPEED, delta, true)
 		_pursuit_left = maxf(0.0, _pursuit_left - delta)
 		if _pursuit_left <= 0.0:
 			collision_layer &= ~Player.PURSUER_LAYER
@@ -227,13 +239,17 @@ func tick(delta: float, player: Player, mist_reduces_sight: bool, can_notice := 
 		return
 
 	_notice_cooldown = maxf(0.0, _notice_cooldown - delta)
+	lookout_left = maxf(0.0, lookout_left - delta)
 	var offset := player.position - position
 	var distance := offset.length()
 	var sight_range := 8.0 if player.crouched else 12.0
 	if mist_reduces_sight:
 		sight_range = 5.0
-	var facing := distance < 3.0 or -global_basis.z.dot(offset.normalized()) > 0.05
-	var seen := can_notice and distance < sight_range and facing and _has_sight(player)
+	var forward := -global_basis.z.dot(offset.normalized())
+	# A running guard commits to the turn. Cutting behind them can break
+	# visual contact, even at distances where a patrol would notice movement.
+	var facing := forward > 0.5 if pursuing() else (distance < 3.0 or forward > 0.05)
+	var seen := (can_notice or lookout_left > 0.0) and distance < sight_range and facing and _has_sight(player)
 	screened = (seen and _pursuit_left <= 0.0 and distance >= 3.5 and suspicion <= 65.0 and _notice_cooldown <= 0.0
 			and _witness_time <= 0.0 and _behind_group(player.position, screen))
 	seen = seen and not screened
@@ -247,6 +263,9 @@ func tick(delta: float, player: Player, mist_reduces_sight: bool, can_notice := 
 		if (in_role or casual) and distance >= 3.5 and suspicion < 65 and _notice_cooldown <= 0 and _witness_time <= 0:
 			rate *= 0.4
 		suspicion = minf(100.0, suspicion + delta * rate)
+		if lookout_left > 0.0:
+			# A local witness supplied a description. Only a fresh sighting locates Kit.
+			suspicion = 100.0
 		if security and (suspicion >= 100.0 or _pursuit_left > 0.0):
 			_pursue(player.position)
 		if suspicion >= 100.0 and _notice_cooldown <= 0.0:
@@ -258,6 +277,13 @@ func tick(delta: float, player: Player, mist_reduces_sight: bool, can_notice := 
 		if player.blending and distance >= 3.5 and suspicion < 20 and _witness_time <= 0 and _notice_cooldown <= 0:
 			fading = 18.0
 		suspicion = maxf(0.0, suspicion - delta * fading)
+
+	# Each pursuer must keep Kit in reach continuously. A window or counter
+	# can leave a clear view of her face while still preventing a catch.
+	if pursuing() and seen and distance <= CATCH_RANGE and _within_reach(player):
+		close_time += delta
+	else:
+		close_time = 0.0
 
 	# Only fresh, first-hand suspicion can draw a crowd. A guard turning
 	# in response to a colleague must not immediately relay the same cue.
@@ -343,8 +369,31 @@ func pursuing() -> bool:
 	return _pursuit_left > 0.0
 
 
+func search_remaining() -> float:
+	return _pursuit_left if not observing else 0.0
+
+
+func _within_reach(player: Player) -> bool:
+	var chest := global_position + Vector3.UP * 1.1
+	var target := player.global_position + Vector3.UP * (0.6 if player.crouched else 0.95)
+	var query := PhysicsRayQueryParameters3D.create(chest, target, 1 | 8)
+	query.hit_from_inside = true
+	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
+
+
+func hear_identification(source: Vector3) -> bool:
+	if not security or pursuing() or not is_visible_in_tree():
+		return false
+	if absf(source.y - global_position.y) > 2.0 or global_position.distance_to(source) > REPORT_RANGE:
+		return false
+	lookout_left = LOOKOUT_SECONDS
+	hear_report(source)
+	return true
+
+
 func _pursue(at: Vector3) -> void:
 	if _pursuit_left <= 0.0:
+		lookout_left = 0.0
 		# Only pursuing security can block the escape. Crowds stay passable.
 		collision_layer |= Player.PURSUER_LAYER
 		collision_mask |= Player.PLAYER_LAYER
@@ -358,12 +407,12 @@ func _pursue(at: Vector3) -> void:
 
 
 func confirm_witness(at: Vector3) -> void:
-	# A witnessed lift at Linden can interrupt the theft in a public room
-	# without going through the normal suspicion meter.
+	# Seeing the act is direct evidence, even before the suspicion meter fills.
 	_cancel_glance()
 	if _glance_cooldown <= 0:
 		_draw_attention(at)
 	if security:
+		observing = true
 		_pursue(at)
 	_witness_time = 1.8
 	face.react(Face.Mood.STERN, _witness_time, at)
@@ -541,7 +590,9 @@ func _move_toward(target: Vector3, speed: float, delta: float, pursuing := false
 		_navigation_target = Vector3.INF
 
 	var heading := atan2(-travel_direction.x, -travel_direction.y)
-	var turn_rate := 10.0 if pursuing else TURN_RATE
+	var turn_rate := TURN_RATE
+	if pursuing:
+		turn_rate = lerpf(TURN_RATE, SPRINT_TURN_RATE, smoothstep(SPEED, Player.RUN_SPEED, _move_speed))
 	rotation.y = rotate_toward(rotation.y, heading, turn_rate * delta)
 	var alignment := cos(angle_difference(rotation.y, heading))
 	var wanted_speed := speed if alignment > 0.05 else 0.0
@@ -550,7 +601,7 @@ func _move_toward(target: Vector3, speed: float, delta: float, pursuing := false
 		rate = PURSUIT_ACCEL
 		# Brake within a stride of the suspect rather than circling the target.
 		var gap := maxf(0.0, horizontal.length() - STANDOFF)
-		wanted_speed = minf(wanted_speed, sqrt(2.0 * rate * gap))
+		wanted_speed = minf(wanted_speed, sqrt(2.0 * rate * gap)) * maxf(0.0, alignment)
 	_move_speed = move_toward(_move_speed, wanted_speed, rate * delta)
 	# Drive in the direction the model faces. This makes sharp turns resolve as
 	# a turn in place followed by forward travel instead of lateral/backward drift.

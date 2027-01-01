@@ -38,7 +38,12 @@ func _init(m: Mission, previous_headline := "", edition_seed := -1,
 	var opening: String
 	var details := PackedStringArray()
 	var reports := PackedStringArray()
-	if m.window_caught:
+	if not m.caught_by.is_empty():
+		# The pursuit may have ended before Kit even reached the objective.
+		angle = "stopped"
+		opening = "#stopped#"
+		reports.append("#detained#")
+	elif m.window_caught:
 		angle = "window"
 		rules.window_name = copy.source(m.caught_window) if not m.caught_window.is_empty() else copy.text.upper
 		opening = "#window#"
@@ -92,7 +97,7 @@ func _init(m: Mission, previous_headline := "", edition_seed := -1,
 		if m.optional_secured:
 			details.append("#ledger#")
 
-	if not m.window_caught:
+	if not m.attempt_lost():
 		if m.pursuit_started:
 			reports.append("#chase#")
 		elif seen and m.job != Mission.Job.BANK:

@@ -69,7 +69,11 @@ Small groups arrive through the clock doors and leave by the arcade. Watch for d
 
 ### Pursuit and the next edition
 
-When security confirms a sighting, the officer abandons distractions and accelerates to 5.3 m/s. The player runs at 4.1 m/s. A pursuing officer can block your path, but contact alone does not end the job. Break the sightline at a corner or behind a solid partition. Security searches the last visible position for four seconds before returning to patrol. A civilian can report what happened without joining the chase.
+When a guard sees you take the Glass Moth, the chase starts immediately. Security can also identify you after prolonged exposure or by recognizing stolen goods. A civilian who identifies you can alert officers within 18 m on the same floor for ten seconds. They need to see you for themselves before giving chase, even on public ground. Finding an empty display alone reveals no suspect.
+
+**Break sight before the countdown runs out.** A guard who keeps you in clear reach (1.6 m) for three consecutive seconds catches you and ends the attempt. Opening a gap or getting solid cover between you resets that guard’s countdown. Security can sprint at 5.3 m/s to your 4.1 m/s. Use a sharp turn around cover while the guard is moving fast. In the Gallery, try doubling back around the tall display wall.
+
+You cannot leave during a chase or search. Stay out of sight for four seconds while security checks the last place they saw you. If another officer is still searching, the display shows the time left on the longer search. Once clear, you can complete the job as a Recovery. Witnesses stay on the record.
 
 The Gazette prints a fresh story when a job ends. A witnessed coin toss might open one edition while the next leads with the empty display case. The paper keeps the same edition if the results screen redraws and skips the previous headline on replay. It draws from lasting facts about the attempt, including confirmed witnesses, physical traces and the objective. A sighting and a pressure reading are independent. For example, security can chase a thief who left the mat untouched. A quiet survey in Maplewood leaves the property listing in the local news. The private record below the newspaper keeps your route, time and result separate from the public account.
 
@@ -173,7 +177,7 @@ The rig uses the material order and rest landmarks of the four original GLBs. Wh
 
 ### Field display
 
-The top-right instrument tracks two different things. The left symbol changes as you move. A closed eye means no active sighting, two people mean you are blending with a group, and a crossed eye means the group blocks a sightline. An open eye means a guard is watching, with rays when a sighting is confirmed. An unobstructed observer takes priority over group cover.
+The top-right instrument tracks two different things. The left symbol changes as you move. A closed eye means no active sighting, two people mean you are blending with a group, and a crossed eye means the group blocks a sightline. An open eye means someone is watching, with rays when a sighting is confirmed. In Maplewood and the Gallery, **WATCHED** on an action means a witness can see both you and what you are about to handle. An unobstructed observer takes priority over group cover.
 
 The report on the right starts with a check. An exclamation mark remains for the rest of the attempt after a confirmed witness or the Gallery pressure sensor costs you Ghost eligibility. It is independent of how visible you are now and of collectible clues. Changes to your objective or inventory appear on a paper slip at the bottom left for three seconds and fade. A new change refreshes the same slip. Hold **Tab** to read the full objective, inventory and status in words. Interactions, dialogue, brief restricted-area warnings and active Conservatory timers appear when relevant.
 

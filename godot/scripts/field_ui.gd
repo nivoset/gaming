@@ -459,6 +459,7 @@ func update_hud(mission: Mission) -> void:
 	_prompt.position.y = _screen.size.y - _prompt.size.y - (226 if mission.reading else 36)
 	_prompt.visible = not _prompt.text.is_empty()
 	_context.text = _context_text(mission, held)
+	_context.modulate = Color("#ffb3a3") if mission.exit_blocked() else Color.WHITE
 	_context.visible = not _context.text.is_empty()
 
 
@@ -467,6 +468,7 @@ func _context_text(mission: Mission, held: bool) -> String:
 	if restricted and not _restricted:
 		_warning_until = mission.elapsed + 2.5
 	_restricted = restricted
+	var pursuit := mission.pursuit_status()
 	if mission.job == Mission.Job.CONSERVATORY and not mission.primary_secured:
 		var timers := PackedStringArray()
 		if mission.case_release_remaining() > 0:
@@ -474,7 +476,9 @@ func _context_text(mission: Mission, held: bool) -> String:
 		if mission.tray_hold_remaining() > 0:
 			timers.append("Tray isolated  %ds" % mission.tray_hold_remaining())
 		if not timers.is_empty():
-			return "   ·   ".join(timers)
+			return (pursuit + "\n" if pursuit else "") + "   ·   ".join(timers)
+	if pursuit:
+		return pursuit
 	if mission.bank and not restricted and not held:
 		return mission.bank.cue_text()
 	if restricted and (mission.elapsed < _warning_until or held):
@@ -509,6 +513,9 @@ func _goal(mission: Mission) -> String:
 
 func _update_debug(mission: Mission) -> void:
 	var state := "No confirmed notice" if mission.notice.is_empty() else "NOTICE CONFIRMED"
+	var pursuit := mission.pursuit_status()
+	if pursuit:
+		state += "\n" + pursuit
 	if mission.bank:
 		state += "\n" + mission.bank.cue_text()
 	elif mission.job == Mission.Job.MUSEUM:
@@ -649,7 +656,7 @@ func show_accessibility(paused: bool) -> void:
 	_choice(controls, "group", "Group crowds", toggle, key)
 	_choice(controls, "labels", "Icon labels", toggle, key)
 	_choice(controls, "names", "Character names", toggle, key)
-	_copy("The eye opens when a guard watches you. An exclamation mark on the report means a witness or sensor recorded you. Debug display restores the full panels.")
+	_copy("The eye opens when someone is watching. A countdown warns you when security is close enough to catch you. An exclamation mark means evidence was recorded. Debug display restores the full panels.")
 	_button("Done", settings_closed.emit)
 
 
@@ -702,27 +709,31 @@ func show_debrief(mission: Mission) -> void:
 		result = "No trace"
 	if mission.window_caught:
 		result = copy.caught
+	elif not mission.caught_by.is_empty():
+		result = copy.stopped.format({"guard": _issue.copy.source(mission.caught_by)})
 	var facts := PackedStringArray([result, _clock(mission.elapsed), copy["route_" + str(mission.route)]])
-	if mission.job == Mission.Job.MAPLEWOOD:
+	if mission.job == Mission.Job.MAPLEWOOD and not mission.attempt_lost():
 		facts.append(copy.keepsakes)
-	if mission.job == Mission.Job.MUSEUM:
+	if mission.job == Mission.Job.MUSEUM and not mission.attempt_lost():
 		facts.append(_issue.museum_result(mission))
 	if mission.job == Mission.Job.GALLERY:
 		facts.append(copy.triggered if mission.sensor_triggered else copy.quiet)
-	if mission.optional_secured:
+	if mission.optional_secured and not mission.attempt_lost():
 		facts.append(copy.ledger)
 	var record := _add_label(_body, "   /   ".join(facts), 17, Paper.INK, Paper.TYPE)
 	record.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if not mission.notice.is_empty():
 		var notice := _add_label(_body, copy.notice + "   /   " + _issue.notice_text(mission), 16, Paper.RED, Paper.TYPE)
 		notice.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	if not mission.window_caught:
+	if not mission.attempt_lost():
 		var memory := "memory_" + str(mission.route) if mission.job in [Mission.Job.COLLEGE, Mission.Job.MUSEUM, Mission.Job.BANK] else "memory"
 		_sheet_note(_body, copy[memory])
+	elif not mission.caught_by.is_empty():
+		_sheet_note(_body, copy.escape_tip)
 	var actions := _actions(_body)
 	_button(copy.replay, restart_requested.emit, actions).grab_focus()
 	_button(copy.board, board_requested.emit, actions)
-	if not mission.window_caught:
+	if not mission.attempt_lost():
 		var last: bool = mission.job == Ledger.ORDER.back()
 		_button(copy.finale if last else copy.next_chapter, next_chapter_requested.emit, actions)
 

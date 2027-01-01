@@ -204,8 +204,17 @@ func _cup(evidence: String, exit_id: String, interrupted: bool) -> void:
 		_check(game.screen==game.Screen.PLAYING,"Cannot leave while case is stashed")
 		await _visit("ticket")
 		_check(not venue._case_stashed and player.carrying_bulky,"Retrieve case before departure")
+		# These visits skip travel time. The attendant is still searching
+		# for Kit after the interrupted handoff, even with the case recovered.
+		await _visit(exit_id)
+		_check(game.screen == game.Screen.PLAYING and mission.prompt == Mission.EXIT_BLOCKED, "Cannot take the case out during a search")
+		for i in ceili(Mission.Guard.PURSUIT_MEMORY * 60) + 2:
+			if not mission.exit_blocked():
+				break
+			await physics_frame
+		_check(not mission.exit_blocked() and not mission.notice.is_empty(), "The search ends but the witness stays on record")
 	await _visit(exit_id)
-	_check(game.screen==game.Screen.DEBRIEF,"Exit with original via "+exit_id)
+	_check(game.screen==game.Screen.DEBRIEF and not mission.attempt_lost(),"Exit with original via "+exit_id)
 	print(evidence," • ",venue.method," • ",exit_id)
 
 

@@ -1,4 +1,20 @@
 scope,key,variant,en,es
+shared,headline.stopped,v01,Patrol stops suspect after chase,Una patrulla detiene a una persona tras una persecución
+shared,headline.stopped,v02,Chase ends at #venue#,Termina la persecución en #venue#
+shared,headline.stopped,v03,Security catches up with suspect,Seguridad alcanza a la persona sospechosa
+shared,rule.stopped,v01,Security stopped a suspect at #venue# after a pursuit.,Seguridad detuvo a una persona tras una persecución en #venue#.
+shared,rule.stopped,v02,A chase at #venue# ended when a patrol caught up with the suspect.,Una patrulla alcanzó a la persona sospechosa tras una persecución en #venue#.
+shared,rule.stopped,v03,A patrol at #venue# stopped a suspect who tried to give security the slip.,Una patrulla detuvo en #venue# a una persona que trataba de despistar a los vigilantes.
+shared,rule.detained,v01,The patrol stopped the suspect before they could leave.,La patrulla impidió que la persona sospechosa saliera del lugar.
+shared,rule.detained,v02,The suspect never made it off the premises.,La persona sospechosa no logró salir del recinto.
+shared,text.stopped,,Caught by {guard},Captura a cargo de {guard}
+shared,text.escape_tip,,Next time I’ll turn a corner and keep moving until the search ends.,La próxima vez doblaré la esquina y seguiré hasta que dejen de buscarme.
+gallery,term.venue,,the Museum Gallery,la galería del museo
+conservatory,term.venue,,Aster Conservatory,el invernadero Aster
+maplewood,term.venue,,Maplewood Crescent,Maplewood Crescent
+college,term.venue,,Bellwether College,el campus de Bellwether
+museum,term.venue,,Linden City Museum,el Museo Municipal de Linden
+bank,term.venue,,Union Mercantile Bank,el banco Union Mercantile
 shared,headline.ledger,v01,#item# and #ledger_name# page both missing,Faltan la #item# y una hoja del #ledger_name#
 shared,headline.ledger,v02,"A gap in the #ledger_name#, a missing #item#",Una hoja menos en el #ledger_name# y ni rastro de la #item#
 shared,headline.missing,v01,#item# vanishes from display,Desaparece la #item#

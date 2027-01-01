@@ -28,6 +28,7 @@ signal confirm_requested(action: Action)
 signal quit_requested
 signal cancel_requested
 
+const ControlSheet := preload("res://scripts/control_sheet.gd")
 const Paper := preload("res://scripts/den_paper.gd")
 const Clipping := preload("res://scripts/clipping.gd")
 const ISSUE_WIDTH := 940
@@ -58,6 +59,9 @@ var _diary: Button
 var _controls: Button
 var _quit: Button
 var _selected := 0  # Slot in Ledger.ORDER, independent of the stable job ID.
+var bindings := preload("res://scripts/input_bindings.gd").new()
+var control_sheet: ControlSheet
+var _debug_controls: Label
 var preferences := Prefs.new()
 var indicators: Indicators
 var _waypoints: Waypoints
@@ -86,6 +90,7 @@ var _serif := SystemFont.new()
 
 func _ready() -> void:
 	preferences.load_from()
+	bindings.load_from()
 	_kept = Clipping.load_saved(clipping_path)
 	_mono.font_names = PackedStringArray(["DejaVu Sans Mono", "Menlo", "Consolas"])
 	_serif.font_names = PackedStringArray(["Georgia", "DejaVu Serif", "Times New Roman"])
@@ -264,7 +269,7 @@ func _sheet_note(page: VBoxContainer, text: String) -> Label:
 
 
 func show_briefing(job: Mission.Job) -> void:
-	var choices := _briefing_sheet(Ledger.ORDER.find(job), Mission.TITLES[job], PRINTS[job], Mission.BRIEFINGS[job])
+	var choices := _briefing_sheet(Ledger.ORDER.find(job), Mission.TITLES[job], PRINTS[job], bindings.prompt(Mission.BRIEFINGS[job]))
 	var prompt := "Choose a route to begin"
 	if job == Mission.Job.MAPLEWOOD:
 		prompt = "Choose a time to begin"
@@ -317,6 +322,7 @@ func show_hud(mission: Mission) -> void:
 	var focus := preload("res://scripts/indicators/focus.gd").new()
 	focus.name = "KitFocus"
 	focus.mission = mission
+	focus.bindings = bindings
 	_screen.add_child(focus)
 	indicators = Indicators.new()
 	indicators.mission = mission
@@ -402,9 +408,9 @@ func _build_debug() -> void:
 	_prompt = _add_label(footer, "", 17, PAPER)
 	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_prompt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	var movement := "WASD Walk   Space Sprint"
-	var controls := _add_label(footer, movement + "   Shift Crouch   F Focus   Hold Q Aim   Tab Inventory   Esc Pause", 13, MUTED, _mono)
-	controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_debug_controls = _add_label(footer, "", 13, MUTED, _mono)
+	_debug_controls.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_debug_controls.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 
 func _update_notes(mission: Mission, full: bool) -> void:
@@ -440,7 +446,7 @@ func _update_notes(mission: Mission, full: bool) -> void:
 		# Keep the two banknotes unobstructed. Tab still shows the full schedule.
 		_change_until = 0.0
 	if _slip != null:
-		_slip.show_change(_change_title, _change_text, _change_until - mission.elapsed)
+		_slip.show_change(_change_title, bindings.prompt(_change_text), _change_until - mission.elapsed)
 
 
 func update_hud(mission: Mission) -> void:
@@ -448,6 +454,8 @@ func update_hud(mission: Mission) -> void:
 	var held := Input.is_action_pressed("inventory")
 	_update_notes(mission, debug or held)
 	_waypoints.refresh(mission, held)
+	if held or debug:
+		_objective.text = bindings.prompt(_objective.text)
 	if debug:
 		_update_debug(mission)
 		return
@@ -461,10 +469,10 @@ func update_hud(mission: Mission) -> void:
 			_objective.text += "\n" + mission.museum.readout()
 		if not mission.group_status().is_empty():
 			_objective.text += "\n" + mission.group_status()
-	_prompt.text = mission.prompt
+	_prompt.text = bindings.prompt(mission.prompt)
 	_prompt.position.y = _screen.size.y - _prompt.size.y - (226 if mission.reading else 36)
 	_prompt.visible = not _prompt.text.is_empty()
-	_context.text = _context_text(mission, held)
+	_context.text = bindings.prompt(_context_text(mission, held))
 	_context.modulate = Color("#ffb3a3") if mission.exit_blocked() else Color.WHITE
 	_context.visible = not _context.text.is_empty()
 
@@ -555,8 +563,12 @@ func _update_debug(mission: Mission) -> void:
 	if not group_status.is_empty():
 		state += "\n" + group_status
 	_readout.text = state + "\nTime   %s" % _clock(mission.elapsed)
-	_events.text = "\n".join(mission.events)
-	_prompt.text = "Mouse look   /   E interact" if mission.prompt.is_empty() else mission.prompt
+	_events.text = bindings.prompt("\n".join(mission.events))
+	var look := "Right stick" if bindings.using_pad else "Mouse"
+	_prompt.text = look + " look   /   " + bindings.hint("interact") + " interact" if mission.prompt.is_empty() else bindings.prompt(mission.prompt)
+	_debug_controls.text = "%s Sprint   %s Crouch   %s Focus   %s Aim   %s Notes   %s Pause" % [
+		bindings.hint("run"), bindings.hint("crouch"), bindings.hint("focus_view"),
+		bindings.hint("throw_coin"), bindings.hint("inventory"), bindings.hint("pause_mission")]
 
 
 func show_pause(mission: Mission, return_to := Action.NONE) -> void:
@@ -603,25 +615,12 @@ func show_confirmation(action: Action) -> void:
 
 
 func show_controls() -> void:
-	_stationery(_wall(), 760)
-	_heading("FIELD NOTES    /    LINDEN CITY", "Controls")
-	for pair in [
-		["W A S D  /  Arrows", "Walk"], ["Mouse", "Look around"],
-		["Tap Space" if preferences.values.toggle_sprint else "Hold Space", "Sprint"],
-		["Tap Shift" if preferences.values.toggle_crouch else "Hold Shift", "Crouch"],
-		["Hold F", "Kit’s eye · highlight visible clues"],
-		["E", "Interact or pocket an item"], ["Hold Tab", "Field notes and objective markers"],
-		["R   /   G", "Cycle items   /   Place quietly"],
-		["Hold Q", "Read the Gazette or aim a throw."],
-		["Right-click while aiming", "Cancel the throw and keep the item."],
-		["Esc", "Pause, resume or go back"]
-	]:
-		var line := _actions(_body)
-		var key := _add_label(line, pair[0], 18, Paper.RED, Paper.TYPE)
-		key.custom_minimum_size.x = 280
-		_add_label(line, pair[1], 19, Paper.INK, Paper.ROMAN)
-	_rule(_body, 1)
-	_button("Back", cancel_requested.emit).grab_focus()
+	_stationery(_wall(), 862)
+	_body.add_theme_constant_override("separation", 5)
+	_heading("FIELD NOTES    /    LINDEN CITY", "Controls", 35)
+	control_sheet = ControlSheet.new()
+	_body.add_child(control_sheet)
+	control_sheet.build(self)
 
 
 func show_accessibility(paused: bool) -> void:
@@ -957,6 +956,7 @@ func _corner_panel(preset: int, offset: Vector2, width: float, grow_up := false)
 
 
 func _reset() -> void:
+	control_sheet = null
 	_waypoints = null
 	_slip = null
 	_status = null

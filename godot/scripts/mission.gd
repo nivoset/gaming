@@ -311,7 +311,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			cancel_aim()
 		else:
 			_coin_requested = true
-	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
+	elif event.is_action_pressed("cancel_aim"):
 		cancel_aim()
 
 

@@ -4,6 +4,25 @@ Import `project.godot` in Godot 4 and press **F5**. To launch from a terminal in
 
 ## Play
 
+Choose **Controls** on the mission board or pause menu to change bindings. Select a key or button, then press the replacement. If it’s in use, the two actions swap. **Esc** or **Start** cancels a pending change. Both keyboard movement keys can be changed independently. Look and movement sticks stay fixed. Changes save locally in `user://controls.cfg`. **Restore defaults** resets both columns.
+
+### Controller defaults
+
+Use the left stick or D-pad to move through menus, **A** to select and **B** to go back. Disconnecting the active controller pauses the job. The prompts follow the last device you used.
+
+| Input | In the field |
+| --- | --- |
+| Left stick / right stick | Walk / look |
+| LB / right stick click | Sprint / crouch |
+| A / X | Interact or pocket / place quietly |
+| LT / Y | Hold for Kit’s eye / hold for notes and markers |
+| RB | Cycle items |
+| RT | Hold to read or aim, release to throw |
+| B | Cancel a throw |
+| Start | Pause or resume |
+
+### Keyboard and mouse defaults
+
 - **WASD** or **arrow keys** move, **mouse** looks, and **Shift** crouches.
 - You walk by default in all six locations. Hold **Space** to sprint. In **Options & accessibility**, choose **Hold** or **Toggle** independently for crouch and sprint. Footsteps and camera movement follow the distance you cover.
 - Hold **F** for **Kit’s eye**. Gold brackets mark visible items, including dropped coins. Green marks doors and exits. Red marks locked doors. Look around the room to spot clues within 12 metres. Release **F** to return to the normal view.
@@ -51,7 +70,7 @@ Choose **Kit’s ledger** beneath the framed paper to read six memories in her o
 
 **06 · Union Mercantile Bank** opens both jobs directly. Start with the anniversary programme at the red and cream kiosk on the pavement.
 
-**Controls** opens a reference sheet from the board or pause menu. **Quit** closes the game after confirmation.
+**Quit** closes the game after confirmation.
 
 The mission board hangs in her den. Click the framed newspaper or choose **Read clipping** to enlarge it. **Esc** returns to the job index. The first clipping advertises the Saturday pie social. Each results screen replaces it with the latest public story, saved locally in `user://framed-gazette.json` in the language it was printed in. Private route details stay on a separate slip. Leaving a mission early keeps the previous clipping.
 
@@ -235,6 +254,8 @@ Run the headless check from this folder to verify starts, patrol navigation arou
 
 ```sh
 godot --headless --path . --fixed-fps 60 --script res://tests/pursuit.gd
+godot --headless --path . --fixed-fps 60 --script res://tests/maplewood_escape.gd
+godot --headless --path . --fixed-fps 60 --script res://tests/controls.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/gazette.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/den.gd
 godot --headless --path . --fixed-fps 60 --script res://tests/gallery_stealth.gd

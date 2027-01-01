@@ -11,6 +11,7 @@ const RUN_SPEED := 4.1
 const WALK_SPEED := 1.8
 const CROUCH_SPEED := 1.12
 const MOUSE_SENSITIVITY := 0.0022
+const STICK_LOOK_SPEED := Vector2(3.3, 2.4)
 
 var standing_height := STANDING_HEIGHT
 var camera := Camera3D.new()
@@ -51,15 +52,19 @@ func _unhandled_input(event: InputEvent) -> void:
 		_keep_running = toggle_sprint and not _keep_running
 		_stay_low = false
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		rotate_y(-event.screen_relative.x * MOUSE_SENSITIVITY)
-		camera.rotation.x = clampf(
-			camera.rotation.x - event.screen_relative.y * MOUSE_SENSITIVITY,
-			deg_to_rad(-82.0),
-			deg_to_rad(82.0)
-		)
+		_look(event.screen_relative * MOUSE_SENSITIVITY)
+
+
+func _look(offset: Vector2) -> void:
+	rotate_y(-offset.x)
+	camera.rotation.x = clampf(camera.rotation.x - offset.y, deg_to_rad(-82.0), deg_to_rad(82.0))
 
 
 func _physics_process(delta: float) -> void:
+	var stick := Input.get_vector("look_left", "look_right", "look_up", "look_down")
+	if not stick.is_zero_approx():
+		# Fine adjustments near center, fast turns at the edge.
+		_look(stick * stick.length() * STICK_LOOK_SPEED * delta)
 	if carrying_bulky or not toggle_crouch:
 		_stay_low = false
 	if not toggle_sprint:

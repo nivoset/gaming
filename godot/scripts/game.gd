@@ -12,6 +12,8 @@ var job := Mission.Job.MAPLEWOOD
 var route := 0
 var mission: Mission
 var _ui := FieldUI.new()
+var _triggers := {}
+var _active_pad := -1
 
 
 func _ready() -> void:
@@ -32,6 +34,7 @@ func _ready() -> void:
 	_ui.accessibility_requested.connect(_accessibility)
 	_ui.settings_closed.connect(_close_settings)
 	get_window().focus_exited.connect(_focus_lost)
+	Input.joy_connection_changed.connect(_controller_changed)
 	if OS.has_feature("linden_demo"):
 		_brief(Mission.Job.MUSEUM)
 	elif OS.has_feature("gallery_demo"):
@@ -46,7 +49,26 @@ func _process(_delta: float) -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if not event.is_action_pressed("pause_mission"):
+	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf(event.axis_value) > 0.25):
+		_ui.bindings.using_pad = true
+		_active_pad = event.device
+	elif event is InputEventKey or event is InputEventMouseButton or (event is InputEventMouseMotion and event.screen_relative.length() > 1.0):
+		_ui.bindings.using_pad = false
+	if screen == Screen.CONTROLS and _ui.control_sheet.capture(event):
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventJoypadMotion and event.axis in [JOY_AXIS_TRIGGER_LEFT, JOY_AXIS_TRIGGER_RIGHT]:
+		# Pressure changes must not repeatedly toggle a stance or cycle items.
+		var trigger := Vector2i(event.device, event.axis)
+		var down: bool = event.axis_value >= InputMap.action_get_deadzone("throw_coin")
+		if down == _triggers.get(trigger, false):
+			get_viewport().set_input_as_handled()
+			return
+		_triggers[trigger] = down
+	if screen == Screen.PLAYING:
+		if not event.is_action_pressed("pause_mission"):
+			return
+	elif not event.is_action_pressed("ui_cancel") and not (event is InputEventJoypadButton and event.button_index == JOY_BUTTON_START and event.pressed):
 		return
 	get_viewport().set_input_as_handled()
 	match screen:
@@ -60,6 +82,21 @@ func _input(event: InputEvent) -> void:
 			_cancel()
 		Screen.BRIEFING, Screen.DEBRIEF, Screen.CLIPPING, Screen.DIARY:
 			_board()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	# Give menu navigation priority when Pause has been moved to a UI key.
+	if screen == Screen.PAUSED and event.is_action_pressed("pause_mission"):
+		get_viewport().set_input_as_handled()
+		_resume()
+
+
+func _controller_changed(device: int, connected: bool) -> void:
+	if not connected and device == _active_pad:
+		_triggers.clear()
+		if _ui.bindings.using_pad and screen == Screen.PLAYING:
+			_pause()
+		_ui.bindings.using_pad = false
 
 
 func _controls() -> void:

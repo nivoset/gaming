@@ -2,6 +2,7 @@ extends Control
 
 # Kit's eye uses the same opaque world and glass as an interaction ray.
 const Mission := preload("res://scripts/mission.gd")
+const Bindings := preload("res://scripts/input_bindings.gd")
 const Paper := preload("res://scripts/den_paper.gd")
 const Pocket := preload("res://scripts/pocket_props.gd")
 const Kind := Pocket.Kind
@@ -10,6 +11,7 @@ const MINT := Color("#a6e1cc")
 const RED := Color("#ff9877")
 const INK := Color("#122925")
 var mission: Mission
+var bindings: Bindings
 var marks: Array[Dictionary] = []
 var _camera: Camera3D
 var _active := false
@@ -17,6 +19,7 @@ var _stance := ""
 var _equipped := ""
 var _reading := false
 var _blend := false
+var _pad := false
 
 
 func _ready() -> void:
@@ -38,8 +41,9 @@ func _physics_process(_delta: float) -> void:
 			equipped = Pocket.NAMES[kind].to_upper()
 			if kind != Kind.PAPER:
 				equipped += "  ×%d" % mission._count(kind)
-	if not held and not _active and stance == _stance and _equipped == equipped and _reading == mission.reading and _blend == p.blending:
+	if not held and not _active and stance == _stance and _equipped == equipped and _reading == mission.reading and _blend == p.blending and _pad == bindings.using_pad:
 		return
+	_pad = bindings.using_pad
 	_equipped = equipped
 	_reading = mission.reading
 	_blend = p.blending
@@ -136,7 +140,7 @@ func _draw() -> void:
 	if not _active:
 		return
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.028, 0.104, 0.112, 0.33))
-	_ticket(Vector2(114, 42), "KIT’S EYE   /   F", Paper.STOCK)
+	_ticket(Vector2(114, 42), "KIT’S EYE   /   " + bindings.hint("focus_view"), Paper.STOCK)
 	var used: Array[Vector2] = []
 	for mark in marks:
 		# Project at draw time so a moving camera never leaves a marker behind.
@@ -158,17 +162,22 @@ func _draw() -> void:
 
 func _pocket_card() -> void:
 	var kind := mission.selected
-	var at := Vector2(size.x - 276, size.y - 110)
+	var cycle := bindings.hint("cycle_item") + " NEXT"
+	var use := "%s Aim    %s Place quietly" % [bindings.hint("throw_coin"), bindings.hint("place_item")]
+	if kind == Kind.PAPER:
+		use = bindings.hint("focus_view") + " Find a reading spot"
+	var width := maxf(253, Paper.TYPE.get_string_size(use, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 32)
+	width = maxf(width, Paper.TYPE.get_string_size(cycle, HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x + 180)
+	var at := Vector2(size.x - width - 23, size.y - 110)
 	var tint := GOLD if kind != Kind.PAPER else MINT
-	draw_rect(Rect2(at, Vector2(253, 72)), Color("#122925f5"))
+	draw_rect(Rect2(at, Vector2(width, 72)), Color("#122925f5"))
 	draw_rect(Rect2(at, Vector2(4, 72)), tint)
 	draw_string(Paper.TYPE, at + Vector2(16, 23), _equipped, HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Paper.STOCK)
-	draw_string(Paper.TYPE, at + Vector2(177, 23), "R NEXT", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, tint)
-	var label: String = ["Clink", "Soft knock", "Loud rattle", "Hold Q to read"][kind]
+	draw_string(Paper.TYPE, at + Vector2(160, 23), cycle, HORIZONTAL_ALIGNMENT_RIGHT, width - 176, 15, tint)
+	var label: String = ["Clink", "Soft knock", "Loud rattle", "Hold " + bindings.hint("throw_coin") + " to read"][kind]
 	if kind != Kind.PAPER:
 		label += "   ·   %d m" % Pocket.REACH[kind]
 	draw_string(Paper.TYPE, at + Vector2(16, 43), label, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, tint)
-	var use := "Q Aim    G Place quietly" if kind != Kind.PAPER else "F Find a reading spot"
 	draw_string(Paper.TYPE, at + Vector2(16, 62), use, HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Paper.STOCK)
 
 

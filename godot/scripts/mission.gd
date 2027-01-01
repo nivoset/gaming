@@ -679,12 +679,15 @@ func _update_pursuit() -> void:
 func pursuit_status() -> String:
 	# Show the most urgent threat, and the longest remaining search.
 	var closest: Guard
+	var approaching: Guard
 	var search := 0.0
 	var alerted: Guard
 	for guard in _guards:
 		if guard.pursuing():
 			if guard.observing and (not closest or guard.close_time > closest.close_time):
 				closest = guard
+			if guard.approaching_sighting():
+				approaching = guard
 			search = maxf(search, guard.search_remaining())
 		elif guard.lookout_left > 0.0 and (not alerted or guard.lookout_left > alerted.lookout_left):
 			alerted = guard
@@ -693,6 +696,8 @@ func pursuit_status() -> String:
 			var left := ceilf((Guard.CATCH_SECONDS - closest.close_time) * 10.0) / 10.0
 			return "Caught in %.1f s   •   Break sight now!" % left
 		return closest.patrol_name + " in pursuit   •   Get behind cover"
+	if approaching:
+		return approaching.patrol_name + " checking last sighting   •   Stay hidden"
 	if search > 0.0:
 		return "Searching   •   Stay out of sight for %d s" % ceili(search)
 	if trespass_witness and trespass_witness.challenge_left > 0.0:

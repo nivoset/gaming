@@ -79,7 +79,9 @@ When a guard sees you take the Glass Moth, the chase starts immediately. Securit
 
 **Break sight before the countdown runs out.** A guard who keeps you in clear reach (1.6 m) for three consecutive seconds catches you and ends the attempt. Opening a gap or getting solid cover between you resets that guard’s countdown. Security can sprint at 5.3 m/s to your 4.1 m/s. Use a sharp turn around cover while the guard is moving fast. In the Gallery, try doubling back around the tall display wall.
 
-You cannot leave during a chase or search. Stay out of sight for four seconds while security checks the last place they saw you. If another officer is still searching, the display shows the time left on the longer search. Once clear, you can complete the job as a Recovery. Witnesses stay on the record.
+You cannot leave during a chase or search. **Each guard’s four seconds start on arrival at your last sighting.** While a guard is on the way, the display says “checking last sighting.” Stay hidden through the entire search. Being seen again gives that guard a new destination and a fresh four seconds. Once clear, you can complete the job as a Recovery. Witnesses stay on the record.
+
+In Maplewood, Collins can investigate reports, go around windows, open unlocked doors and check a rear lane. Shutting a door buys time to get behind cover. If he sees you cross the lane when he opens it, he can follow you again.
 
 The Gazette prints a fresh story when a job ends. A witnessed coin toss might open one edition while the next leads with the empty display case. The paper keeps the same edition if the results screen redraws and skips the previous headline on replay. It draws from lasting facts about the attempt, including confirmed witnesses, physical traces and the objective. A sighting and a pressure reading are independent. For example, security can chase a thief who left the mat untouched. A quiet survey in Maplewood leaves the property listing in the local news. The private record below the newspaper keeps your route, time and result separate from the public account.
 

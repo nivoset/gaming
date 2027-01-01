@@ -61,8 +61,20 @@ func _run() -> void:
 	_check(guard._last_seen == point and guard.position.z > 2.35 and not guard.observing, "Cover stops movement and live tracking")
 	_check(guard.reaction.kind == Guard.Cue.SEARCHING, "A lost suspect gives a search cue")
 	m._interact(m.gallery_gate)
+	_check(guard.approaching_sighting() and guard.search_remaining() == Guard.PURSUIT_MEMORY and
+		"checking last sighting" in m.pursuit_status(), "Travel to the last sighting spends no search time")
+	# No navigation in this fixture. The new wall makes the sighting unreachable.
+	for i in 120:
+		if not guard.approaching_sighting():
+			break
+		guard.tick(DT, p, false)
+		await physics_frame
 	_check(exits.is_empty() and "Searching" in m.pursuit_status(), "The exit stays closed during the search")
-	for i in 160:
+	for i in ceili(Guard.PURSUIT_MEMORY / DT) - 2:
+		guard.tick(DT, p, false)
+		await physics_frame
+	_check(m.exit_blocked(), "The guard searches for the full four seconds at the obstruction")
+	for i in 2:
 		guard.tick(DT, p, false)
 		await physics_frame
 	_check(not guard.pursuing() and guard.can_investigate_coin() and not (guard.collision_layer & p.PURSUER_LAYER), "Search expires and releases the path")
@@ -80,6 +92,25 @@ func _run() -> void:
 	p.position = start + Vector3.FORWARD * 4
 	guard.tick(DT, p, false, false)
 	_check(guard.pursuing() and guard.lookout_left == 0, "An alerted officer must see Kit before giving chase in public")
+	var last := guard._last_seen
+	p.position = start + Vector3.BACK * 3
+	for i in 300:
+		guard.tick(DT, p, false, false)
+		await physics_frame
+		if not guard.approaching_sighting():
+			break
+	_check(guard.position.distance_to(last) < 0.45 and guard.search_remaining() >= 3.98,
+		"An accessible sighting starts the countdown only on arrival")
+	for i in 120:
+		guard.tick(DT, p, false, false)
+		await physics_frame
+	p.position = guard.position + Vector3.FORWARD
+	guard.tick(DT, p, false)
+	_check(guard.observing and guard._last_seen != last, "Fresh sight updates the search destination")
+	p.position = start + Vector3.BACK * 3
+	guard.tick(DT, p, false, false)
+	_check(guard.approaching_sighting() and guard.search_remaining() == Guard.PURSUIT_MEMORY,
+		"Losing the suspect again resets the search budget")
 	m.free()
 	await _catch_at_display()
 	quit(1 if failed else 0)

@@ -17,6 +17,7 @@ const NIGHT_COLLINS := [EAST, Vector3(32.8, 0, 5.0), Vector3(-34.0, 0, 5.0),
 static func build(mission, dark: bool) -> Guard:
 	var collins := _guard(mission, "Officer Collins", NIGHT_COLLINS if dark else DAY_COLLINS)
 	collins.security = true
+	collins.street_search = Guard.OfficerSearch.new(mission.maplewood)
 	# Keep the capsule clear of sub-centimetre floor contacts on the long pavement.
 	collins.safe_margin = 0.01
 	collins.rotation.y = 0.0 if dark else -PI * 0.5

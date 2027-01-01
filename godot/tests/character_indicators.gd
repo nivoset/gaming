@@ -60,6 +60,10 @@ func _run() -> void:
 		mission.player.rotation = Vector3.ZERO
 		cam.rotation = Vector3.ZERO
 		var guard := mission._guards[0]
+		if job == Game.Mission.Job.GALLERY:
+			# This fixture sits 50 metres above the real gallery and its navmesh.
+			mission._solid("Cue test floor", ORIGIN - Vector3.UP * 0.1, Vector3(30, 0.2, 30), mission._floor)
+			guard.use_baked_navigation = false
 		guard.position = ORIGIN + Vector3.FORWARD * 4
 		guard.rotation.y = PI
 		guard.patrol = PackedVector3Array([guard.position])
@@ -89,14 +93,21 @@ func _run() -> void:
 
 func _transitions(guard: Guard) -> void:
 	var player := game.mission.player
+	player.position = ORIGIN + Vector3.RIGHT * 5
 	for i in 120:
 		guard.tick(DT, player, false, false)
 	_check(guard.reaction.kind == Kind.SEARCHING, "A pursuing guard searches the last sighting")
-	for i in 125:
+	for i in 60 * 6:
+		if not guard.approaching_sighting():
+			break
+		guard.tick(DT, player, false, false)
+	_check(guard.reaction.kind == Kind.SEARCHING and guard.search_remaining() > 0, "Search cue continues on arrival")
+	for i in ceili(Guard.PURSUIT_MEMORY / DT) + 1:
 		guard.tick(DT, player, false, false)
 	_check(guard.reaction.kind == Kind.NONE, "Witness response clears")
 	prefs.values.distance = 4
 	# The previous pursuit moved the guard. Restore the isolated sight test pose.
+	player.position = ORIGIN
 	guard.position = ORIGIN + Vector3.FORWARD * 13
 	guard.rotation.y = PI
 	guard.tick(DT, player, false)
@@ -108,6 +119,7 @@ func _transitions(guard: Guard) -> void:
 		guard.tick(DT, player, false)
 		if stages.has(i):
 			_check(guard.reaction.kind == stages[i], "Detection stage at tick %d" % i)
+	player.position = ORIGIN + Vector3.RIGHT * 5
 	guard.tick(DT, player, false, false)
 	_check(guard.reaction.kind == Kind.SEARCHING, "Lost sight ends direct confirmation")
 	for i in 540:
@@ -119,6 +131,7 @@ func _transitions(guard: Guard) -> void:
 	guard.investigate(guard.position, "coin sound")
 	guard.tick(DT, player, false, false)
 	_check(guard.reaction.kind == Kind.SEARCHING, "Investigating a distraction")
+	player.position = ORIGIN
 	var guest := game.mission._add_visitor("Visitor", [ORIGIN + Vector3.FORWARD * 2], Color.WHITE)
 	guest.rotation.y = PI
 	guest.tick(DT, player, false)

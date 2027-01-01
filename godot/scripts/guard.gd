@@ -7,6 +7,7 @@ const Cue := Reaction.Kind
 const Face := preload("res://scripts/expressions.gd")
 const Player := preload("res://scripts/player.gd")
 const MaplewoodLocomotion := preload("res://scripts/maplewood_locomotion.gd")
+const OfficerSearch := preload("res://scripts/maplewood/officer_search.gd")
 
 enum Model { COLLINS, HAROLD, MARGARET, CONNIE }
 
@@ -36,6 +37,7 @@ const PURSUIT_ACCEL := 12.0
 const SPRINT_TURN_RATE := 1.6
 const BRAKE_ON_LOST_SIGHT := 0.65
 const PURSUIT_MEMORY := 4.0
+const ARRIVAL_RADIUS := 0.4
 const STANDOFF := 1.0
 const CATCH_RANGE := 1.6
 const CATCH_SECONDS := 3.0
@@ -66,6 +68,11 @@ var close_time := 0.0
 var lookout_left := 0.0
 var _pursuit_left := 0.0
 var _last_seen := Vector3.INF
+var street_search: OfficerSearch
+var _at_sighting := false
+var _travel_anchor := Vector3.INF
+var _stalled := 0.0
+var _brake_left := 0.0
 var social_target := Vector3.INF
 var social_focus := Vector3.INF
 var screened := false
@@ -146,16 +153,9 @@ func tick(delta: float, player: Player, mist_reduces_sight: bool, can_notice := 
 	_listening = maxf(0.0, _listening - delta)
 	_advance_glance(delta)
 	if _pursuit_left > 0.0:
-		# A fast turn can send the guard past the corner. Brake on the old
-		# heading, then search only the last position actually seen.
-		if not observing and _pursuit_left > PURSUIT_MEMORY - BRAKE_ON_LOST_SIGHT:
-			_brake(delta)
-		else:
-			_move_toward(_last_seen, PURSUIT_SPEED if observing else SPEED, delta, true)
-		_pursuit_left = maxf(0.0, _pursuit_left - delta)
-		if _pursuit_left <= 0.0:
-			collision_layer &= ~Player.PURSUER_LAYER
-			collision_mask &= ~Player.PLAYER_LAYER
+		_tick_pursuit(delta)
+	elif street_search and lookout_left > 0.0:
+		street_search.search(self, delta)
 	elif _challenge_point.is_finite() and can_notice:
 		# Pause the route and face the last actual sighting during a warning.
 		_brake(delta)
@@ -228,6 +228,8 @@ func tick(delta: float, player: Player, mist_reduces_sight: bool, can_notice := 
 			rotation.y = rotate_toward(rotation.y, _post_yaw, TURN_RATE * delta)
 			if absf(angle_difference(rotation.y, _post_yaw)) < 0.01:
 				_post_yaw = INF
+	elif street_search and street_search.returning:
+		street_search.resume(self, delta)
 	elif patrol.size() > 1:
 		if position.distance_to(patrol[_waypoint]) < 0.5:
 			_look_toward = Vector3.INF
@@ -321,6 +323,13 @@ func tick(delta: float, player: Player, mist_reduces_sight: bool, can_notice := 
 		close_time += delta
 	else:
 		close_time = 0.0
+	# A sighting on the last frame still renews the pursuit.
+	if _at_sighting and pursuing():
+		_pursuit_left -= delta
+		if _pursuit_left < 0.0001:
+			_pursuit_left = 0.0
+			collision_layer &= ~Player.PURSUER_LAYER
+			collision_mask &= ~Player.PLAYER_LAYER
 
 	# Only fresh, first-hand suspicion can draw a crowd. A guard turning
 	# in response to a colleague must not immediately relay the same cue.
@@ -406,6 +415,43 @@ func pursuing() -> bool:
 	return _pursuit_left > 0.0
 
 
+func approaching_sighting() -> bool:
+	return pursuing() and not observing and not _at_sighting
+
+
+func _tick_pursuit(delta: float) -> void:
+	# Travel, including braking and opening a door, costs no search time.
+	# Never update this destination from the player's hidden position.
+	if not observing and not _at_sighting:
+		var gap := _last_seen - position
+		_at_sighting = Vector2(gap.x, gap.z).length() <= ARRIVAL_RADIUS
+		if _travel_anchor.distance_to(position) > 0.18 or (street_search and street_search.waiting_at_door()):
+			_travel_anchor = position
+			_stalled = 0.0
+		else:
+			_stalled += delta
+		# A newly blocked or unreachable sighting must not lock the exit forever.
+		if not _at_sighting and _stalled >= 1.5:
+			_stalled = 0.0
+			_at_sighting = not street_search or street_search.at_route_end(self, _last_seen)
+		if _at_sighting and street_search:
+			street_search.check_exits(_last_seen)
+	if _at_sighting:
+		if street_search:
+			street_search.search(self, delta)
+		else:
+			_brake(delta)
+	elif street_search:
+		street_search.follow(self, _last_seen, delta)
+	elif observing:
+		_move_toward(_last_seen, PURSUIT_SPEED, delta, true)
+	elif _brake_left > 0.0:
+		_brake_left -= delta
+		_brake(delta)
+	else:
+		_move_toward(_last_seen, SPEED, delta, false, true)
+
+
 func search_remaining() -> float:
 	return _pursuit_left if not observing else 0.0
 
@@ -424,7 +470,10 @@ func hear_identification(source: Vector3) -> bool:
 	if absf(source.y - global_position.y) > 2.0 or global_position.distance_to(source) > REPORT_RANGE:
 		return false
 	lookout_left = LOOKOUT_SECONDS
-	hear_report(source)
+	if street_search:
+		street_search.respond(source)
+	else:
+		hear_report(source)
 	return true
 
 
@@ -440,6 +489,10 @@ func _pursue(at: Vector3) -> void:
 		_stop_timer = 0.0
 		_look_toward = Vector3.INF
 	_pursuit_left = PURSUIT_MEMORY
+	_at_sighting = false
+	_brake_left = BRAKE_ON_LOST_SIGHT
+	_travel_anchor = position
+	_stalled = 0.0
 	_last_seen = Vector3(at.x, position.y, at.z)
 
 
@@ -502,7 +555,7 @@ func _update_face(delta: float, player: Player, seen: bool) -> void:
 	var offset := player.camera.global_position - eye
 	if seen:
 		target = player.camera.global_position
-	elif pursuing():
+	elif approaching_sighting():
 		target = _last_seen + Vector3.UP * 1.4
 	elif _investigation_timer > 0:
 		target = _investigation_point
@@ -627,7 +680,7 @@ func pause_for_inspection(target: Vector3, seconds: float) -> bool:
 	return true
 
 
-func _move_toward(target: Vector3, speed: float, delta: float, pursuing := false) -> void:
+func _move_toward(target: Vector3, speed: float, delta: float, pursuing := false, routing := false) -> void:
 	var direction := target - global_position
 	var horizontal := Vector2(direction.x, direction.z)
 	if horizontal.length_squared() <= 0.01:
@@ -662,22 +715,31 @@ func _move_toward(target: Vector3, speed: float, delta: float, pursuing := false
 		# Brake within a stride of the suspect rather than circling the target.
 		var gap := maxf(0.0, horizontal.length() - STANDOFF)
 		wanted_speed = minf(wanted_speed, sqrt(2.0 * rate * gap)) * maxf(0.0, alignment)
+	elif routing:
+		# A corner or a last sighting must be reached, unlike a live suspect.
+		rate = PURSUIT_ACCEL
+		wanted_speed = minf(speed, sqrt(2.0 * rate * horizontal.length())) * maxf(0.0, alignment)
 	_move_speed = move_toward(_move_speed, wanted_speed, rate * delta)
+	_advance_body(delta)
+
+
+func _brake(delta: float) -> void:
+	_move_speed = move_toward(_move_speed, 0.0, BRAKING * delta)
+	_advance_body(delta)
+
+
+func _advance_body(delta: float) -> void:
 	# Drive in the direction the model faces. This makes sharp turns resolve as
 	# a turn in place followed by forward travel instead of lateral/backward drift.
 	var facing := Vector2(-sin(rotation.y), -cos(rotation.y))
 	velocity.x = facing.x * _move_speed
 	velocity.z = facing.y * _move_speed
-	velocity.y = -1.5 if is_on_floor() else velocity.y - 20.0 * delta
-	move_and_slide()
-
-
-func _brake(delta: float) -> void:
-	_move_speed = move_toward(_move_speed, 0.0, BRAKING * delta)
-	var facing := Vector2(-sin(rotation.y), -cos(rotation.y))
-	velocity.x = facing.x * _move_speed
-	velocity.z = facing.y * _move_speed
-	velocity.y = -1.5 if is_on_floor() else velocity.y - 20.0 * delta
+	# Floor snap follows the slight grade changes at Maplewood thresholds.
+	# Driving into both overlapping floors can cancel horizontal travel.
+	if is_on_floor():
+		velocity.y = 0.0 if street_search else -1.5
+	else:
+		velocity.y -= 20.0 * delta
 	move_and_slide()
 
 

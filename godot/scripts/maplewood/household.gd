@@ -156,6 +156,20 @@ static func _viewing(map) -> void:
 	_bureau(map, Vector3(-5.18, 0, 14.49), 2.55, PI, SAGE)
 	Fixtures.framed_print(map, "Model room river", Vector3(-5.13, 1.66, 14.85), PI, Vector2(1.8, 0.98), RIVER)
 	Fixtures.lamp(map, "Staging lamp", Vector3(-6.17, 0.82, 14.41), IVORY, 0.72)
+	# Linen storage identifies the blind end of the kitchen passage.
+	Cases.shelf(map, "Linen shelves", Vector3(-8.12, 0, 17.26), Vector3(2.74, 1.94, 0.43), OAK, BOOKS, PI/2)
+	_rug(map, Vector3(-4.22, 0.021, 16.58), 4.52, 1.48, SAGE)
+	Fixtures.framed_print(map, "Kitchen garden", Vector3(-5.97, 1.62, 15.15), 0, Vector2(1.21, 0.83), PRINT)
+	Cases.table(map, "Folded linen table", Vector3(-6.12, 0, 15.61), Vector3(1.86, 0.78, 0.71), OAK, OAK)
+	for i in 4:
+		map.box("Laundered cloth", Vector3(-6.48, 0.824 + i * 0.088, 15.65),
+			Vector3(0.62, 0.086, 0.4), IVORY if i % 2 else TEAL, false, &"fabric")
+	# A reading corner at the end of the landing, clear of the office approach.
+	_rug(map, Vector3(-0.17, 3.22, 19.13), 3.7, 2.35, CLAY)
+	Seats.lounge(map, "Landing armchair", Vector3(-1.81, 3.63, 20.20), Vector3(1.16, 0.86, 0.92), 1, GOLD, OAK, PI - 0.42)
+	_bureau(map, Vector3(0.92, 3.2, 20.90), 2.65, PI, TEAL)
+	Fixtures.lamp(map, "Landing lamp", Vector3(0.03, 4.02, 20.89), IVORY, 0.71)
+	Fixtures.framed_print(map, "Landing landscape", Vector3(1.09, 4.94, 21.23), PI, Vector2(1.54, 0.9), RIVER)
 	Cases.shelf(map, "Broker archives", Vector3(-7.99, 3.2, 10.3), Vector3(2.47, 1.84, 0.39), OAK, BOOKS, PI/2)
 	Cases.shelf(map, "Broker files", Vector3(-8.12, 3.2, 18.56), Vector3(2.8, 1.78, 0.42), OAK, BOOKS, PI/2)
 	_rug(map, Vector3(-5.91, 3.218, 13.71), 3.79, 2.91, CLAY)

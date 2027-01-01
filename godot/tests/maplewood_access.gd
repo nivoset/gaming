@@ -218,6 +218,37 @@ func _check_house_approaches(after_dark: bool) -> void:
 	player.set_physics_process(false)
 	player.collision_mask |= Maplewood.GLASS
 	var state := "after dark" if after_dark else "in the morning"
+	_check(map.has_node("Maplewood stars") == after_dark, "Star field follows the schedule " + state)
+	_check(map.has_node("Folded morning Gazette") != after_dark, "Bennett mailbox follows the schedule " + state)
+	var trees := map.find_children("Crescent tree*", "Node3D", false, false)
+	_check(not trees.is_empty() and trees.all(func(plant): return absf(plant.position.z) > 7.5 and plant.has_node("Solid trunk")),
+		"Street trees stay off the road and pavement with matching trunk collision " + state)
+	var fences := map.find_children("Weathered rear fence planks*", "MultiMeshInstance3D", false, false)
+	_check(fences.size() == 2, "Both rear boundaries have a visible fence " + state)
+	var pavement := Transform3D(Basis.IDENTITY, Vector3(-8, 0.10, -5.85))
+	_check(not player.test_move(pavement, Vector3.RIGHT * 22.0), "Walk past the porch and garage " + state)
+	for side: float in [-1, 1]:
+		var lane := Transform3D(Basis.IDENTITY, Vector3(1.25, 0.1, 26.0 * side))
+		_check(not player.test_move(lane, Vector3.RIGHT * 16.0), "Continuous rear lane %s %s" % [side, state])
+		var hit := KinematicCollision3D.new()
+		_check(player.test_move(lane, Vector3.BACK * 4.0 * side, hit) and "Rear lane fence" in hit.get_collider().name,
+			"Player capsule stops at rear fence %s %s" % [side, state])
+		_check(fences.any(func(batch):
+			var board: Transform3D = batch.multimesh.get_instance_transform(0)
+			return is_equal_approx(batch.position.z, 28.0 * side) and absf(board.origin.z) < 0.09),
+			"Visible planks sit on the matching rear boundary %s %s" % [side, state])
+	for public: Vector3 in [Vector3(7.8, 0, -6), Vector3(-2, 0, -6.8), Vector3(16.6, 0, -16.3),
+			Vector3(21.55, 0, -9.7), Vector3(7.2, 0, 17.5), Vector3(1.25, 0, 22.7)]:
+		_check(not map.restricted(public), "Public approach at %s %s" % [public, state])
+	for private_room: Vector3 in [Vector3(7.8, 0, -9), Vector3(-2, 0, -8), Vector3(19, 0, -15),
+			Vector3(4.3, 0, 16), Vector3(-5, 3.2, 11), Vector3(-4, 2.2, 22.6), Vector3(24, 3.2, -10)]:
+		_check(map.restricted(private_room), "Private threshold at %s %s" % [private_room, state])
+	_check(map.restricted(Vector3(-5, 0, 14.1)) == after_dark, "Viewing parlour follows opening hours " + state)
+	player.position = Vector3(2.0, 0.04, 9.05)
+	_check(await _walk_route(player, [Vector3(-1.8, 0, 9.05), Vector3(-2.73, 0, 10.1),
+		Vector3(-3.0, 0, 10.97), Vector3(-3.0, 0, 12.56), Vector3(-4.55, 0, 13.32)]),
+		"Showroom aisle reaches the sample ledger on the sideboard " + state)
+	player.velocity = Vector3.ZERO
 	player.position = Vector3(12.16, 0.04, -24.8)
 	var approach := await _walk_route(player, [Vector3(12.16, 0.02, -21.85), Vector3(11.22, 0.02, -21.85)])
 	_check(approach and _open_from_player(map, player, "bennett_garage_side"),

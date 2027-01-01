@@ -1,6 +1,7 @@
 extends RefCounted
 
 const Garden := preload("res://scripts/college/vegetation.gd")
+const Bennett := preload("res://scripts/maplewood/bennett_layout.gd")
 const Domestic := preload("res://scripts/maplewood/domestic_fixtures.gd")
 const CREAM := Color("#eadcb8")
 const SAGE := Color("#415d55")
@@ -15,6 +16,13 @@ func build(venue: Node3D) -> void:
 	_bennett()
 	_whitmore()
 	_viewing()
+	# The other five mailboxes and their raised or lowered red flags are
+	# part of the original street mesh. Fit the doors to their street side.
+	_curb_mailbox("01", -17.8, -7.744, SAGE)
+	_curb_mailbox("04", -17.8, 7.744, OXBLOOD)
+	_curb_mailbox("06", 24.2, 7.48, Color("#753729"))
+	_curb_mailbox("07", -46.8, -7.48, Color("#983b39"))
+	_curb_mailbox("08", 45.2, 7.48, Color("#c97836"))
 	# The first bungalow is recently painted. The one across the road has
 	# salvaged downpipes and a television aerial on its older chimney.
 	_television_aerial(Vector3(-25.7, 5.38, 20.5))
@@ -33,22 +41,19 @@ func _bennett() -> void:
 	# A postwar extension, with a mismatched replacement garage fascia.
 	_facade(-8.3, 5.3, -7.05, 1, -2.0, 1.4, Color("#d1c29f"), Color("#706656"))
 	_drain(-8.05, -7.05, 6.28, 1, Color("#76776a"))
-	_drain(10.27, -5.05, 3.17, 1, Color("#a3a598"))
+	_drain(10.27, Bennett.GARAGE_FRONT + 0.15, 3.17, 1, Color("#a3a598"))
 	for x in [-5.1, 2.5]:
 		_window(Vector3(x, 1.65, -7.05), 1.5, 1.28, 1, Color("#b47a40"), true)
 	for x in [-4.9, 2.1]:
 		_window(Vector3(x, 4.7, -7.05), 1.4, 1.2, 1, Color("#d4af76"), false)
-	map.box("Later garage fascia", Vector3(7.9, 2.99, -4.98), Vector3(5.55, 0.21, 0.2), SAGE, false)
-	Domestic.entry_trim(map, "Garage door trim", Vector3(7.8, 0, -5.015), Vector3.BACK, Vector2(3.9, 2.32), CREAM)
-	map.box("Painted porch frieze", Vector3(-2, 2.53, -5.32), Vector3(4.66, 0.19, 0.13), CREAM, false)
+	map.box("Later garage fascia", Vector3(7.9, 2.99, Bennett.GARAGE_FRONT + 0.22), Vector3(5.55, 0.21, 0.2), SAGE, false)
+	Domestic.entry_trim(map, "Garage door trim", Vector3(7.8, 0, Bennett.GARAGE_FRONT + 0.185), Vector3.BACK, Vector2(3.9, 2.32), CREAM)
+	map.box("Painted porch frieze", Vector3(-2, 2.53, -6.04), Vector3(4.66, 0.19, 0.13), CREAM, false)
 	for x in [-4.15, 0.15]:
-		map.box("Boxed porch footing", Vector3(x, 0.33, -5.42), Vector3(0.28, 0.6, 0.28), BRICK, false)
-		map.box("Stone post cap", Vector3(x, 0.66, -5.42), Vector3(0.32, 0.08, 0.32), CREAM, false)
-	# Galvanized wall-mounted letter box, red flap and the morning paper.
-	map.box("Bennett wall letterbox", Vector3(-0.82, 1.22, -6.96), Vector3(0.52, 0.31, 0.19), SAGE, false)
-	map.box("Bennett post flap", Vector3(-0.82, 1.39, -6.94), Vector3(0.56, 0.06, 0.25), OXBLOOD, false)
-	if not map.after_dark:
-		map.box("Folded Gazette", Vector3(-0.78, 1.50, -6.99), Vector3(0.31, 0.22, 0.06), CREAM, false)
+		map.box("Boxed porch footing", Vector3(x, 0.33, Bennett.PORCH_POST), Vector3(0.28, 0.6, 0.28), BRICK, false)
+		map.box("Stone post cap", Vector3(x, 0.66, Bennett.PORCH_POST), Vector3(0.32, 0.08, 0.32), CREAM, false)
+		map.box("Canopy bracket", Vector3(x, 2.52, -6.47), Vector3(0.13, 0.17, 0.88), CREAM, false)
+	_mailbox("Bennett", -0.82, 1.23, -7.05, 1.0, SAGE, "02", true)
 	_garden_box(Vector3(2.5, 0.83, -6.85), 1.84, SAGE, 234)
 	# Hopscotch squares on the pavement by the family window.
 	for i in range(6):
@@ -88,6 +93,7 @@ func _whitmore() -> void:
 	_garden_box(Vector3(24.8, 3.93, -8.28), 2.1, OXBLOOD, 33)
 	for x in [18.96, 25.48]:
 		Garden.planting(map, "Margaret's front border", Vector3(x, -0.012, -8.36), Vector2(2.58, 1.50), int(x * 10), true)
+	_mailbox("Whitmore", 26.05, 1.23, -10.89, 1.0, Color("#665247"), "03", false)
 	Garden.tree(map, "Mature front yard maple", Vector3(29.55, -0.04, -9.18), Garden.Species.MAPLE, 7.3, 3.27, 12)
 
 
@@ -113,7 +119,71 @@ func _viewing() -> void:
 		map.add_child(awning)
 		map.box("Canvas valance", Vector3(x, 2.405, 6.35), Vector3(width, 0.18, 0.035), fabric, false)
 	map.box("Picture window sill", Vector3(-4.2, 0.51, 7.54), Vector3(6.2, 0.09, 0.25), CREAM, false)
+	_mailbox("Viewing house", 4.72, 1.23, 7.64, -1.0, Color("#665c4c"), "05", false)
 	Garden.planting(map, "Uncut sale frontage", Vector3(4.32, -0.02, 7.33), Vector2(1.78, 0.57), 36)
+
+
+func _mailbox(owner: String, x: float, y: float, wall_z: float, outward: float, paint: Color, number: String, paper: bool) -> void:
+	# Keep the fitting flush to its wall. Depths below are measured from the metal face.
+	var face := Vector3(x, y, wall_z + outward * 0.19)
+	var away := Vector3.BACK * outward
+	var brass := Color("#b49a67")
+	var enamel := &"painted_metal"
+	map.box(owner + " mailbox mounting plate", face - away * 0.172, Vector3(0.64, 0.49, 0.035),
+		paint.darkened(0.27), false, enamel)
+	map.box(owner + " mailbox body", face - away * 0.085, Vector3(0.56, 0.38, 0.17), paint, false, enamel)
+	map.box(owner + " mailbox letter opening", face + Vector3.UP * 0.105 + away * 0.006,
+		Vector3(0.37, 0.047, 0.012), Color("#23221e"), false, enamel)
+	map.box(owner + " mailbox rain lip", face + Vector3.UP * 0.144 + away * 0.018,
+		Vector3(0.45, 0.036, 0.054), OXBLOOD if paper else paint.lightened(0.17), false, enamel)
+	map.box(owner + " mailbox lower door", face + Vector3.DOWN * 0.065 + away * 0.012,
+		Vector3(0.45, 0.19, 0.018), paint.darkened(0.14), false, enamel)
+	map.box(owner + " mailbox pull", face + Vector3(0.15 * outward, -0.064, 0) + away * 0.029,
+		Vector3(0.046, 0.057, 0.026), brass, false, enamel)
+	for dx in [-0.25, 0.25]:
+		for dy in [-0.155, 0.155]:
+			map.box(owner + " mailbox fixing screw", face + Vector3(dx, dy, 0) + away * 0.004,
+				Vector3(0.019, 0.019, 0.012), brass, false, enamel)
+	var facing := 0.0 if outward > 0.0 else PI
+	map.sign_text(number, face + Vector3.DOWN * 0.064 + away * 0.024, facing, 0.0025, false, &"cream")
+	if paper and not map.after_dark:
+		var news := face + Vector3.UP * 0.215 + away * 0.018
+		map.box("Folded morning Gazette", news, Vector3(0.31, 0.23, 0.025), CREAM, false)
+		map.sign_text("GAZETTE", news + Vector3.UP * 0.058 + away * 0.015, facing, 0.00115, false, &"dark")
+		for offset in [0.017, -0.002, -0.021]:
+			map.box("Gazette fold", news + Vector3.UP * offset + away * 0.014, Vector3(0.25, 0.006, 0.004),
+				Color("#95866b"), false)
+
+
+func _curb_mailbox(number: String, x: float, z: float, paint: Color) -> void:
+	var away := Vector3.FORWARD * signf(z)
+	var body := Vector3(x, 1.15, z)
+	var face := body + away * 0.32
+	var enamel := &"painted_metal"
+	var roof := CylinderMesh.new()
+	roof.radial_segments = 20
+	roof.rings = 1
+	roof.top_radius = 0.195
+	roof.bottom_radius = 0.195
+	roof.height = 0.664
+	var hood := MeshInstance3D.new()
+	hood.name = "Rolled mailbox roof " + number
+	hood.mesh = roof
+	hood.position = body + Vector3.UP * 0.147
+	hood.rotation.x = PI / 2.0
+	hood.scale.z = 0.65
+	hood.material_override = map.finish_material(enamel, paint)
+	map.add_child(hood)
+	map.box("Mailbox door rim", face + away * 0.016, Vector3(0.36, 0.29, 0.017), paint.darkened(0.5), false, enamel)
+	map.box("Mailbox door", face + away * 0.026, Vector3(0.331, 0.26, 0.012), paint, false, enamel)
+	map.box("Mailbox clasp", face + away * 0.04 + Vector3.UP * 0.145,
+		Vector3(0.08, 0.063, 0.047), Color("#cfad72"), false, enamel)
+	map.sign_text(number, face + away * 0.035, 0.0 if z < 0.0 else PI, 0.0032, false, &"cream")
+	for dx in [-0.12, 0.12]:
+		map.box("Mailbox hinge", face + away * 0.037 + Vector3(dx, -0.129, 0),
+			Vector3(0.058, 0.036, 0.023), Color("#897964"), false, enamel)
+	map.box("Mailbox saddle", body + Vector3.DOWN * 0.18, Vector3(0.33, 0.066, 0.55), CREAM, false, &"matte_wood")
+	map.box("Mailbox post shoe", Vector3(x, 0.095, z), Vector3(0.225, 0.19, 0.225), SAGE, false, enamel)
 
 
 func _facade(left: float, right: float, z: float, side: float, door: float, width: float, trim: Color, base: Color) -> void:

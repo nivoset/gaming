@@ -26,7 +26,7 @@ static func build(map) -> void:
 	map.wall("Whitmore sitting room divider", Vector3(21.0, 1.5, -15.85), Vector3(0.18, 3.0, 7.8), interior,
 		[Rect2(-16.8, 0.0, 1.6, 2.2), Rect2(-12.0, 0.0, 1.0, 2.2)])
 	map.box("Whitmore stair screen", Vector3(25.08, 1.48, -14.35), Vector3(0.16, 2.96, 2.7), interior)
-	map.stair("Whitmore east stair", Vector3(25.9, 0.01, -13.0), Vector3(25.9, 3.2, -17.0), 1.35, floor)
+	map.house_stair("Whitmore east stair", Vector3(25.9, 0.01, -13.0), Vector3(25.9, 3.2, -17.0), 1.35, floor)
 	map.box("Whitmore upper floor west", Vector3(21.55, 3.08, -15.5), Vector3(7.1, 0.24, 9.0), floor)
 	map.box("Whitmore upper floor east strip", Vector3(26.86, 3.08, -15.5), Vector3(0.28, 0.24, 9.0), floor)
 	map.box("Whitmore upper floor east front", Vector3(25.95, 3.08, -12.0), Vector3(1.7, 0.24, 2.0), floor)

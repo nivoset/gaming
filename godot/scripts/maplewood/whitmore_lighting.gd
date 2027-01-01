@@ -20,9 +20,8 @@ static func build(map) -> void:
 		map.practical("Whitmore sitting room light", Vector3(24.5, 2.64, -13.2), Color("#ffe0ae"), 0.76, 3.5)
 
 	# Landing lamp follows the east stair without spilling through the upper shell.
-	map.box("Whitmore stair landing sconce", Vector3(26.25, 2.72, -15.0), Vector3(0.14, 0.34, 0.24), brass, false)
-	if map.after_dark:
-		map.practical("Whitmore stair landing light", Vector3(26.05, 2.55, -15.0), warm, 0.52, 3.0)
+	map.box("Whitmore stair landing sconce", Vector3(26.82, 2.72, -15.0), Vector3(0.14, 0.34, 0.24), brass, false)
+	map.practical("Whitmore stair landing light", Vector3(26.50, 2.55, -15.0), warm, 0.72, 3.0)
 
 	# Kitchen light sits back from the rear threshold and catches the lane-facing window.
 	map.box("Whitmore kitchen ceiling lamp", Vector3(23.0, 2.82, -18.5), Vector3(0.32, 0.08, 0.32), brass, false)

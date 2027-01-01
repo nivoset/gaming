@@ -121,11 +121,35 @@ func _run() -> void:
 		m.elapsed += 4.0
 		ui.update_hud(m)
 		_check(ui._notes.visible and not ui._slip.visible and ui._goal(m) in ui._objective.text, "Tab shows full notes")
+		await process_frame
+		ui._waypoints._layout()
+		var marks := ui._waypoints.markers
+		_check(marks.size() > 0 and marks.size() == ui._waypoints.destinations.points.size(),
+			"All initial destinations are marked on %d" % job)
+		var used: Array[Rect2] = [ui._notes.get_rect()]
+		for mark in marks:
+			_check(ui._screen.get_rect().encloses(mark.box) and not used.any(func(other): return other.intersects(mark.box)),
+				"Waypoint clears the notes and other labels on %d" % job)
+			used.append(mark.box)
 		if job == Mission.Job.MAPLEWOOD:
 			_check(m.maplewood.listing_hint() in ui._objective.text, "Tab retains the three side entrance hints")
+			_check(marks.size() == 3 and marks.any(func(mark): return "LEDGER  UP" in mark.text),
+				"All three houses marked from the market, including the upper floor")
+			var comic := m.clean.items[0]
+			m.clean._move(comic, m.CleanExit.Location.BIN)
+			ui.update_hud(m)
+			_check(ui._waypoints.destinations.points.any(func(point): return point.at.distance_to(comic.bin.position) < 1.0),
+				"A cached comic points to its bin")
+			for item in m.clean.items:
+				m.clean._move(item, m.CleanExit.Location.CARRIED)
+			ui.update_hud(m)
+			var points := ui._waypoints.destinations.points
+			_check(points.size() == 1 and points[0].at.distance_to(m.Maplewood.START) <= 1.0,
+				"Carrying the full haul points to Arthur’s")
 		Input.action_release("inventory")
 		ui.update_hud(m)
-		_check(not ui._notes.visible, "Releasing Tab clears notes")
+		_check(not ui._notes.visible and not ui._waypoints.visible and ui._waypoints.markers.is_empty(),
+			"Releasing Tab clears notes and markers")
 		game._pause()
 		game._accessibility()
 		var toggle := ui._screen.find_child("debug_display", true, false) as OptionButton

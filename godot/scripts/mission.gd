@@ -142,6 +142,7 @@ var _groundskeeper: Guard
 var _collection_guard: Guard
 var _society_member: Guard
 var _maplewood_margaret: Guard
+var trespass_witness: Guard
 var _margaret_at_balcony := false
 var _listening_time := 0.0
 var _admission_until := 0.0
@@ -360,7 +361,7 @@ func _physics_process(delta: float) -> void:
 	_update_pursuit()
 	if attempt_lost():
 		return
-	sounds.watch(_guards.any(func(g): return g.observing))
+	sounds.watch(trespass_witness != null or _guards.any(func(g): return g.observing))
 	if taken:
 		prompt = _item_message
 	elif reading:
@@ -431,12 +432,14 @@ func _update_maplewood(delta: float) -> void:
 	if margaret_outside and not _margaret_at_balcony:
 		_maplewood_margaret.pause_for_inspection(Vector3(26, 0, -5.0), 4.0 if maplewood.after_dark else 8.0)
 	_margaret_at_balcony = margaret_outside
-	for guard in _guards:
-		var before := guard.global_position
-		guard.tick(delta, player, false, restricted or guard.pursuing(), groups.screen)
-		sounds.patrol(guard, guard.global_position - before, maplewood.indoors(guard.position))
-	for visitor in _visitors:
-		visitor.tick(delta, player, false, false)
+	trespass_witness = null
+	for person: Guard in _guards + _visitors:
+		var before := person.global_position
+		person.tick(delta, player, false, restricted or person.pursuing(), groups.screen)
+		if not person.visitor:
+			sounds.patrol(person, person.global_position - before, maplewood.indoors(person.position))
+		if restricted and person.observing and (not trespass_witness or person.suspicion > trespass_witness.suspicion):
+			trespass_witness = person
 	var at_market := primary_secured and at.distance_squared_to(Maplewood.START) < 9.0
 	var target := maplewood.keepsakes.target(player)
 	var listing := target == null and maplewood.aiming_at_listing(player)
@@ -692,8 +695,13 @@ func pursuit_status() -> String:
 		return closest.patrol_name + " in pursuit   •   Get behind cover"
 	if search > 0.0:
 		return "Searching   •   Stay out of sight for %d s" % ceili(search)
+	if trespass_witness and trespass_witness.challenge_left > 0.0:
+		var left := ceilf(trespass_witness.challenge_left * 10.0) / 10.0
+		return "%s   •   Leave or break sight in %.1f s" % [trespass_witness.patrol_name, left]
 	if alerted:
 		return "%s alerted   •   Avoid being seen for %d s" % [alerted.patrol_name, ceili(alerted.lookout_left)]
+	if trespass_witness and trespass_witness.suspicion >= 100.0:
+		return trespass_witness.patrol_name + " reported you   •   Get out of sight"
 	return "Search over   •   You lost security" if elapsed < _escaped_until else ""
 
 
@@ -810,6 +818,10 @@ func indicator_actors() -> Array:
 
 
 func _nearby_cue() -> String:
+	if maplewood:
+		for person: Guard in _guards + _visitors:
+			if person.listening_at_door() and person.position.distance_squared_to(player.position) < 25.0:
+				return person.patrol_name + "   “Who’s there?”"
 	if job == Job.CONSERVATORY:
 		if not foyer_open and _foyer_door.collision_layer == 0 and _foyer_door.position.distance_squared_to(player.position) < 20.0:
 			return "The usher is holding the foyer door."
@@ -818,7 +830,7 @@ func _nearby_cue() -> String:
 	if not groups.dialogue.is_empty():
 		return groups.dialogue
 	for visitor in _visitors:
-		if visitor.remark.is_empty():
+		if visitor.remark.is_empty() or visitor.observing:
 			continue
 		if visitor.position.distance_squared_to(player.position) < 10.24 or visitor.reaction.kind == Guard.Cue.FRIENDLY:
 			return visitor.patrol_name + "   “" + visitor.remark + "”"
@@ -1202,7 +1214,8 @@ func _npc_found_item(person: Node3D, at: Vector3, kind: int) -> void:
 func _land_coin(at: Vector3) -> void:
 	var listener := _nearest_guard(at, Pocket.REACH[throw_arc.flight_kind], true, _throw_witnesses)
 	if listener != null:
-		listener.investigate(at, Guard.LURE_SOUNDS[throw_arc.flight_kind])
+		var via := maplewood.lure_threshold(listener.position, at, Guard.BODY_RADIUS) if maplewood else Vector3.INF
+		listener.investigate(at, Guard.LURE_SOUNDS[throw_arc.flight_kind], via)
 		if not _throw_witnesses.is_empty():
 			diversion_reported = true
 	if not _throw_witnesses.is_empty():
@@ -1269,6 +1282,8 @@ func _confirm_notice(patrol_name: String, stimulus: String, witness: Guard = nul
 	if patrol_name not in observers:
 		observers.append(patrol_name)
 	notice = patrol_name + " / " + stimulus
+	if maplewood and stimulus == Guard.TRESPASS:
+		_say(patrol_name + " reported you for trespassing. Ghost rating lost.")
 	_log("Confirmed notice • " + notice)
 
 

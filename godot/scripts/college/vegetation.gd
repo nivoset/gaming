@@ -12,15 +12,18 @@ static var _tree_meshes: Dictionary[Vector4, Array] = {}
 
 
 static func tree(map, title: String, at: Vector3, species: Species, height: float, radius: float, seed_value: int) -> void:
-	var plant := Node3D.new()
-	plant.name = title
-	plant.position = at
-	map.add_child(plant, true)
 	var trunk_width := height * (0.045 if species == Species.MAPLE else 0.031)
 	var key := Vector4(height, radius, species, seed_value)
 	if not _tree_meshes.has(key):
 		_tree_meshes[key] = _build_tree_meshes(species, height, radius, trunk_width, seed_value)
-	var geometry: Array = _tree_meshes[key]
+	_plant(map, title, at, height, trunk_width, _tree_meshes[key])
+
+
+static func _plant(map, title: String, at: Vector3, height: float, trunk_width: float, geometry: Array) -> Node3D:
+	var plant := Node3D.new()
+	plant.name = title
+	plant.position = at
+	map.add_child(plant, true)
 	_install(plant, "Forks, bark and root flare", geometry[0], false)
 	_install(plant, "Layered leaf sprays", geometry[1], true)
 
@@ -36,6 +39,7 @@ static func tree(map, title: String, at: Vector3, species: Species, height: floa
 	solid.shape = shape
 	body.add_child(solid)
 	plant.add_child(body)
+	return plant
 
 
 static func _build_tree_meshes(species: Species, height: float, radius: float, trunk_width: float, seed_value: int) -> Array[ArrayMesh]:

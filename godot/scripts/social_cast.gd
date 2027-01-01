@@ -30,7 +30,7 @@ static func build(m, groups) -> void:
 			else:
 				groups.add(m, ["Harold’s sister", "Next-door neighbor", "Neighbor with the paper"],
 					["Is he still trying to get it started?", "Been at it since breakfast.", "He’ll be wanting a push in a minute."],
-					[Vector3(6.7, 0, -5.55), Vector3(7.7, 0, -6.7), Vector3(8.9, 0, -5.55)],
+					[Vector3(6.7, 0, -7.25), Vector3(7.7, 0, -8.07), Vector3(8.9, 0, -7.25)],
 					[Vector3(6.25, 0, -8.9), Vector3(7.05, 0, -11.1), Vector3(9.2, 0, -9.3)],
 					["#97654f", "#4f7381", "#958448"])
 		m.Job.COLLEGE:

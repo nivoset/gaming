@@ -1,6 +1,7 @@
 extends RefCounted
 
 const ORIGINAL_STREET := preload("res://assets/maplewood/review80_street.glb")
+const StreetTrees := preload("res://scripts/maplewood/street_trees.gd")
 const VehicleFinish := preload("res://scripts/maplewood/vehicle_finish.gd")
 const Surfaces := preload("res://scripts/maplewood/street_surfaces.gd")
 const CurbDetails := preload("res://scripts/maplewood/curb_details.gd")
@@ -16,6 +17,10 @@ static func build(map, surfaces: Surfaces) -> MeshInstance3D:
 	var vehicle_materials: Dictionary[Material, StandardMaterial3D] = {}
 	for item: Node in street.find_children("*", "MeshInstance3D", true, false):
 		var mesh := item as MeshInstance3D
+		if item.name == &"Crescent" or Surfaces.EXPOSURE.has(item.name):
+			StreetTrees.build(map, mesh)
+		if item.name == &"Crescent":
+			_rear_fences(map, mesh)
 		if item.name == &"Street details":
 			_trim_street_mesh(mesh, false)
 		if item.name == &"Arthur Market" and map.after_dark:
@@ -28,11 +33,9 @@ static func build(map, surfaces: Surfaces) -> MeshInstance3D:
 		surfaces.imported(mesh, map.after_dark)
 		if item.name in [&"Coupe", &"GoldCar", &"Patrol", &"Cherry", &"Spruce", &"Honey"]:
 			VehicleFinish.apply_to(mesh, vehicle_materials)
-		if item.name == &"Crescent":
-			_add_tree_collision(mesh)
-		elif item.name == &"Arthur Market":
+		if item.name == &"Arthur Market":
 			_market_collision(mesh)
-		elif not item.name.begins_with("Enamel"):
+		elif item.name != &"Crescent" and not item.name.begins_with("Enamel"):
 			mesh.create_trimesh_collision()
 	# Shared flat walkable grade. The imported Crescent includes a distant backdrop.
 	var grade: StaticBody3D = map.box("Neighborhood grade", Vector3(0, -0.35, 0), Vector3(110, 0.7, 66), HEDGE)
@@ -76,6 +79,7 @@ static func build(map, surfaces: Surfaces) -> MeshInstance3D:
 	_market_state(map)
 	CurbDetails.build(map)
 	if map.after_dark:
+		_night_sky(map)
 		# Centers of the eight glass globes in the imported Crescent mesh.
 		for x in [-36.0, -12.0, 12.0, 36.0]:
 			for z in [-6.0, 6.0]:
@@ -83,20 +87,112 @@ static func build(map, surfaces: Surfaces) -> MeshInstance3D:
 	return street.get_node("Coupe") as MeshInstance3D
 
 
-static func _add_tree_collision(street: MeshInstance3D) -> void:
-	var trunks := ArrayMesh.new()
-	for index in range(street.mesh.get_surface_count()):
-		var finish := street.mesh.surface_get_material(index)
-		if finish != null and finish.resource_name.begins_with("Bark"):
-			trunks.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, street.mesh.surface_get_arrays(index))
-	if trunks.get_surface_count() == 0:
-		return
-	var body := StaticBody3D.new()
-	body.name = "Street tree trunks"
-	var collision := CollisionShape3D.new()
-	collision.shape = trunks.create_trimesh_shape()
-	body.add_child(collision)
-	street.add_child(body)
+static func _night_sky(map) -> void:
+	# One draw call for distant spheres. Buildings and foliage occlude them
+	# normally, but the street's short-range fog would erase them entirely.
+	var light := StandardMaterial3D.new()
+	light.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	light.disable_fog = true
+	light.vertex_color_use_as_albedo = true
+	var star := SphereMesh.new()
+	star.radial_segments = 6
+	star.rings = 2
+	star.material = light
+	var stars := MultiMesh.new()
+	stars.transform_format = MultiMesh.TRANSFORM_3D
+	stars.use_colors = true
+	stars.mesh = star
+	stars.instance_count = 430
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1972
+	for i in stars.instance_count:
+		var bearing := rng.randf_range(0.0, TAU)
+		var height := rng.randf_range(0.12, 1.0)
+		var radius := sqrt(1.0 - height * height)
+		var direction := Vector3(radius * cos(bearing), height, radius * sin(bearing))
+		var distance := rng.randf_range(1050, 2900)
+		var glow := pow(rng.randf(), 3.0)
+		var diameter := distance * (0.0024 + 0.0023 * glow)
+		stars.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3.ONE * diameter), direction * distance))
+		var tint := Color("#bdcde5").lerp(Color("#ffe1b1"), rng.randf())
+		stars.set_instance_color(i, Color("#38455f").lerp(tint, (0.32 + 0.66 * glow) * smoothstep(0.10, 0.46, height)))
+	var sky := MultiMeshInstance3D.new()
+	sky.name = "Maplewood stars"
+	sky.multimesh = stars
+	sky.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	map.add_child(sky)
+
+
+static func _rear_fences(map, street: MeshInstance3D) -> void:
+	# Review 80's continuous walnut walls cut across every gate at z = ±25.
+	# Replace only this instance. The two playable lanes run along z = ±26.
+	var crescent := street.mesh.duplicate() as ArrayMesh
+	for i in crescent.get_surface_count():
+		if crescent.surface_get_material(i).resource_name == "Walnut • b18c61":
+			crescent.surface_remove(i)
+			break
+	street.mesh = crescent
+	var cedar := Color("#966b4d")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 197208
+	for side: float in [-1, 1]:
+		var at := Vector3(0, 0, 28.0 * side)
+		var blocker: StaticBody3D = map.box("Rear lane fence", at + Vector3.UP * 0.82,
+			Vector3(110, 1.64, 0.18), cedar, true, &"matte_wood")
+		(blocker.get_node("Surface") as MeshInstance3D).hide()
+		# Place each batch in the same local frame as its continuous collider.
+		const COUNT := 340
+		const PITCH := 110.0 / COUNT
+		var boards := _fence_batch(map, "Weathered rear fence planks", at, COUNT,
+			Vector3(PITCH - 0.003, 1.59, 0.07), Color.WHITE, true)
+		var nails := _fence_batch(map, "Rear fence nail heads", at, COUNT * 2,
+			Vector3(0.02, 0.02, 0.009), Color("#594934"))
+		for i in COUNT:
+			var x := (float(i) + 0.5) * PITCH - 55.0
+			var height := rng.randf_range(0.977, 1.02)
+			boards.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3(1, height, 1)),
+				Vector3(x, 0.80 * height, 0)))
+			var tint := cedar.lerp(Color("#c09a72"), rng.randf_range(0.0, 0.43))
+			if rng.randf() < 0.13:
+				tint = tint.darkened(rng.randf_range(0.08, 0.18))
+			boards.set_instance_color(i, tint)
+			for row in 2:
+				nails.set_instance_transform(2 * i + row, Transform3D(Basis.IDENTITY,
+					Vector3(x, 0.30 + 0.90 * row, -side * 0.092)))
+		for face: float in [-1.0, 1.0]:
+			for y: float in [0.30, 1.20]:
+				map.box("Rear fence cross rail", at + Vector3(0, y, face * 0.061),
+					Vector3(110, 0.105, 0.055), cedar.darkened(0.11), false, &"matte_wood")
+		# One capped post at every tenth board.
+		var posts := _fence_batch(map, "Rear fence posts", at, 35, Vector3(0.18, 1.75, 0.20), cedar.darkened(0.16))
+		var caps := _fence_batch(map, "Rear fence post caps", at, 35, Vector3(0.25, 0.07, 0.25), cedar.lightened(0.16))
+		for i in posts.instance_count:
+			var x := float(i - 17) * PITCH * 10
+			posts.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(x, 0.86, 0)))
+			caps.set_instance_transform(i, Transform3D(Basis.IDENTITY, Vector3(x, 1.755, 0)))
+
+
+static func _fence_batch(map, label: String, at: Vector3, count: int, size: Vector3,
+		tint: Color, varied := false) -> MultiMesh:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	var finish: StandardMaterial3D = map.finish_material(&"matte_wood", tint)
+	if varied:
+		finish = finish.duplicate()
+		finish.vertex_color_use_as_albedo = true
+		finish.vertex_color_is_srgb = true
+	mesh.material = finish
+	var parts := MultiMesh.new()
+	parts.transform_format = MultiMesh.TRANSFORM_3D
+	parts.use_colors = varied
+	parts.mesh = mesh
+	parts.instance_count = count
+	var batch := MultiMeshInstance3D.new()
+	batch.name = label
+	batch.position = at
+	batch.multimesh = parts
+	map.add_child(batch, true)
+	return parts
 
 
 static func _lane(map, label: String, center: Vector3, width: float) -> void:
@@ -121,12 +217,30 @@ static func _fence(map, at: Vector3, length: float) -> void:
 	# A continuous low collider keeps the gaps between pickets purely decorative.
 	var body: StaticBody3D = map.box("Garden fence collision", at + Vector3.UP * 0.45, Vector3(length, 0.9, 0.12), WOOD)
 	(body.get_child(1) as MeshInstance3D).hide()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(round((at.x + 100.0) * 1000.0 + (at.z + 100.0) * 10000.0 + length * 7919.0))
 	for y in [0.25, 0.68]:
-		map.box("Garden fence rail", at + Vector3.UP * y, Vector3(length, 0.075, 0.10), WOOD.darkened(0.13), false)
+		map.box("Garden fence rail", at + Vector3.UP * y, Vector3(length, 0.085, 0.115), WOOD.darkened(0.13), false, &"matte_wood")
+	# Finish the tops of the pickets with a continuous painted cap.
+	map.box("Garden fence top cap", at + Vector3.UP * 0.91, Vector3(length + 0.04, 0.075, 0.14),
+		WOOD.lightened(0.06), false, &"matte_wood")
 	var count := roundi(length / 0.24)
-	for i in range(count):
+	var pickets := _fence_batch(map, "Garden pickets", at, count, Vector3(0.115, 0.86, 0.075), Color.WHITE, true)
+	var screws := _fence_batch(map, "Garden fence screws", at, count * 2, Vector3(0.018, 0.018, 0.009), Color("#85775d"))
+	for i in count:
 		var x := (float(i) + 0.5) * length / count - length * 0.5
-		map.box("Garden fence picket", at + Vector3(x, 0.47, 0.065), Vector3(0.10, 0.94, 0.065), WOOD, false)
+		var height := rng.randf_range(0.98, 1.02)
+		pickets.set_instance_transform(i, Transform3D(Basis.IDENTITY.scaled(Vector3(rng.randf_range(0.92, 1.08), height, 1)),
+			Vector3(x, 0.47, 0.065)))
+		pickets.set_instance_color(i, WOOD.lerp(Color("#eee1c3"), rng.randf_range(0.0, 0.35)))
+		for row in 2:
+			screws.set_instance_transform(2 * i + row, Transform3D(Basis.IDENTITY, Vector3(x, 0.25 + 0.43 * row, 0.106)))
+	# Post blocks and caps finish the ends without changing the existing collider.
+	for x: float in [-length * 0.5, length * 0.5]:
+		map.box("Garden fence end post", at + Vector3(x, 0.47, 0.055), Vector3(0.16, 0.94, 0.14),
+			WOOD.darkened(0.08), false, &"matte_wood")
+		map.box("Garden fence post cap", at + Vector3(x, 0.99, 0.055), Vector3(0.21, 0.075, 0.18),
+			WOOD.lightened(0.10), false, &"matte_wood")
 
 
 static func _address(map, number: String, wall: Vector3, outward: float, enamel: Color, lettering: StringName) -> void:
@@ -189,6 +303,9 @@ static func _trim_street_mesh(source: MeshInstance3D, closing: bool) -> void:
 				if papers or price_card:
 					continue
 			elif (absf(v.x - 13.5) < 0.14 and v.z < -15.8) or (absf(v.x + 7.5) < 0.14 and v.z > 15.8):
+				continue
+			elif v.x > 4.2 and v.x < 5.45 and v.z < -14.0 and v.z > -18.0:
+				# Old pennants and shelving projected through the family room wall.
 				continue
 			remaining.append_array(indices.slice(j, j + 3))
 		if remaining.is_empty():

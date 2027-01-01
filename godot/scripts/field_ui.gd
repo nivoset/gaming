@@ -7,6 +7,7 @@ const Ledger := preload("res://scripts/kit_ledger.gd")
 const Gazette := preload("res://scripts/gazette.gd")
 const FieldStatus := preload("res://scripts/indicators/field_status.gd")
 const Indicators := preload("res://scripts/indicators/overlay.gd")
+const Waypoints := preload("res://scripts/indicators/waypoints.gd")
 const IndicatorKey := preload("res://scripts/indicators/key.gd")
 const Prefs := preload("res://scripts/indicators/preferences.gd")
 
@@ -59,6 +60,7 @@ var _quit: Button
 var _selected := 0  # Slot in Ledger.ORDER, independent of the stable job ID.
 var preferences := Prefs.new()
 var indicators: Indicators
+var _waypoints: Waypoints
 var _screen: Control
 var _body: VBoxContainer
 var _status: FieldStatus
@@ -320,6 +322,9 @@ func show_hud(mission: Mission) -> void:
 	indicators.mission = mission
 	indicators.preferences = preferences
 	_screen.add_child(indicators)
+	_waypoints = Waypoints.new()
+	_waypoints.indicators = indicators
+	_screen.add_child(_waypoints)
 	var notes := _corner_panel(Control.PRESET_TOP_LEFT, Vector2(24, 24), 334.0)
 	_notes = notes.get_parent()
 	var file: bool = not preferences.values.debug_display
@@ -442,6 +447,7 @@ func update_hud(mission: Mission) -> void:
 	var debug: bool = preferences.values.debug_display == 1
 	var held := Input.is_action_pressed("inventory")
 	_update_notes(mission, debug or held)
+	_waypoints.refresh(mission, held)
 	if debug:
 		_update_debug(mission)
 		return
@@ -482,6 +488,8 @@ func _context_text(mission: Mission, held: bool) -> String:
 	if mission.bank and not restricted and not held:
 		return mission.bank.cue_text()
 	if restricted and (mission.elapsed < _warning_until or held):
+		if mission.maplewood:
+			return mission.maplewood.private_area(mission.player.position) + "   •   Trespassing"
 		return "Restricted area"
 	return ""
 
@@ -602,7 +610,7 @@ func show_controls() -> void:
 		["Tap Space" if preferences.values.toggle_sprint else "Hold Space", "Sprint"],
 		["Tap Shift" if preferences.values.toggle_crouch else "Hold Shift", "Crouch"],
 		["Hold F", "Kit’s eye · highlight visible clues"],
-		["E", "Interact or pocket an item"], ["Hold Tab", "Read field notes"],
+		["E", "Interact or pocket an item"], ["Hold Tab", "Field notes and objective markers"],
 		["R   /   G", "Cycle items   /   Place quietly"],
 		["Hold Q", "Read the Gazette or aim a throw."],
 		["Right-click while aiming", "Cancel the throw and keep the item."],
@@ -949,6 +957,7 @@ func _corner_panel(preset: int, offset: Vector2, width: float, grow_up := false)
 
 
 func _reset() -> void:
+	_waypoints = null
 	_slip = null
 	_status = null
 	indicators = null

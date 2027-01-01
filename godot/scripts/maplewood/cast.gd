@@ -1,12 +1,11 @@
 extends RefCounted
 
 const Guard := preload("res://scripts/guard.gd")
-# Stay on the pavement past the parked cars, then clear the garage jambs
-# in both directions. A straight return from the east turn clips the wall.
+# Stay on the pavement past the parked cars and the recessed garage.
 const WEST := Vector3(-35, 0, -4.98)
 const EAST := Vector3(32.8, 0, -4.98)
-const GARAGE_WEST := Vector3(2, 0, -4.55)
-const GARAGE_EAST := Vector3(14, 0, -4.55)
+const GARAGE_WEST := Vector3(2, 0, -5.8)
+const GARAGE_EAST := Vector3(14, 0, -5.8)
 const WEST_CARS := Vector3(-5, 0, -5.16)
 const EAST_CARS := Vector3(19, 0, -5.16)
 const DAY_COLLINS := [WEST, WEST_CARS, GARAGE_WEST, GARAGE_EAST, EAST_CARS, EAST,
@@ -37,7 +36,7 @@ static func build(mission, dark: bool) -> Guard:
 		_visitor(mission, "Evening walker", [Vector3(-32, 0, -5.0), Vector3(-17, 0, -5.0), Vector3(-8.8, 0, -5.0)], Color("#6e768c"), "The viewing ended before supper.")
 		_visitor(mission, "Bennett resident", [Vector3(-2.4, 0, -22.05), Vector3(-2.4, 0, -19.85)], Color("#916b58"), "I locked up the garage for the night.", Guard.Model.HAROLD)
 	else:
-		var harold := _guard(mission, "Harold Bennett", [Vector3(7.8, 0, -7.3), Vector3(7.8, 0, -12.5), Vector3(7.8, 0, -16), Vector3(7.8, 0, -20.1), Vector3(6.05, 0, -20.1), Vector3(7.8, 0, -20.1), Vector3(7.8, 0, -16)], Color.TRANSPARENT, Guard.Model.HAROLD)
+		var harold := _guard(mission, "Harold Bennett", [Vector3(7.8, 0, -9.25), Vector3(7.8, 0, -12.5), Vector3(7.8, 0, -16), Vector3(7.8, 0, -20.1), Vector3(6.05, 0, -20.1), Vector3(7.8, 0, -20.1), Vector3(7.8, 0, -16)], Color.TRANSPARENT, Guard.Model.HAROLD)
 		harold.linger_at(1, Vector3(9.55, 0, -12.5), 6.0)
 		harold.linger_at(3, Vector3(9.95, 0, -19.4), 3.25)
 		var host := _guard(mission, "Viewing host", [Vector3(2.0, 0, 8.8), Vector3(2.0, 0, 11.55), Vector3(0.1, 0, 11.55), Vector3(2.0, 0, 11.55)], Color("#78514a"), Guard.Model.MARGARET)
@@ -75,10 +74,15 @@ static func build(mission, dark: bool) -> Guard:
 static func _guard(mission, label: String, points: Array, tint := Color.TRANSPARENT, model := Guard.Model.COLLINS) -> Guard:
 	var guard: Guard = mission._add_guard(label, PackedVector3Array(points), tint, model)
 	guard.use_baked_navigation = false
+	guard.challenges_trespass = true
 	return guard
 
 
 static func _visitor(mission, label: String, points: Array, tint: Color, remark: String, model := Guard.Model.CONNIE) -> Guard:
 	var person: Guard = mission._add_visitor(label, PackedVector3Array(points), tint, remark, model)
 	person.use_baked_navigation = false
+	if label in mission.maplewood.calls.RESIDENTS or label == "Bennett resident":
+		person.challenges_trespass = true
+		person.notice_confirmed.connect(mission._confirm_notice.bind(person))
+		person.attention_drawn.connect(mission._share_attention)
 	return person

@@ -41,9 +41,11 @@ const CATCH_RANGE := 1.6
 const CATCH_SECONDS := 3.0
 const REPORT_RANGE := 18.0
 const LOOKOUT_SECONDS := 10.0
+const TRESPASS := "ignored a trespass warning"
 const BODY_RADIUS := 0.36
 const BODY_HEIGHT := 1.78
 const INVESTIGATION_TIMEOUT := 15.0
+const DOOR_LISTEN_SECONDS := 3.0
 const TURN_RATE := 5.5
 const ACCELERATION := 2.8
 const BRAKING := 5.5
@@ -57,6 +59,9 @@ var character_model := Model.COLLINS
 var skin_color := Color.TRANSPARENT
 var visitor := false
 var security := false
+var challenges_trespass := false
+var challenge_left := 0.0
+var _challenge_point := Vector3.INF
 var close_time := 0.0
 var lookout_left := 0.0
 var _pursuit_left := 0.0
@@ -69,8 +74,10 @@ var remark := ""
 var use_baked_navigation := true
 var _waypoint := 0
 var _investigation_point: Vector3
+var _investigation_via := Vector3.INF
 var _investigation_stimulus := ""
 var _investigation_timer := 0.0
+var _listening_door: StaticBody3D
 var _post_yaw := INF
 var _investigation_travel_elapsed := 0.0
 var _notice_cooldown := 0.0
@@ -149,6 +156,11 @@ func tick(delta: float, player: Player, mist_reduces_sight: bool, can_notice := 
 		if _pursuit_left <= 0.0:
 			collision_layer &= ~Player.PURSUER_LAYER
 			collision_mask &= ~Player.PLAYER_LAYER
+	elif _challenge_point.is_finite() and can_notice:
+		# Pause the route and face the last actual sighting during a warning.
+		_brake(delta)
+		var toward := _challenge_point - global_position
+		rotation.y = rotate_toward(rotation.y, atan2(-toward.x, -toward.z), TURN_RATE * delta)
 	elif coin_target.is_finite():
 		var offset := coin_target - global_position
 		var gap := Vector2(offset.x, offset.z).length()
@@ -161,11 +173,21 @@ func tick(delta: float, player: Player, mist_reduces_sight: bool, can_notice := 
 	elif coin_bend > 0:
 		_brake(delta)
 	elif _investigation_timer > 0.0:
-		_move_toward(_investigation_point, SPEED * 1.25 * _personal_pace, delta)
-		if position.distance_to(_investigation_point) < 0.65:
+		if listening_at_door():
+			_brake(delta)
 			_investigation_timer -= delta
 		else:
-			_investigation_travel_elapsed += delta
+			_listening_door = null
+			if _investigation_via.is_finite() and position.distance_squared_to(_investigation_via) < 0.04:
+				_investigation_via = Vector3.INF
+			var toward := _investigation_via if _investigation_via.is_finite() else _investigation_point
+			_move_toward(toward, SPEED * 1.25 * _personal_pace, delta)
+			if position.distance_to(_investigation_point) < 0.65:
+				_investigation_timer -= delta
+			else:
+				_investigation_travel_elapsed += delta
+				if challenges_trespass and _following_coin():
+					_check_door_contact()
 		if _investigation_timer <= 0.0 or _investigation_travel_elapsed >= INVESTIGATION_TIMEOUT:
 			_investigation_timer = 0.0
 			event_logged.emit(patrol_name + " resumed patrol")
@@ -234,7 +256,7 @@ func tick(delta: float, player: Player, mist_reduces_sight: bool, can_notice := 
 		# sprint so the feet do not cycle four times per second.
 		var stride_scale := 1.0 + smoothstep(2.2, PURSUIT_SPEED, _move_speed)
 		_locomotion.step(delta, Vector2(travel.x, travel.z).length() / stride_scale)
-	if visitor:
+	if visitor and not challenges_trespass:
 		_update_face(delta, player, false)
 		return
 
@@ -249,33 +271,48 @@ func tick(delta: float, player: Player, mist_reduces_sight: bool, can_notice := 
 	# A running guard commits to the turn. Cutting behind them can break
 	# visual contact, even at distances where a patrol would notice movement.
 	var facing := forward > 0.5 if pursuing() else (distance < 3.0 or forward > 0.05)
+	if challenges_trespass and not pursuing():
+		# Footsteps can draw a look. Passing behind someone is not a sighting.
+		facing = forward > 0.05 and is_visible_in_tree()
 	var seen := (can_notice or lookout_left > 0.0) and distance < sight_range and facing and _has_sight(player)
 	screened = (seen and _pursuit_left <= 0.0 and distance >= 3.5 and suspicion <= 65.0 and _notice_cooldown <= 0.0
 			and _witness_time <= 0.0 and _behind_group(player.position, screen))
 	seen = seen and not screened
 	observing = seen
 	var previous := suspicion
+	_challenge_point = Vector3.INF
+	challenge_left = 0.0
 	if seen:
+		var identified := lookout_left > 0.0
+		var continuing_chase := pursuing()
 		var rate := 7.0 if player.crouched else 17.0
+		if challenges_trespass:
+			rate = 20.0 if player.crouched else 30.0
 		# The uniform buys time at a distance. A close look or an alarm defeats it.
 		# Reading only helps before this observer becomes suspicious.
 		var casual := player.blending and suspicion < 20 and not pursuing()
 		if (in_role or casual) and distance >= 3.5 and suspicion < 65 and _notice_cooldown <= 0 and _witness_time <= 0:
 			rate *= 0.4
 		suspicion = minf(100.0, suspicion + delta * rate)
-		if lookout_left > 0.0:
+		if identified:
 			# A local witness supplied a description. Only a fresh sighting locates Kit.
 			suspicion = 100.0
 		if security and (suspicion >= 100.0 or _pursuit_left > 0.0):
 			_pursue(player.position)
-		if suspicion >= 100.0 and _notice_cooldown <= 0.0:
+		if challenges_trespass and suspicion > 20.0 and _notice_cooldown <= 0.0 and not pursuing():
+			_challenge_point = player.position
+			challenge_left = (100.0 - suspicion) / rate
+		if suspicion >= 100.0 and _notice_cooldown <= 0.0 and not continuing_chase:
 			_notice_cooldown = 10.0
 			face.react(Face.Mood.STERN, 1.2)
-			notice_confirmed.emit(patrol_name, "player observed in the open")
+			var stimulus := TRESPASS if challenges_trespass else "player observed in the open"
+			notice_confirmed.emit(patrol_name, "matched a witness description" if identified else stimulus)
 	else:
 		var fading := 18.0 if not screen.is_empty() and suspicion <= 65.0 else 9.0
 		if player.blending and distance >= 3.5 and suspicion < 20 and _witness_time <= 0 and _notice_cooldown <= 0:
 			fading = 18.0
+		if challenges_trespass:
+			fading = 30.0
 		suspicion = maxf(0.0, suspicion - delta * fading)
 
 	# Each pursuer must keep Kit in reach continuously. A window or counter
@@ -408,6 +445,10 @@ func _pursue(at: Vector3) -> void:
 
 func confirm_witness(at: Vector3) -> void:
 	# Seeing the act is direct evidence, even before the suspicion meter fills.
+	if challenges_trespass:
+		_notice_cooldown = 10.0
+		challenge_left = 0.0
+		_challenge_point = Vector3.INF
 	_cancel_glance()
 	if _glance_cooldown <= 0:
 		_draw_attention(at)
@@ -521,7 +562,24 @@ func _following_coin() -> bool:
 	return _investigation_timer > 0.0 and _investigation_stimulus in LURE_SOUNDS
 
 
-func investigate(at: Vector3, stimulus: String) -> void:
+func listening_at_door() -> bool:
+	return is_instance_valid(_listening_door) and _listening_door.collision_layer != 0 and _following_coin()
+
+
+func _check_door_contact() -> void:
+	# A closed leaf stops a lure investigation. If Kit opens it during
+	# the pause, keep the original sound position and continue inside.
+	for i in get_slide_collision_count():
+		var body := get_slide_collision(i).get_collider() as StaticBody3D
+		if body and body.has_meta("locked"):
+			_listening_door = body
+			_investigation_timer = minf(_investigation_timer, DOOR_LISTEN_SECONDS)
+			face.react(Face.Mood.CURIOUS, _investigation_timer, body.global_position)
+			event_logged.emit(patrol_name + " listening at the door")
+			break
+
+
+func investigate(at: Vector3, stimulus: String, via := Vector3.INF) -> void:
 	if _pursuit_left > 0.0 or _following_coin():
 		return
 	_cancel_glance()
@@ -534,6 +592,8 @@ func investigate(at: Vector3, stimulus: String) -> void:
 	_answering = false
 	_listening = 0.0
 	_investigation_point = Vector3(at.x, position.y, at.z)
+	_investigation_via = via
+	_listening_door = null
 	_investigation_stimulus = stimulus
 	_investigation_timer = 5.0
 	_investigation_travel_elapsed = 0.0

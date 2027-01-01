@@ -34,7 +34,10 @@ static func build(map) -> void:
 	map.box("Upper stair rail west", Vector3(-1.25, 3.72, 14.3), Vector3(0.12, 1.04, 4.4), wall)
 	map.box("Upper stair rail east", Vector3(2.25, 3.72, 14.3), Vector3(0.12, 1.04, 4.4), wall)
 	map.box("Upper stair rail rear", Vector3(0.5, 3.72, 16.55), Vector3(3.4, 1.04, 0.12), wall)
-	map.stair("Viewing main stair", Vector3(0.45, 0.0, 16.5), Vector3(0.45, 3.2, 12.1), 1.25, stair_color)
+	map.house_stair("Viewing main stair", Vector3(0.45, 0.0, 16.5), Vector3(0.45, 3.2, 12.1), 1.25, stair_color)
+	# Close the two unguarded gaps at the head of the flight.
+	for x in [-0.72, 1.68]:
+		map.box("Landing return", Vector3(x, 3.72, 12.10), Vector3(1.06, 1.04, 0.12), wall)
 	# Upper enclosure walls include aligned doors at the exact existing coordinates.
 	map.wall("Upper west exterior wall", Vector3(-8.6, 4.75, 14.6), Vector3(0.32, 3.1, 13.6), wall, [])
 	map.wall("Upper east exterior wall", Vector3(5.7, 4.75, 14.6), Vector3(0.32, 3.1, 13.6), wall, [])
@@ -67,7 +70,7 @@ static func _service_stair(map) -> void:
 	map.box("Upper office landing west rail", Vector3(-7.42, 3.67, 22.36), Vector3(0.07, 0.94, 1.81), iron)
 	for x: float in [-7.26, -6.04]:
 		map.box("Office landing support", Vector3(x, 1.51, 22.92), Vector3(0.12, 3.02, 0.12), iron)
-	map.stair("Rear office stair", lower, upper, 1.26, concrete, &"concrete")
+	map.stair("Rear office stair", lower, upper, 1.26, concrete, &"concrete", Color("#c7b994"))
 	var rise := upper.y - lower.y
 	var run := lower.x - upper.x
 	var slope := atan2(-rise, run)

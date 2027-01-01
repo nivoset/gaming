@@ -8,7 +8,7 @@ Import `project.godot` in Godot 4 and press **F5**. To launch from a terminal in
 - You walk by default in all six locations. Hold **Space** to sprint. In **Options & accessibility**, choose **Hold** or **Toggle** independently for crouch and sprint. Footsteps and camera movement follow the distance you cover.
 - Hold **F** for **Kit’s eye**. Gold brackets mark visible items, including dropped coins. Green marks doors and exits. Red marks locked doors. Look around the room to spot clues within 12 metres. Release **F** to return to the normal view.
 - A soft chime warns that someone is watching. A double bell signals a confirmed notice, a witnessed throw or a pressure alarm. **Audio alerts** can be switched off independently of footsteps and environmental sound.
-- **E** interacts with the object you face. Hold **Tab** to see field notes.
+- **E** interacts with the object you face. Hold **Tab** for field notes and markers showing direction, distance and floor. Release **Tab** to clear the markers.
 - **E** pockets the item under the reticle. **R** cycles between coins, a wooden yo-yo, a mint tin and the Gazette as you collect them. The items are optional and stay with you for the current job.
 - Hold **Q** to aim a distraction. The dashed arc and gold ring show its first impact. Release to throw, or right-click to cancel. Changing items, interacting or pausing cancels the throw. **G** sets an item quietly on a nearby flat surface. It can still catch the eye of someone walking past.
 - With the **Gazette** selected, use **F** to find a green reading spot. Stand still there and hold **Q** to look occupied. This slows the first signs of suspicion at a distance. It cannot hide a witnessed act, fool a guard within 3.5 m or stop a pursuit. Reading in a private room provides no cover.
@@ -16,6 +16,12 @@ Import `project.godot` in Godot 4 and press **F5**. To launch from a terminal in
 - **Esc** pauses. The pause sheet shows your location, route and elapsed time. Restart and Leave ask for confirmation. Press **Esc** to cancel and stay paused.
 
 ### Maplewood calls and warnings
+
+Sidewalks, yards and door approaches are public. During the morning viewing, you can also enter the showroom and parlour at No. 05. The stairs and the back rooms are private.
+
+If someone sees you trespassing, the warning names the witness and counts down. Step outside or break their line of sight before it expires. An ignored warning costs Ghost and a nearby officer can hear the report. Collins needs a fresh sighting to start pursuit. A witnessed theft skips the warning.
+
+Try throwing a coin outside the garage side door. If Harold hears it and reaches the closed door, he pauses for three seconds. Look for “Who’s there?” nearby. Leave the door shut and he returns to his rounds. Open it during the pause and he can follow the noise outside and find the coin.
 
 Take the folded property listing at Arthur’s Market. Hold **Tab** to see where to try a call. Face the doorway, hold **F** to see the pretext and press **E** while holding **F** to use it. Pressing **E** alone still operates the door.
 
@@ -122,7 +128,7 @@ Bennett’s garage extension and bicycle repairs, Whitmore’s older veranda and
 
 Look beside the market hours sign for an optional folded property listing. Press **E** to pocket it. **Tab** keeps the side and rear access notes for the rest of the attempt. The listing is separate from the three keepsakes.
 
-The market, neighboring lots, trees, and parked cars come from `Maplewood-Night-80.blend`. The three playable shells and their rooms were built in Godot around the source lot layout. Bennett has a side garage door from the lane, Whitmore has a west garden entrance, and No. 05 has a rear exterior stair to the office. See the [Maplewood house review](docs/maplewood-house-review.md) for the interior layouts and route checks.
+The market, neighboring lots, tree positions and parked cars come from `Maplewood-Night-80.blend`. Godot builds the trees, fences and three playable houses around the source lot layout. Bennett has a side garage door from the lane, Whitmore has a west garden entrance, and No. 05 has a rear exterior stair to the office. See the [Maplewood house review](docs/maplewood-house-review.md) for the interior layouts and route checks.
 
 ### Bellwether College
 

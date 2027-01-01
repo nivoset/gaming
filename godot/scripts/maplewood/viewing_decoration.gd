@@ -55,7 +55,8 @@ static func build(map) -> void:
 	soil.material_override = map.finish_material(&"matte_plaster", Color("#493b2e"))
 	map.add_child(soil, true)
 	Vegetation.planting(map, "Showroom arranged flowering pot", Vector3(-7.65, 0.91, 12.05), Vector2(0.34, 0.34), 902, true)
-	Furniture.chair(map, "Showroom side chair", Vector3(-3.2, 0.44, 11.0), Vector3(0.62, 0.88, 0.61),
+	# Leave a full aisle between the chair and the return wall to the sideboard.
+	Furniture.chair(map, "Showroom side chair", Vector3(-3.96, 0.44, 11.0), Vector3(0.62, 0.88, 0.61),
 		wood_light, Color("#74795d"))
 	map.box("Staged showroom area rug", Vector3(-5.98, 0.009, 11.5), Vector3(3.35, 0.012, 2.05),
 		Color("#a49a7a"), false, &"carpet")

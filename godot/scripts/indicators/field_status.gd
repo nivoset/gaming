@@ -41,7 +41,7 @@ func update(mission: Mission) -> void:
 			next = Sight.WATCHED
 		elif guard.screened and next != Sight.WATCHED:
 			next = Sight.SCREENED
-	if mission.clean and mission.clean.watched() and next < Sight.WATCHED:
+	if (mission.trespass_witness or (mission.clean and mission.clean.watched())) and next < Sight.WATCHED:
 		next = Sight.WATCHED
 	if next != Sight.IDENTIFIED and mission._visitors.any(func(v): return v.reaction.kind == Mission.Guard.Cue.CONFIRMED):
 		next = Sight.IDENTIFIED

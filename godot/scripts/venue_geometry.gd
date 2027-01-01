@@ -181,7 +181,8 @@ func gable(label: String, base: Vector3, width: float, depth: float, rise: float
 		roof.rotation.z = -side * slope
 
 
-func stair(label: String, lower: Vector3, upper: Vector3, width: float, color: Color, finish: StringName = &"") -> void:
+func stair(label: String, lower: Vector3, upper: Vector3, width: float, color: Color,
+		finish: StringName = &"", nosing := Color.TRANSPARENT) -> void:
 	var offset := upper - lower
 	var run := Vector3(offset.x, 0, offset.z)
 	var along_x := absf(run.x) > absf(run.z)
@@ -198,6 +199,10 @@ func stair(label: String, lower: Vector3, upper: Vector3, width: float, color: C
 		riser_center.y = lower.y + riser * (index + 0.5)
 		var riser_size := Vector3(0.04, riser, width) if along_x else Vector3(width, riser, 0.04)
 		box(label + " riser", riser_center, riser_size, color.darkened(0.15), false, finish)
+		if nosing.a > 0:
+			var edge := riser_center - run.normalized() * 0.02 + Vector3.UP * (riser * 0.5 - 0.021)
+			var lip := Vector3(0.07, 0.044, width) if along_x else Vector3(width, 0.044, 0.07)
+			box(label + " nosing", edge, lip, nosing, false, finish)
 	# Use a continuous ramp for the capsule, with a separate stepped finish.
 	var ramp := StaticBody3D.new()
 	ramp.name = label + " ramp"

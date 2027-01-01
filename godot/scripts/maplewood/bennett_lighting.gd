@@ -20,9 +20,8 @@ static func build(map) -> void:
 	map.box("Bennett hall ceiling lamp", Vector3(-2.2, 2.83, -10.1), Vector3(0.34, 0.08, 0.34), brass, false)
 	map.practical("Bennett hall practical", Vector3(-2.2, 2.68, -10.1), warm, energy, reach)
 
-	# Stair light is above the lower run and remains clear of the landing rail.
-	map.box("Bennett stair ceiling lamp", Vector3(-5.2, 2.82, -17.0), Vector3(0.3, 0.07, 0.3), brass, false)
-	map.practical("Bennett stair practical", Vector3(-5.2, 2.65, -17.0), warm, energy * 0.9, reach)
+	map.box("Bennett stair sconce", Vector3(-6.12, 2.48, -15.4), Vector3(0.14, 0.32, 0.22), brass, false)
+	map.practical("Bennett stair practical", Vector3(-5.82, 2.42, -15.4), warm, energy * 1.45, reach)
 
 	# Garage task light lands on the existing east-wall workbench at x=9.55.
 	map.box("Bennett garage task lamp", Vector3(9.15, 2.8, -12.5), Vector3(0.38, 0.1, 0.32), brass, false)

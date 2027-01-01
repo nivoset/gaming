@@ -38,10 +38,89 @@ func _swap(m: Mission) -> void:
 
 
 func _run() -> void:
+	await _check_trespass()
+	await _check_garage_lure()
 	for route in 2:
 		await _check_houses(route, false)
 		await _check_houses(route, true)
 	quit(1 if failed else 0)
+
+
+func _check_garage_lure() -> void:
+	var m := Mission.new()
+	m.job = Mission.Job.MAPLEWOOD
+	root.add_child(m)
+	m.set_physics_process(false)
+	m.player.set_physics_process(false)
+	m.player.position = Vector3(12.15, 0.03, -24.3)
+	var harold := m.get_node("Harold Bennett") as Mission.Guard
+	var door := m.maplewood.doors.bennett_garage_side as StaticBody3D
+	var sound := Vector3(11.87, 0.01, -22.71)
+	await physics_frame
+	for open_during_pause in [false, true]:
+		harold.position = Vector3(7.8, 0.02, -19.61)
+		harold.look_at(Vector3(9.95, 0.02, -19.4))
+		m._land_coin(sound)
+		for frame in 240:
+			harold.tick(1.0 / 60, m.player, false, false)
+			if harold.listening_at_door():
+				break
+		_check(harold.listening_at_door() and "Who’s there?" in m._nearby_cue(),
+			"The closed garage door prompts a nearby dialogue cue")
+		if open_during_pause:
+			m.maplewood.operate(door)
+			await physics_frame
+		for frame in 210:
+			harold.tick(1.0 / 60, m.player, false, false)
+		if open_during_pause:
+			_check(harold.position.distance_to(sound) < 0.7, "Opening the leaf lets Harold reach the original sound")
+		else:
+			_check(not harold.distracted() and door.visible and harold.position.x < door.position.x,
+				"Harold resumes patrol after listening without opening or crossing the door")
+	m.free()
+
+
+func _check_trespass() -> void:
+	var m := Mission.new()
+	m.job = Mission.Job.MAPLEWOOD
+	root.add_child(m)
+	m.set_physics_process(false)
+	m.player.set_physics_process(false)
+	await physics_frame
+	var reader := m.get_node("Bennett reader") as Mission.Guard
+	var officer := m.get_node("Officer Collins") as Mission.Guard
+	var exposed := Vector3(3.95, 0.02, -9.18)
+	reader.position = Vector3(2.2, 0.02, -9.18)
+	reader.pause_for_inspection(exposed, 30)
+	officer.position = Vector3(-6, 0.02, -5.8)
+	officer.pause_for_inspection(Vector3(-6, 0, 0), 30)
+	m.player.position = Vector3(0.7, 0.02, -9.18)
+	for i in 240:
+		m._update_maplewood(1.0 / 60)
+	_check(m.notice.is_empty() and not m.trespass_witness, "Unseen trespass behind the reader stays quiet")
+	m.player.position = exposed
+	for i in 75:
+		m._update_maplewood(1.0 / 60)
+	_check(m.trespass_witness == reader and "break sight" in m.pursuit_status() and not m.evidence_recorded(),
+		"The reader gives a visible warning before making a report")
+	# Move behind the hall partition while still on private property.
+	m.player.position = Vector3(-2, 0.02, -9.18)
+	for i in 120:
+		m._update_maplewood(1.0 / 60)
+	_check(reader.suspicion == 0 and not m.trespass_witness and m.notice.is_empty(),
+		"Breaking sight cancels the warning without costing a clean run")
+	m.player.position = exposed
+	for i in 202:
+		m._update_maplewood(1.0 / 60)
+	_check(Mission.Guard.TRESPASS in m.notice and m.evidence_recorded() and officer.lookout_left > 0,
+		"Ignoring the warning records evidence and alerts nearby Collins")
+	_check(not officer.pursuing(), "The report does not give Collins sight through a wall")
+	m.player.position = Vector3(-6, 0.03, -3.8)
+	officer.look_at(m.player.position)
+	m._update_maplewood(1.0 / 60)
+	_check(officer.pursuing() and "description" in m.notice,
+		"Collins recognises the reported player back on the street")
+	m.free()
 
 
 func _check_houses(route: int, swap: bool) -> void:

@@ -1,0 +1,187 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 1210" width="1280" height="1210" role="img" aria-labelledby="title desc">
+<title id="title">The Quiet Ledger • Level colors</title><desc id="desc">Selected script colors and proposed finishes for seven locations. Each sample has a name and hexadecimal sRGB value.</desc>
+<rect width="1280" height="1210" fill="#FCF7E9"/>
+<rect width="1280" height="132" fill="#163D36"/>
+<text x="42" y="42" font-size="16" font-family="sans-serif" font-weight="700" fill="#F1C580" letter-spacing="2">THE QUIET LEDGER     /     ART DIRECTION</text>
+<text x="40" y="100" font-size="48" font-family="serif" font-weight="400" fill="#FFF8E5" letter-spacing="0">Color by place</text>
+<text x="790" y="93" font-size="19" font-family="sans-serif" font-weight="500" fill="#FFF8E5" letter-spacing="0">sRGB    /    Material and lighting references</text>
+<text x="42" y="175" font-size="16" font-family="sans-serif" font-weight="700" fill="#964329" letter-spacing="1.8">IN GAME     /     SELECTED GODOT COLORS</text>
+<path d="M40 192H1240" stroke="#bcb5a4"/>
+<text x="42" y="224" font-size="16" font-family="sans-serif" font-weight="700" fill="#964329" letter-spacing="0">01</text>
+<text x="42" y="253" font-size="23" font-family="serif" font-weight="500" fill="#173A34" letter-spacing="0">Museum Gallery</text>
+<text x="42" y="279" font-size="16" font-family="sans-serif" font-weight="500" fill="#173A34" letter-spacing="0">Glass and pressure</text>
+<rect x="327" y="204" width="146" height="48" rx="2" fill="#293740" stroke="#000" stroke-opacity=".10"/>
+<text x="327" y="273" font-size="16" font-family="sans-serif" font-weight="600" fill="#173A34" letter-spacing="0">Floor</text>
+<text x="327" y="293" font-size="15" font-family="monospace" font-weight="500" fill="#514E43" letter-spacing="0">#293740</text>
+<rect x="480" y="204" width="146" height="48" rx="2" fill="#536067" stroke="#000" stroke-opacity=".10"/>
+<text x="480" y="273" font-size="16" font-family="sans-serif" font-weight="600" fill="#173A34" letter-spacing="0">Wall</text>
+<text x="480" y="293" font-size="15" font-family="monospace" font-weight="500" fill="#514E43" letter-spacing="0">#536067</text>
+<rect x="633" y="204" width="146" height="48" rx="2" fill="#8E704C" stroke="#000" stroke-opacity=".10"/>
+<text x="633" y="273" font-size="16" font-family="sans-serif" font-weight="600" fill="#173A34" letter-spacing="0">Trim</text>
+<text x="633" y="293" font-size="15" font-family="monospace" font-weight="500" fill="#514E43" letter-spacing="0">#8E704C</text>
+<rect x="786" y="204" width="146" height="48" rx="2" fill="#DBAD53" stroke="#000" stroke-opacity=".10"/>
+<text x="786" y="273" font-size="16" font-family="sans-serif" font-weight="600" fill="#173A34" letter-spacing="0">Gold</text>
+<text x="786" y="293" font-size="15" font-family="monospace" font-weight="500" fill="#514E43" letter-spacing="0">#DBAD53</text>
+<rect x="939" y="204" width="146" height="48" rx="2" fill="#543C37" stroke="#000" stroke-opacity=".10"/>
+<text x="939" y="273" font-size="16" font-family="sans-serif" font-weight="600" fill="#173A34" letter-spacing="0">Field</text>
+<text x="939" y="293" font-size="15" font-family="monospace" font-weight="500" fill="#514E43" letter-spacing="0">#543C37</text>
+<rect x="1092" y="204" width="146" height="48" rx="2" fill="#EDAB93" stroke="#000" stroke-opacity=".10"/>
+<text x="1092" y="273" font-size="16" font-family="sans-serif" font-weight="600" fill="#173A34" letter-spacing="0">Warning</text>
+<text x="1092" y="293" font-size="15" font-family="monospace" font-weight="500" fill="#514E43" letter-spacing="0">#EDAB93</text>
+<path d="M40 304H1240" stroke="#bcb5a4"/>
+<text x="42" y="336" font-size="16" font-family="sans-serif" font-weight="700" fill="#964329" letter-spacing="0">02</text>
+<text x="42" y="365" font-size="23" font-family="serif" font-weight="500" fill="#173A34" letter-spacing="0">Aster Conservatory</text>
+<text x="42" y="391" font-size="16" font-family="sans-serif" font-weight="500" fill="#173A34" letter-spacing="0">Humidity and glass</text>
+<rect x="327" y="316" width="146" height="48" rx="2" fill="#537356" stroke="#000" stroke-opacity=".10"/>
+<text x="327" y="385" font-size="16" font-family="sans-serif" font-weight="600" fill="#173A34" letter-spacing="0">Leaf</text>
+<text x="327" y="405" font-size="15" font-family="monospace" font-weight="500" fill="#514E43" letter-spacing="0">#537356</text>
+<rect x="480" y="316" width="146" height="48" rx="2" fill="#556758" stroke="#000" stroke-opacity=".10"/>
+<text x="480" y="385" font-size="16" font-family="sans-serif" font-weight="600" fill="#173A34" letter-spacing="0">Walkway</text>
+<text x="480" y="405" font-size="15" font-family="monospace" font-weight="500" fill="#514E43" letter-spacing="0">#556758</text>
+<rect x="633" y="316" width="146" height="48" rx="2" fill="#FFCD72" stroke="#000" stroke-opacity=".10"/>
+<text x="633" y="385" font-size="16" font-family="sans-serif" font-weight="600" fill="#173A34" letter-spacing="0">Exhibit</text>
+<text x="633" y="405" font-size="15" font-family="monospace" font-weight="500" fill="#514E43" letter-spacing="0">#FFCD72</text>
+<rect x="786" y="316" width="146" height="48" rx="2" fill="#DFC4EB" stroke="#000" stroke-opacity=".10"/>
+<text x="786" y="385" font-size="16" font-family="sans-serif" font-weight="600" fill="#173A34" letter-spacing="0">Petal</text>
+<text x="786" y="405" font-size="15" font-family="monospace" font-weight="500" fill="#514E43" letter-spacing="0">#DFC4EB</text>
+<rect x="939" y="316" width="146" height="48" rx="2" fill="#EDDFBD" stroke="#000" stroke-opacity=".10"/>
+<text x="939" y="385" font-size="16" font-family="sans-serif" font-weight="600" fill="#173A34" letter-spacing="0">Paper</text>
+<text x="939" y="405" font-size="15" font-family="monospace" font-weight="500" fill="#514E43" letter-spacing="0">#EDDFBD</text>
+<rect x="1092" y="316" width="146" height="48" rx="2" fill="#BFD5CB" stroke="#000" stroke-opacity=".10"/>
+<text x="1092" y="385" font-size="16" font-family="sans-serif" font-weight="600" fill="#173A34" letter-spacing="0">Sign</text>
+<text x="1092" y="405" font-size="15" font-family="monospace" font-weight="500" fill="#514E43" letter-spacing="0">#BFD5CB</text>
+<path d="M40 416H1240" stroke="#bcb5a4"/>
+<text x="42" y="448" font-size="16" font-family="sans-serif" font-weight="700" fill="#964329" letter-spacing="0">03</text>
+<text x="42" y="477" font-size="23" font-family="serif" font-weight="500" fill="#173A34" letter-spacing="0">Maplewood Crescent</text>
+<text x="42" y="503" font-size="16" font-family="sans-serif" font-weight="500" fill="#173A34" letter-spacing="0">Neighbors and porches</text>
+<rect x="327" y="428" width="146" height="48" rx="2" fill="#86A99F" stroke="#000" stroke-opacity=".10"/>
+<text x="327" y="497" font-size="16" font-family="sans-serif" font-weight="600" fill="#173A34" letter-spacing="0">Bennett</text>
+<text x="327" y="517" font-size="15" font-family="monospace" font-weight="500" fill="#514E43" letter-spacing="0">#86A99F</text>
+<rect x="480" y="428" width="146" height="48" rx="2" fill="#41595D" stroke="#000" stroke-opacity=".10"/>
+<text x="480" y="497" font-size="16" font-family="sans-serif" font-weight="600" fill="#173A34" letter-spacing="0">Roof</text>
+<text x="480" y="517" font-size="15" font-family="monospace" font-weight="500" fill="#514E43" letter-spacing="0">#41595D</text>
+<rect x="633" y="428" width="146" height="48" rx="2" fill="#BC8069" stroke="#000" stroke-opacity=".10"/>
+<text x="633" y="497" font-size="16" font-family="sans-serif" font-weight="600" fill="#173A34" letter-spacing="0">Whitmore</text>
+<text x="633" y="517" font-size="15" font-family="monospace" font-weight="500" fill="#514E43" letter-spacing="0">#BC8069</text>
+<rect x="786" y="428" width="146" height="48" rx="2" fill="#E4CFAD" stroke="#000" stroke-opacity=".10"/>
+<text x="786" y="497" font-size="16" font-family="sans-serif" font-weight="600" fill="#173A34" letter-spacing="0">Trim</text>
+<text x="786" y="517" font-size="15" font-family="monospace" font-weight="500" fill="#514E43" letter-spacing="0">#E4CFAD</text>
+<rect x="939" y="428" width="146" height="48" rx="2" fill="#6C919D" stroke="#000" stroke-opacity=".10"/>
+<text x="939" y="497" font-size="16" font-family="sans-serif" font-weight="600" fill="#173A34" letter-spacing="0">Morning</text>
+<text x="939" y="517" font-size="15" font-family="monospace" font-weight="500" fill="#514E43" letter-spacing="0">#6C919D</text>
+<rect x="1092" y="428" width="146" height="48" rx="2" fill="#222A44" stroke="#000" stroke-opacity=".10"/>
+<text x="1092" y="497" font-size="16" font-family="sans-serif" font-weight="600" fill="#173A34" letter-spacing="0">Night</text>
+<text x="1092" y="517" font-size="15" font-family="monospace" font-weight="500" fill="#514E43" letter-spacing="0">#222A44</text>
+<path d="M40 528H1240" stroke="#bcb5a4"/>
+<text x="42" y="560" font-size="16" font-family="sans-serif" font-weight="700" fill="#964329" letter-spacing="0">04</text>
+<text x="42" y="589" font-size="23" font-family="serif" font-weight="500" fill="#173A34" letter-spacing="0">Bellwether College</text>
+<text x="42" y="615" font-size="16" font-family="sans-serif" font-weight="500" fill="#173A34" letter-spacing="0">Buildings of different ages</text>
+<rect x="327" y="540" width="146" height="48" rx="2" fill="#9B6851" stroke="#000" stroke-opacity=".10"/>
+<text x="327" y="609" font-size="16" font-family="sans-serif" font-weight="600" fill="#173A34" letter-spacing="0">Old brick</text>
+<text x="327" y="629" font-size="15" font-family="monospace" font-weight="500" fill="#514E43" letter-spacing="0">#9B6851</text>
+<rect x="480" y="540" width="146" height="48" rx="2" fill="#B68B6B" stroke="#000" stroke-opacity=".10"/>
+<text x="480" y="609" font-size="16" font-family="sans-serif" font-weight="600" fill="#173A34" letter-spacing="0">New brick</text>
+<text x="480" y="629" font-size="15" font-family="monospace" font-weight="500" fill="#514E43" letter-spacing="0">#B68B6B</text>
+<rect x="633" y="540" width="146" height="48" rx="2" fill="#A99B85" stroke="#000" stroke-opacity=".10"/>
+<text x="633" y="609" font-size="16" font-family="sans-serif" font-weight="600" fill="#173A34" letter-spacing="0">Plaster</text>
+<text x="633" y="629" font-size="15" font-family="monospace" font-weight="500" fill="#514E43" letter-spacing="0">#A99B85</text>
+<rect x="786" y="540" width="146" height="48" rx="2" fill="#5A4535" stroke="#000" stroke-opacity=".10"/>
+<text x="786" y="609" font-size="16" font-family="sans-serif" font-weight="600" fill="#173A34" letter-spacing="0">Oak</text>
+<text x="786" y="629" font-size="15" font-family="monospace" font-weight="500" fill="#514E43" letter-spacing="0">#5A4535</text>
+<rect x="939" y="540" width="146" height="48" rx="2" fill="#EEE3C9" stroke="#000" stroke-opacity=".10"/>
+<text x="939" y="609" font-size="16" font-family="sans-serif" font-weight="600" fill="#173A34" letter-spacing="0">Flyer</text>
+<text x="939" y="629" font-size="15" font-family="monospace" font-weight="500" fill="#514E43" letter-spacing="0">#EEE3C9</text>
+<rect x="1092" y="540" width="146" height="48" rx="2" fill="#553331" stroke="#000" stroke-opacity=".10"/>
+<text x="1092" y="609" font-size="16" font-family="sans-serif" font-weight="600" fill="#173A34" letter-spacing="0">Marquee</text>
+<text x="1092" y="629" font-size="15" font-family="monospace" font-weight="500" fill="#514E43" letter-spacing="0">#553331</text>
+<text x="42" y="678" font-size="16" font-family="sans-serif" font-weight="700" fill="#964329" letter-spacing="1.8">IN DESIGN     /     PROPOSED FINISHES</text>
+<path d="M40 695H1240" stroke="#bcb5a4"/>
+<text x="42" y="727" font-size="16" font-family="sans-serif" font-weight="700" fill="#964329" letter-spacing="0">05</text>
+<text x="42" y="756" font-size="23" font-family="serif" font-weight="500" fill="#173A34" letter-spacing="0">Marlowe · arrival</text>
+<text x="42" y="782" font-size="16" font-family="sans-serif" font-weight="500" fill="#173A34" letter-spacing="0">Quiet, personal attention</text>
+<rect x="327" y="707" width="146" height="48" rx="2" fill="#264E48" stroke="#000" stroke-opacity=".10"/>
+<text x="327" y="776" font-size="16" font-family="sans-serif" font-weight="600" fill="#173A34" letter-spacing="0">Teal</text>
+<text x="327" y="796" font-size="15" font-family="monospace" font-weight="500" fill="#514E43" letter-spacing="0">#264E48</text>
+<rect x="480" y="707" width="146" height="48" rx="2" fill="#785135" stroke="#000" stroke-opacity=".10"/>
+<text x="480" y="776" font-size="16" font-family="sans-serif" font-weight="600" fill="#173A34" letter-spacing="0">Walnut</text>
+<text x="480" y="796" font-size="15" font-family="monospace" font-weight="500" fill="#514E43" letter-spacing="0">#785135</text>
+<rect x="633" y="707" width="146" height="48" rx="2" fill="#CF9D54" stroke="#000" stroke-opacity=".10"/>
+<text x="633" y="776" font-size="16" font-family="sans-serif" font-weight="600" fill="#173A34" letter-spacing="0">Brass</text>
+<text x="633" y="796" font-size="15" font-family="monospace" font-weight="500" fill="#514E43" letter-spacing="0">#CF9D54</text>
+<rect x="786" y="707" width="146" height="48" rx="2" fill="#EEE0B6" stroke="#000" stroke-opacity=".10"/>
+<text x="786" y="776" font-size="16" font-family="sans-serif" font-weight="600" fill="#173A34" letter-spacing="0">Linen</text>
+<text x="786" y="796" font-size="15" font-family="monospace" font-weight="500" fill="#514E43" letter-spacing="0">#EEE0B6</text>
+<rect x="939" y="707" width="146" height="48" rx="2" fill="#8A7956" stroke="#000" stroke-opacity=".10"/>
+<text x="939" y="776" font-size="16" font-family="sans-serif" font-weight="600" fill="#173A34" letter-spacing="0">Mohair</text>
+<text x="939" y="796" font-size="15" font-family="monospace" font-weight="500" fill="#514E43" letter-spacing="0">#8A7956</text>
+<rect x="1092" y="707" width="146" height="48" rx="2" fill="#263A54" stroke="#000" stroke-opacity=".10"/>
+<text x="1092" y="776" font-size="16" font-family="sans-serif" font-weight="600" fill="#173A34" letter-spacing="0">Case</text>
+<text x="1092" y="796" font-size="15" font-family="monospace" font-weight="500" fill="#514E43" letter-spacing="0">#263A54</text>
+<path d="M40 807H1240" stroke="#bcb5a4"/>
+<text x="42" y="839" font-size="16" font-family="sans-serif" font-weight="700" fill="#964329" letter-spacing="0">05</text>
+<text x="42" y="868" font-size="23" font-family="serif" font-weight="500" fill="#173A34" letter-spacing="0">Marlowe · dinner</text>
+<text x="42" y="894" font-size="16" font-family="sans-serif" font-weight="500" fill="#173A34" letter-spacing="0">Guests and kitchen staff</text>
+<rect x="327" y="819" width="146" height="48" rx="2" fill="#793327" stroke="#000" stroke-opacity=".10"/>
+<text x="327" y="888" font-size="16" font-family="sans-serif" font-weight="600" fill="#173A34" letter-spacing="0">Curtain</text>
+<text x="327" y="908" font-size="15" font-family="monospace" font-weight="500" fill="#514E43" letter-spacing="0">#793327</text>
+<rect x="480" y="819" width="146" height="48" rx="2" fill="#C4995E" stroke="#000" stroke-opacity=".10"/>
+<text x="480" y="888" font-size="16" font-family="sans-serif" font-weight="600" fill="#173A34" letter-spacing="0">Trim</text>
+<text x="480" y="908" font-size="15" font-family="monospace" font-weight="500" fill="#514E43" letter-spacing="0">#C4995E</text>
+<rect x="633" y="819" width="146" height="48" rx="2" fill="#F1E2C6" stroke="#000" stroke-opacity=".10"/>
+<text x="633" y="888" font-size="16" font-family="sans-serif" font-weight="600" fill="#173A34" letter-spacing="0">China</text>
+<text x="633" y="908" font-size="15" font-family="monospace" font-weight="500" fill="#514E43" letter-spacing="0">#F1E2C6</text>
+<rect x="786" y="819" width="146" height="48" rx="2" fill="#99AE97" stroke="#000" stroke-opacity=".10"/>
+<text x="786" y="888" font-size="16" font-family="sans-serif" font-weight="600" fill="#173A34" letter-spacing="0">Mint tile</text>
+<text x="786" y="908" font-size="15" font-family="monospace" font-weight="500" fill="#514E43" letter-spacing="0">#99AE97</text>
+<rect x="939" y="819" width="146" height="48" rx="2" fill="#616C68" stroke="#000" stroke-opacity=".10"/>
+<text x="939" y="888" font-size="16" font-family="sans-serif" font-weight="600" fill="#173A34" letter-spacing="0">Steel</text>
+<text x="939" y="908" font-size="15" font-family="monospace" font-weight="500" fill="#514E43" letter-spacing="0">#616C68</text>
+<rect x="1092" y="819" width="146" height="48" rx="2" fill="#834C32" stroke="#000" stroke-opacity=".10"/>
+<text x="1092" y="888" font-size="16" font-family="sans-serif" font-weight="600" fill="#173A34" letter-spacing="0">Quarry</text>
+<text x="1092" y="908" font-size="15" font-family="monospace" font-weight="500" fill="#514E43" letter-spacing="0">#834C32</text>
+<path d="M40 919H1240" stroke="#bcb5a4"/>
+<text x="42" y="951" font-size="16" font-family="sans-serif" font-weight="700" fill="#964329" letter-spacing="0">06</text>
+<text x="42" y="980" font-size="23" font-family="serif" font-weight="500" fill="#173A34" letter-spacing="0">Union Mercantile Bank</text>
+<text x="42" y="1006" font-size="16" font-family="sans-serif" font-weight="500" fill="#173A34" letter-spacing="0">Civic trust on payday</text>
+<rect x="327" y="931" width="146" height="48" rx="2" fill="#D7CDB7" stroke="#000" stroke-opacity=".10"/>
+<text x="327" y="1000" font-size="16" font-family="sans-serif" font-weight="600" fill="#173A34" letter-spacing="0">Limestone</text>
+<text x="327" y="1020" font-size="15" font-family="monospace" font-weight="500" fill="#514E43" letter-spacing="0">#D7CDB7</text>
+<rect x="480" y="931" width="146" height="48" rx="2" fill="#284C46" stroke="#000" stroke-opacity=".10"/>
+<text x="480" y="1000" font-size="16" font-family="sans-serif" font-weight="600" fill="#173A34" letter-spacing="0">Verde</text>
+<text x="480" y="1020" font-size="15" font-family="monospace" font-weight="500" fill="#514E43" letter-spacing="0">#284C46</text>
+<rect x="633" y="931" width="146" height="48" rx="2" fill="#906E41" stroke="#000" stroke-opacity=".10"/>
+<text x="633" y="1000" font-size="16" font-family="sans-serif" font-weight="600" fill="#173A34" letter-spacing="0">Bronze</text>
+<text x="633" y="1020" font-size="15" font-family="monospace" font-weight="500" fill="#514E43" letter-spacing="0">#906E41</text>
+<rect x="786" y="931" width="146" height="48" rx="2" fill="#25394A" stroke="#000" stroke-opacity=".10"/>
+<text x="786" y="1000" font-size="16" font-family="sans-serif" font-weight="600" fill="#173A34" letter-spacing="0">Ink</text>
+<text x="786" y="1020" font-size="15" font-family="monospace" font-weight="500" fill="#514E43" letter-spacing="0">#25394A</text>
+<rect x="939" y="931" width="146" height="48" rx="2" fill="#ECE1BE" stroke="#000" stroke-opacity=".10"/>
+<text x="939" y="1000" font-size="16" font-family="sans-serif" font-weight="600" fill="#173A34" letter-spacing="0">Form</text>
+<text x="939" y="1020" font-size="15" font-family="monospace" font-weight="500" fill="#514E43" letter-spacing="0">#ECE1BE</text>
+<rect x="1092" y="931" width="146" height="48" rx="2" fill="#803937" stroke="#000" stroke-opacity=".10"/>
+<text x="1092" y="1000" font-size="16" font-family="sans-serif" font-weight="600" fill="#173A34" letter-spacing="0">Ledger</text>
+<text x="1092" y="1020" font-size="15" font-family="monospace" font-weight="500" fill="#514E43" letter-spacing="0">#803937</text>
+<path d="M40 1031H1240" stroke="#bcb5a4"/>
+<text x="42" y="1063" font-size="16" font-family="sans-serif" font-weight="700" fill="#964329" letter-spacing="0">07</text>
+<text x="42" y="1092" font-size="23" font-family="serif" font-weight="500" fill="#173A34" letter-spacing="0">Linden City Museum</text>
+<text x="42" y="1118" font-size="16" font-family="sans-serif" font-weight="500" fill="#173A34" letter-spacing="0">Originals and reproductions</text>
+<rect x="327" y="1043" width="146" height="48" rx="2" fill="#CEC5AD" stroke="#000" stroke-opacity=".10"/>
+<text x="327" y="1112" font-size="16" font-family="sans-serif" font-weight="600" fill="#173A34" letter-spacing="0">Stone</text>
+<text x="327" y="1132" font-size="15" font-family="monospace" font-weight="500" fill="#514E43" letter-spacing="0">#CEC5AD</text>
+<rect x="480" y="1043" width="146" height="48" rx="2" fill="#245362" stroke="#000" stroke-opacity=".10"/>
+<text x="480" y="1112" font-size="16" font-family="sans-serif" font-weight="600" fill="#173A34" letter-spacing="0">Peacock</text>
+<text x="480" y="1132" font-size="15" font-family="monospace" font-weight="500" fill="#514E43" letter-spacing="0">#245362</text>
+<rect x="633" y="1043" width="146" height="48" rx="2" fill="#B98F48" stroke="#000" stroke-opacity=".10"/>
+<text x="633" y="1112" font-size="16" font-family="sans-serif" font-weight="600" fill="#173A34" letter-spacing="0">Gilt</text>
+<text x="633" y="1132" font-size="15" font-family="monospace" font-weight="500" fill="#514E43" letter-spacing="0">#B98F48</text>
+<rect x="786" y="1043" width="146" height="48" rx="2" fill="#5A354B" stroke="#000" stroke-opacity=".10"/>
+<text x="786" y="1112" font-size="16" font-family="sans-serif" font-weight="600" fill="#173A34" letter-spacing="0">Plum</text>
+<text x="786" y="1132" font-size="15" font-family="monospace" font-weight="500" fill="#514E43" letter-spacing="0">#5A354B</text>
+<rect x="939" y="1043" width="146" height="48" rx="2" fill="#F1E9D2" stroke="#000" stroke-opacity=".10"/>
+<text x="939" y="1112" font-size="16" font-family="sans-serif" font-weight="600" fill="#173A34" letter-spacing="0">Canvas</text>
+<text x="939" y="1132" font-size="15" font-family="monospace" font-weight="500" fill="#514E43" letter-spacing="0">#F1E9D2</text>
+<rect x="1092" y="1043" width="146" height="48" rx="2" fill="#475763" stroke="#000" stroke-opacity=".10"/>
+<text x="1092" y="1112" font-size="16" font-family="sans-serif" font-weight="600" fill="#173A34" letter-spacing="0">Slate</text>
+<text x="1092" y="1132" font-size="15" font-family="monospace" font-weight="500" fill="#514E43" letter-spacing="0">#475763</text>
+<text x="42" y="1184" font-size="17" font-family="sans-serif" font-weight="500" fill="#173A34" letter-spacing="0">Use color with shape, lettering and light. Check material response under the fixtures in each scene.</text>
+</svg>

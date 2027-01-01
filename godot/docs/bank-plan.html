@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The First Dollar · The Quiet Ledger</title>
+<style>
+@font-face{font-family:Display;src:url("../assets/den/fraunces.ttf")}
+@font-face{font-family:Type;src:url("../assets/den/courierprime.ttf")}
+@font-face{font-family:Book;src:url("../assets/den/sourceserif4.ttf")}
+*{box-sizing:border-box}
+:root{--green:#153c35;--bronze:#906e41;--ink:#25394a;--rust:#923826;--form:#f9eed2;--gold:#efb860;--line:#ad9468}
+body{margin:0;color:#30281d;background:repeating-linear-gradient(90deg,#28160713 0 1px,transparent 1px 5px),radial-gradient(ellipse at top,#365147,#102c27 85%);min-height:100vh;font:19px/1.42 Book,Georgia,serif}
+main,header{width:min(1260px,95vw);margin:auto}
+header,nav,.row,.bar,.actions,.tabs,.flag,.line{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+header,.bar,.flag,.line{justify-content:space-between}
+header{padding:20px 0;color:var(--form)}
+.brand{display:flex;align-items:center;gap:14px;font:bold 25px/1.05 Display,Georgia,serif;letter-spacing:-.6px}
+.brand img{width:73px}
+button,.tag,.mono,.step,.watch,small,select{font:bold 15px/1.26 Type,'Courier New',monospace}
+button,select{cursor:pointer;background:none;color:var(--green);border:1px solid var(--line);padding:12px 17px;border-radius:2px}
+button:hover,select:hover{background:#e8d7ac}
+button[aria-pressed=true],.dark{background:var(--green);color:#ffedc6;border-color:var(--green)}
+button.dark:hover,button[aria-pressed=true]:hover{background:#27574b}
+button:focus-visible,select:focus-visible,svg g[tabindex]:focus-visible{outline:3px solid #df731b;outline-offset:3px}
+button:disabled{opacity:.48;cursor:default}
+nav button{color:#fae9bd;border:0;border-bottom:3px solid transparent;border-radius:0}
+nav button:hover,nav button[aria-current]{background:#244b42;border-color:#efb860}
+main{background:linear-gradient(100deg,#efe0bc,var(--form) 55%,#efe0bc);box-shadow:0 2px 0 #967547,0 5px 0 #d8c397,0 18px 60px #0413107d;border-top:5px solid #b35a32;margin-bottom:38px}
+h1,h2,h3,p{margin:0}h1,h2,h3{font-family:Display,Georgia,serif;color:var(--green);line-height:1.04;letter-spacing:-.035em;text-wrap:balance}
+h1{font-size:clamp(48px,5.6vw,86px);margin:12px 0}
+h2{font-size:clamp(36px,3.6vw,53px);margin:8px 0}
+h3{font-size:clamp(24px,2.3vw,35px)}
+p{text-wrap:pretty}h1:focus,h2:focus{outline:none}p+p{margin-top:10px}
+.tag,.step,small,.watch{color:var(--rust);letter-spacing:.075em;text-transform:uppercase;font-size:14px}
+.sheet{padding:clamp(20px,3vw,46px)}
+.hero{width:100%;display:block;aspect-ratio:2.62;object-fit:cover;object-position:50% 42%;border-bottom:6px double #e6bf77}
+.intro{display:grid;grid-template-columns:1fr 1fr;gap:4%;align-items:center}
+.intro>div+div{border-left:1px solid var(--line);padding-left:8%}
+.quote{font-size:1.07em;font-style:italic;color:#633829}
+.actions{margin-top:19px}
+.bar{padding-bottom:15px;border-bottom:4px double var(--green);margin-bottom:21px}
+.bar p{max-width:62ch}
+.tabs{gap:0;align-items:stretch}
+.tabs button{border-radius:0}
+.plan{display:grid;grid-template-columns:minmax(0,1.95fr) minmax(290px,1fr);gap:2.4%;align-items:start}
+.legend{font:15px/1.45 Type,monospace;color:var(--ink);margin-top:12px}
+.draft{margin:13px 0 0;border:1px solid var(--line);background:#fff7df;overflow:auto}
+.draft svg{display:block;width:100%;min-width:590px}
+.room{font:700 16px Type,monospace;text-anchor:middle;fill:#173c35}
+.zone{font:700 13px Type,monospace;letter-spacing:1px;fill:#6d4d30;text-anchor:middle}
+.waypoint{cursor:pointer}
+.waypoint:hover circle,.waypoint:focus circle{fill:#863427}
+.itinerary{border-top:1px solid var(--line);margin-top:14px}
+.itinerary button{border:none;border-bottom:1px solid var(--line);display:flex;align-items:center;width:100%;text-align:left;padding:9px 8px;gap:12px;font:18px/1.15 Book,Georgia,serif}
+.itinerary b{color:var(--rust);font:700 15px Type,monospace}
+.itinerary [aria-pressed=true] b{color:var(--gold)}
+.context{margin-top:18px;min-height:6em}
+.context p{font-size:18px}
+.context .tag,.file .tag{margin-bottom:6px;display:block}
+.line{border-top:1px solid var(--line);margin-top:24px;padding-top:14px}
+.notice{padding:14px 18px;background:#eadab4;border-left:4px solid var(--rust);margin:20px 0 0}
+.brief{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.file{padding:24px;border:1px solid #bca270;background:#fff5db;box-shadow:2px 3px #ae956c59}
+.file p{margin-top:12px}
+.choice{display:block;text-align:left;background:#fff7dc;box-shadow:0 3px #94724455;padding:17px}
+.choice strong{font:bold 24px/1.2 Display,Georgia,serif;display:block;margin:7px 0}
+.choice .detail{font:18px/1.34 Book,Georgia,serif;display:block}
+.specimens{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:22px 0}
+.specimens svg{display:block;width:100%;margin:10px auto}
+.lamp{background:#123e36;color:#ffedc6;padding:17px 23px;border-bottom:3px solid #c59146;display:flex;gap:18px;align-items:center}
+.lamp .tag{color:var(--gold)}
+.lamp p{flex:1}
+.lamp strong{color:#ffd28a}
+.script{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:18px}
+.beat{padding:18px;background:#fdf3d9;border:1px solid #b09769;display:flex;flex-direction:column}
+.beat h3{font-size:25px;margin:7px 0 10px}
+.beat p{font-size:17px;flex:1;margin-bottom:15px}
+.beat label{display:block}
+.beat select{width:100%;background:#fff9e9;color:var(--green);padding:11px 6px;font-size:15px;border-color:#826e49}
+.beat.hit{border:3px double var(--rust)}
+.watch{font-size:12px;display:block;margin:0 0 6px}
+.paper{background:#fff5d8;max-width:850px;margin:6px auto;padding:clamp(22px,4vw,57px);box-shadow:3px 5px #9775435e;transform:rotate(-.3deg)}
+.mast{font:900 clamp(40px,5vw,66px)/1 Display,serif;text-align:center;color:#2a241e}
+.paper .flag{border-block:3px double #4f3829;margin:13px 0 23px;padding:6px 0}
+.paper h2{text-align:center;margin-bottom:20px;color:#30281e}
+.paper .story{columns:2;column-gap:35px;column-rule:1px solid var(--line)}
+.paper hr{border:0;border-bottom:2px solid var(--green);margin:20px 0}
+.off{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:930px){
+ .plan,.intro{grid-template-columns:minmax(0,1fr);gap:20px}.intro>div+div{border:0;padding:0}.context{min-height:0}
+ .script{grid-template-columns:1fr}.beat{padding:13px}.beat p{margin-bottom:9px}
+ .specimens{gap:10px}.specimens button{padding:11px}.specimens button strong{font-size:20px}
+ .brand{font-size:21px}.brand img{width:58px}
+}
+@media(max-width:700px){
+ body{font-size:17px}header{padding:14px 0 0;justify-content:center}nav{gap:0;width:100%;justify-content:center}nav button{font-size:14px;padding:12px 8px}
+ .hero{aspect-ratio:1.55;object-position:52% 50%}h1{font-size:45px}h2{font-size:32px}
+ .specimens,.brief{grid-template-columns:1fr;gap:12px}.specimens svg{max-width:275px}
+ .tabs{width:100%}.tabs button{font-size:13px;flex:1;padding:9px 5px}.lamp{display:block;padding:13px}.lamp p{margin-top:5px}
+ .tag,small{font-size:12px}.sheet{padding:17px}.file{padding:16px}
+ .paper .story{columns:auto}.draft svg{min-width:530px}.actions button{flex:auto}
+}
+</style></head>
+<body>
+<header><div class="brand"><img src="../assets/den/key.svg" alt="">The Quiet Ledger</div>
+<nav aria-label="Bank design"><button data-tab="cover">The brief</button><button data-tab="map">Floor plans</button><button data-tab="play">Try the job</button></nav></header>
+<main id="app"></main>
+<script>
+const $=s=>document.querySelector(s), app=$('#app');
+const jobs=[
+ {name:'The Last Dividend',lead:'A widow has brought her marriage certificate. The bank has filed her shares under a name she last used thirty years ago.',result:'Nell gets her dividend',news:'Eleanor Price collected her long overdue dividend after a foundry photograph settled a dispute over the name on the certificate.',
+ steps:[
+ ['G',421,496,'Arthur’s newspaper kiosk','Eleanor “Nell” Price folds a yellowing photograph into her letter. She needs someone to find her younger self on the payroll. The exhibition programme announces a comparison of old and new dollars.'],
+ ['G',135,289,'Payroll clinic','Compare the staff photograph with the badge number sewn onto Nell’s old apron. At the queue rail, watch a clerk call a number and carry the corresponding envelope downstairs.'],
+ ['B',417,255,'Private viewing','Follow Nell to the appointment. Match the woman in the photograph to the certificate. Hand it to Nell. If the clinic has closed, the clerk’s receipt sends you to the hearing upstairs.'],
+ ['U',162,172,'Optional hearing','The board can settle a missed appointment here. If Nell already has her certificate, go straight to the hall. From the rail, watch a rehearsal of the presentation below.'],
+ ['G',432,285,'First-dollar table','Nell asks you to represent today’s depositor. While she reads her old name aloud, compare the bank’s first dollar with your own. Collins stops at your elbow.'],
+ ['G',434,431,'Clock steps','Wait for Nell to receive her cheque. Choose the clock steps or walk through the arcade. The child at the next showing sees the changed serial. Arthur opens at seven.']
+ ]},
+ {name:'The Founders’ Cup',lead:'The directors are about to thank themselves for a silver cup bought out of the workers’ relief fund.',result:'Foundry workers get their due',news:'The names of the relief committee were read at the unveiling of the Founders’ Cup. The printed programme had credited the directors.',
+ steps:[
+ ['G',421,496,'Arthur’s newspaper kiosk','The programme credits the directors. A retired engraver has brought a rubbing of the dedication. He remembers who actually paid for the cup.'],
+ ['G',718,347,'Exhibition arcade','Check the letters on the cup’s base against the engraver’s rubbing. A photographer can supply a legible enlargement if the display has moved.'],
+ ['U',711,186,'Community room','At rehearsal, match the relief fund’s initials and the year to the maker’s sketch. Give the corrected card to the reader. If rehearsal has ended, take the engraver to the lectern.'],
+ ['G',562,176,'Dedication','Stay long enough to hear the workers’ names read aloud. The reader hands you a participant ribbon. The photographer now turns to the donors’ families.'],
+ ['G',432,285,'First-dollar table','Represent the workers in the comparison ceremony. The photographer wants the cup in the picture. Collins has stopped beside the table to ask you the time.'],
+ ['G',754,431,'Arcade exit','The crowd spills into the tram queue. Leave through the arcade or the clock steps. At the next showing, a child compares a souvenir with the frame. Arthur opens at seven.']
+ ]}
+];
+const levels={G:'Banking hall',U:'Mezzanine',B:'Lower level'};
+let exit='clock';
+let tab='cover',route=0,stop=0,floor='G',phase='job',err='',bad=-1,order=[],plan=['','',''],noticed=false,second=false;
+const tag=t=>'<span class="tag">'+t+'</span>';
+function tabs(options,key,selected){
+ return '<div class="tabs">'+options.map(([v,t])=>'<button data-'+key+'="'+v+'" aria-pressed="'+(selected==v)+'">'+t+'</button>').join('')+'</div>';
+}
+const chooseJob=()=>tabs(jobs.map((j,i)=>[i,j.name]),'job',route);
+function cover(){
+ return '<img class="hero" alt="Kit with Detective Collins at the first-dollar exhibition beneath the giant clock in Union Mercantile’s hall." src="bank-art/clock.png">'+
+ `<div class="sheet intro"><div>${tag('Chapter 06 · Linden City · December 1972')}<h1>The First Dollar</h1><p class="quote">“I’ve known that dollar since I was ten. Now I want the real one.”</p></div>
+ <div><p>Union Mercantile has invited a depositor to hold its first dollar. Earn that place, leave your own dollar in its frame and take the original home in the little green ledger. Detective Collins is standing right beside you.</p>
+ <div class="actions"><button data-tab="map">Explore the bank</button><button class="dark" data-tab="play">Try the exchange →</button></div></div></div>`;
+}
+function drawing(){
+ let art=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 870 550" aria-label="${levels[floor]} with numbered stops" role="group">
+ <defs>
+ <pattern id="check" width="18" height="18" patternUnits="userSpaceOnUse"><rect width="9" height="9" fill="#35271409"/><rect x="9" y="9" width="9" height="9" fill="#35271409"/></pattern>
+ <pattern id="stripe" width="7" height="7" patternTransform="rotate(45)" patternUnits="userSpaceOnUse"><rect width="1" height="7" fill="#284c462d"/></pattern>
+ <pattern id="treads" width="12" height="9" patternUnits="userSpaceOnUse"><rect width="12" height="1.6" fill="#284c4688"/></pattern></defs>`;
+ const rect=(x,y,w,h,fill,stroke='none',sw=1,r=0)=>art+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
+ const label=(x,y,t,cl='room')=>art+=`<text class="${cl}" x="${x}" y="${y}">${t}</text>`;
+ const line=(d,w=3,c='#284c46')=>art+=`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}"/>`;
+ const dot=(x,y,r,fill='#bb9359')=>art+=`<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="#284c46" stroke-width="1.5"/>`;
+ const chairs=(x,y,n,rows)=>{for(let a=0;a<rows;a++)for(let b=0;b<n;b++)rect(x+b*22,y+a*23,13,11,'#d3b77d','#906e41',1,3)};
+ rect(0,0,870,550,'url(#check)');rect(9,9,852,532,'none','#bca783');
+ label(132,36,'UNION MERCANTILE  /  '+floor,'zone');label(738,36,'EXHIBITION PLAN  •  1972','zone');
+ rect(43,58,784,352,'#faf1d7','#153c35',7);
+ const stair=(x,name)=>{
+  rect(x,62,95,89,'url(#treads)','#284c46',2);rect(x+29,148,39,8,'#faf1d7');
+  rect(x+4,94,87,25,'#faf1d7');label(x+47,111,name,'zone');
+ };
+ if(floor==='G'){
+  rect(258,64,359,342,'url(#check)');
+  rect(47,65,203,87,'#dcd2b8');label(149,93,'Drive-in window');rect(49,110,176,20,'#b5a57e');
+  rect(47,156,203,251,'#e1dec2');rect(623,157,200,250,'#e1dec2');
+  stair(255,'TO B');stair(726,'TO U');
+  line('M43 153H285m38 0h26V60M619 60V153H755m38 0h34M252 150V221m0 50V407M620 150v63m0 50v144',4);
+  rect(356,64,257,64,'#d2bd8e');label(484,86,'Tellers');
+  for(let x=372;x<607;x+=48)rect(x,99,38,15,'#557066','#25473b',1,2);
+  label(674,89,'Coats');chairs(637,109,4,1);
+  label(144,190,'Payroll clinic');chairs(90,211,5,2);rect(81,313,129,20,'#b2b18f','#284c46',2,4);
+  label(148,377,'Clinic desk','zone');
+  dot(431,139,18,'#fff4cf');line('M422 133L431 139L443 131',2);
+  label(433,187,'Banking hall');
+  rect(521,157,81,39,'#d6b674','#906e41',2);label(561,209,'LECTERN','zone');
+  for(let x of [286,589])for(let y of [175,374])dot(x,y,10);
+  chairs(346,209,4,2);chairs(460,209,4,2);
+  rect(354,271,156,32,'#a8b5a0','#284c46',2,7);label(432,344,'First dollar');
+  rect(301,281,30,65,'#dfc79e','#906e41');rect(540,281,30,65,'#dfc79e','#906e41');
+  label(697,185,'Exhibition');label(697,205,'arcade');dot(720,261,29,'#d6b674');dot(720,261,15,'#f5eacd');
+  rect(655,331,132,32,'#d6b674','#906e41',2);label(720,389,'CUP TABLE','zone');
+  for(let x of [373,693]){
+   rect(x,406,122,36,'url(#treads)','#284c46',1.5);
+   rect(x+1,402,120,10,'#faf1d7');
+  }
+  label(434,464,'CLOCK STEPS','zone');label(754,464,'ARCADE','zone');
+  rect(326,478,192,37,'#e5c88c','#284c46',2);label(421,533,'NEWSPAPERS','zone');
+  line('M42 475H286M42 489H286',2);label(153,512,'Tram stop');label(688,512,'Linden Street');
+ }else if(floor==='B'){
+  rect(47,62,201,344,'#d7cfb6');rect(622,62,201,344,'#d7cfb6');
+  rect(252,62,362,344,'#ebe6ca');stair(255,'TO G');
+  line('M249 59V166m0 38V410M42 251H125m42 0H248M620 60V163m0 50V410M621 249H707m42 0H827M251 214H280m35 0H387m61 0H530m36 0H621M346 214v196m145 0V214',4);
+  label(145,96,'Records');for(let x of [75,128,180])rect(x,124,28,100,'url(#stripe)','#284c46',2);
+  label(143,289,'Staff lockers');for(let x=73;x<221;x+=25)rect(x,311,19,62,'#b4b696','#23453e');
+  label(479,101,'Appointment lobby');chairs(397,119,7,1);
+  rect(397,157,178,16,'#a1b39c','#284c46',2);label(484,196,'HOST','zone');
+  for(let x of [264,353,501]){chairs(x+12,321,3,1);rect(x+5,279,76,30,'#cfaa66','#906e41',2,5)}
+  label(300,254,'Booth 1');label(551,254,'Booth 3');label(418,373,'Nell’s booth');
+  label(718,99,'Plant');dot(689,157,31);dot(762,157,31);label(722,292,'Staff room');chairs(671,314,5,2);
+  label(435,456,'PRIVATE VIEWING   /   ESCORTED APPOINTMENT','zone');label(435,493,'Nell keeps her certificate. The dollar stays upstairs.');
+ }else{
+  rect(49,64,211,340,'#e5dcc0');rect(620,64,202,340,'#e6ddba');
+  rect(320,149,242,254,'url(#stripe)','#284c46',3);
+  label(441,259,'Open to hall');label(441,279,'below');label(441,377,'BRASS RAIL','zone');
+  line('M260 59V145m0 44V409M43 238H130m40 0H260M619 58V152m0 46V410M620 244H708m42 0H827M723 58V152H752m42 0H828',4);
+  label(153,93,'Trust hearing');rect(83,140,139,58,'#d0b06c','#906e41',2,24);chairs(93,117,6,1);chairs(93,207,6,1);
+  label(148,275,'Trust offices');for(let x of [76,167])rect(x,309,62,41,'#b6b59a','#284c46',2);
+  label(436,107,'Overlook');label(666,90,'Landing');stair(726,'TO G');
+  rect(654,167,132,32,'#c5a65e','#906e41');label(720,229,'Community room');
+  label(723,279,'Typing pool');chairs(656,310,7,3);
+  label(435,456,'PUBLIC GALLERY   /   REHEARSAL AND HEARING','zone');label(435,493,'Watch the order of the ceremony from the rail.');
+ }
+ const pts=jobs[route].steps;
+ // Use one polyline for each continuous walk. The hearing is optional.
+ const traces=[
+  {
+   G:['421,496 434,431 434,365 273,365 273,259 135,259 135,289',
+      '135,289 135,259 302,259 302,136',
+      '773,136 773,225 651,232 593,236 593,285 432,285',
+      '302,259 302,267 432,267 432,285',
+      '432,285 507,285 507,380 434,399 434,431'],
+   B:['302,136 302,188 417,188 417,255'],
+   U:['773,136 773,161 592,174 592,122 286,122 286,172 162,172']
+  },
+  {
+   G:['421,496 421,474 808,474 808,431 754,431 718,347',
+      '718,347 789,311 789,136',
+      '773,136 773,225 651,232 593,236 562,176',
+      '562,176 593,236 593,285 432,285',
+      '432,285 586,285 593,236 651,232 651,311 794,311 794,431 754,431'],
+   B:[], U:['773,136 773,161 711,186']
+  }
+ ];
+ for(const path of traces[route][floor]){
+  art+='<polyline points="'+path+'" stroke="#873224" stroke-dasharray="7 7" stroke-width="3" fill="none" stroke-linecap="round"/>';
+ }
+ pts.forEach(([f,x,y,name],i)=>{
+  if(f!==floor)return;
+  art+='<g class="waypoint" data-stop="'+i+'" role="button" tabindex="0" aria-label="Stop '+(i+1)+' '+name+'"><title>'+name+'</title>';
+  if(i===stop)dot(x,y,26,'#f2ab49');
+  dot(x,y,19,i===stop?'#9c3824':'#193c34');art+='<text x="'+x+'" y="'+(y+6)+'" fill="#fff7d8" font-size="19" font-weight="bold" text-anchor="middle">'+(i+1)+'</text></g>';
+ });
+ return art+'</svg>';
+}
+function mapPage(){
+ const j=jobs[route],s=j.steps[stop],here=s[0]===floor;
+ return `<div class="bar"><div>${tag('Union Mercantile · Visitor plan')}<h2>One hall, two stories</h2></div>${chooseJob()}</div>
+ <div class="plan"><div>${tabs(['B','G','U'].map(f=>[f,levels[f]]),'floor',floor)}
+ <div class="draft">${drawing()}</div><p class="legend">● Selected stop &nbsp; · · · Suggested route &nbsp; / &nbsp; G Hall &nbsp; U Mezzanine &nbsp; B Lower level</p></div>
+ <div><h3>${j.name}</h3><p style="margin-top:10px">${j.lead}</p>
+ <div class="itinerary">${j.steps.map(([f,x,y,t],i)=>`<button data-stop="${i}" aria-pressed="${i===stop&&here}"><b>0${i+1} ${f}</b>${t}</button>`).join('')}</div>
+ <div class="context">${here?tag('Stop '+(stop+1)+' · '+levels[floor])+'<p>'+s[4]+'</p>':tag(levels[floor])+'<p>'+(floor==='B'?'Only the dividend visit comes downstairs. The cup stays in the public exhibition.':'Choose a numbered stop to pick up the route on this floor.')+'</p>'}</div>
+ <div class="actions">${!here?'<button data-stop="'+stop+'">Return to route</button>':stop<5?'<button data-stop="'+(stop+1)+'">Next stop</button>':''}<button class="dark" data-tab="play">Try the job →</button></div></div></div>`;
+}
+const cases=[
+ {source:'Nell’s apron and marriage record',text:'A brass disc on the apron reads 47. The record gives her maiden name as Ward. Two Wards worked at the foundry. Both were called Eleanor.',question:'Which packet belongs to Nell?',choices:[
+ ['E. Ward','Badge 74 · Pattern shop','Right surname, wrong badge. The brass disc reads 47.'],
+ ['E. Ward','Badge 47 · Finishing room',''],
+ ['E. Price','Badge 47 · 1972 pay slip','That is her current pay slip. The shares were issued under her maiden name.']
+ ],payoff:'Nell takes the certificate. “They said there was no such woman. Come on, let’s give them a good look at her.”'},
+ {source:'The maker’s sketch and the rubbing',text:'The sketch expands W.R.F. to Workers’ Relief Fund. The rubbing under the cup reads W.R.F. · 1938. The directors paid for a new plinth in 1968.',question:'Which dedication do you hand the reader?',choices:[
+ ['Union directors','Presented in 1938','Look at the initials on the base. The directors supplied the stand.'],
+ ['Workers’ Relief Fund','Presented in 1968','The later date belongs to the plinth. Check the rubbing.'],
+ ['Workers’ Relief Fund','Presented in 1938','']
+ ],payoff:'The reader says the workers’ names. The engraver sits up straighter. “My sister’s in there. Third one down.”'}
+];
+const bills=[['A 486','Fold through the star'],['R 486','Fold through the clock'],['A 468','Fold through the star'],['K 712','Kit’s own dollar']];
+const beats=[
+ [['Nell steps up','The photographer frames Nell. The clerk turns to the microphone.',''],
+ ['Her old name','The clerk glances at the ledger. The photographer trains her lens on the frame.','LF'],
+ ['The cheque','The photographer turns to the handshake. The clerk is still looking at the ledger.','L']],
+ [['The dedication','The clerk studies the crest on your ledger. The photographer aims at the silver cup.','L'],
+ ['The family rises','The clerk applauds. The photographer turns to the family. Both face the audience.',''],
+ ['The detail shot','The photographer aims at the frame. The clerk turns back to the ledger.','FL']]
+];
+const moves={F:'My dollar → frame',L:'First dollar → ledger',T:'Answer Collins'};
+function bill(id){
+ const [serial,fold]=bills[id],x=id===1?251:id===3?108:66;
+ return `<svg aria-hidden="true" viewBox="0 0 320 145">
+ <rect x="2" y="2" width="316" height="140" fill="#e7e2ba" stroke="#8a764c" stroke-width="2"/>
+ <rect x="11" y="11" width="298" height="123" fill="none" stroke="#244b3c" stroke-width="4"/>
+ <rect x="18" y="18" width="284" height="109" rx="12" fill="none" stroke="#244b3c"/>
+ <path stroke="#6b8868" fill="none" d="${Array.from({length:12},(_,i)=>'M26 '+(26+i*8)+'q66 16 132 0t134 0').join('')}"/>
+ <circle cx="66" cy="70" r="30" fill="#264c40"/><path d="M66 45l6 18h19L76 74l6 19-16-12-16 12 6-19-16-11h20Z" fill="#e8dca8"/>
+ <ellipse cx="159" cy="71" rx="39" ry="54" fill="#e2dbb0" stroke="#254738" stroke-width="4"/><text x="159" y="96" text-anchor="middle" font-family="Display,serif" font-size="73" fill="#254738">1</text>
+ <circle cx="251" cy="59" r="27" fill="#e9deac" stroke="#234538" stroke-width="4"/><path d="M237 51L251 59L268 51" stroke="#234538" fill="none" stroke-width="4"/>
+ <path d="M${x-12} 3l24 139" stroke="#886a41" stroke-width="4" opacity=".6"/><path d="M${x-9} 3l24 139" stroke="#fffce3" stroke-width="4"/>
+ <rect x="211" y="94" width="84" height="25" fill="#e9deac"/><text x="253" y="113" text-anchor="middle" font-family="Type,monospace" font-size="22" font-weight="bold" fill="#783327">${serial}</text></svg>`;
+}
+function play(){
+ const j=jobs[route],c=cases[route];
+ if(phase==='news')return newspaper();
+ if(phase==='leave'){
+  const account={T:'“Ten past ten,” I said. Collins tapped his watch.',L:'I slid the original under the green cover.',F:'My own dollar slipped into the brass frame.'};
+  return `<div class="bar"><div>${tag('The first showing · '+j.name)}<h2>One dollar each</h2></div>${tag(noticed?'Recovery':'No notice recorded')}</div>
+  <p>${plan.map(m=>account[m]).join(' ')}</p>
+  <div class="brief" style="margin-top:20px">
+  <div class="file">${tag('In Kit’s ledger · A 486')}<div style="max-width:310px;margin:8px auto">${bill(0)}</div><p>The fold lands exactly on the star I traced when I was ten.</p></div>
+  <div class="file">${tag('In the bank’s frame · K 712')}<div style="max-width:310px;margin:8px auto">${bill(3)}</div><p>A line of schoolchildren waits for the next showing. One girl has her souvenir book open.</p></div></div>
+  <div class="line"><p>Close the ledger and leave with the crowd.</p><div class="row"><button data-leave="clock">Clock steps</button><button data-leave="arcade">Exhibition arcade</button></div></div>`;
+ }
+ let body='';
+ if(phase==='job'){
+  body=`<div class="brief"><div><h3>${j.name}</h3><p style="margin-top:12px">${j.lead}</p><p>Set the record straight. The person you help will invite you to take part in the bank’s first-dollar ceremony.</p></div>
+  <div class="file">${tag(c.source)}<p>${c.text}</p></div></div>
+  <h3 style="margin-top:24px">${c.question}</h3><div class="specimens">${c.choices.map(([t,d],i)=>`<button class="choice" data-answer="${i}"><strong>${t}</strong><span class="detail">${d}</span></button>`).join('')}</div>`;
+ }else if(phase==='bill'){
+  body=`<div class="brief"><div><h3>Three deposits, one original</h3><p style="margin-top:11px">${c.payoff}</p><p>The host lays out three early deposits for the anniversary quiz. Pick the first to compare with your own dollar.</p></div>
+  <div class="file">${tag('Inside Kit’s ledger · 1960')}<p>“The number ends in <b>86</b>. There’s a fold running right through the <b>star</b>. I used to trace it with my thumbnail.”</p></div></div>
+  <div class="specimens">${order.map((id,i)=>`<button class="choice" data-bill="${i}">${tag('Mount '+(i+1))}${bill(id)}<strong>${bills[id][0]}</strong><span class="detail">${bills[id][1]}</span></button>`).join('')}</div>`;
+ }else{
+  body=`<div class="lamp"><div>${tag('Detective Collins')}</div><p>“Excuse me, miss. Could you give me the time?”</p></div>
+  <p style="margin:16px 0 9px">One dollar in each hand. The host expects the original back. Instead, put <b>your dollar in the frame</b> and the <b>first dollar in your ledger</b>. Answer Collins once. He’s watching your face.</p>
+  <p>Choose one action per cue, in order. Place a bill only when nobody is watching its destination. <b>Use each action once.</b> You can answer on any cue. Once a note is in place, only its back shows.</p>
+  <div class="script">${beats[route].map(([title,desc],i)=>`<div class="beat ${bad===i?'hit':''}">${tag('Cue 0'+(i+1))}<h3>${title}</h3><p>${desc}</p>
+  <label><span class="watch">Kit’s move · 0${i+1}</span><select data-move="${i}"><option value="">Choose a move</option>${Object.entries(moves).map(([k,t])=>'<option value="'+k+'" '+(plan[i]===k?'selected':'')+'>'+t+'</option>').join('')}</select></label></div>`).join('')}</div>`;
+ }
+ return `<div class="bar"><div>${tag('Tabletop prototype · '+({job:'01 / 03',bill:'02 / 03',swap:'03 / 03'})[phase])}<h2>${({job:'Earn your place',bill:'Find the first dollar',swap:'A dollar in each hand'})[phase]}</h2></div>${chooseJob()}</div>${body}
+ <div id="feedback" role="status" tabindex="-1">${err?'<p class="notice">'+err+'</p>':''}</div>
+ <div class="line"><button data-reset>Start over</button><small>${noticed?'Notice recorded · recovery':'No notice recorded'}</small>
+ ${phase==='swap'?'<button class="dark" data-commit>Play the scene →</button>':'<button data-tab="map">View floor plans</button>'}</div>`;
+}
+function newspaper(){
+ const j=jobs[route];
+ const line=exit==='clock'?'On the steps, I heard the girl call out. I nearly turned round.':'From the tram queue I saw them count the till a second time.';
+ return `<div class="paper"><div class="mast">The Gazette</div><div class="flag">${tag('Linden City')} ${tag('Morning edition · 10¢')}</div>
+ <h2>Bank robbed of one dollar.<br>Loss put at nothing.</h2>
+ <div class="story"><p>Union Mercantile balanced its books three times yesterday after a nine-year-old at the second showing pointed to the framed note. “Mine ends in eighty-six,” she said, holding up her souvenir. “Yours ends in twelve.”</p><p>${j.news}</p>
+ ${noticed?'<p>An attendant recalled an interruption during the first demonstration. Police have made no identification.</p>':''}</div>
+ <hr><p class="tag">Kit’s ledger · ${noticed?'Recovery':'Ghost'} · ${j.result}</p>
+ <p>${line}</p>
+ <p>At Arthur’s, Collins put a ten on the counter. “Give everybody here a paper. I’d like to buy the thief a copy.”</p>
+ ${second?'<p>“Which one is the thief?” Arthur asked.</p><p>“Haven’t the foggiest. But do you honestly think they’d miss this?”</p><p><b>I took my copy. Then I went round to the back of the queue. I wanted one for Ruth.</b></p>':'<div class="actions"><button class="dark" data-copy>Go back for Ruth’s copy →</button></div>'}</div>
+ <div class="line"><button data-reset>Replay this job</button><button class="dark" data-job="${1-route}">Try ${jobs[1-route].name} →</button></div>`;
+}
+function restart(){
+ phase='job';err='';bad=-1;plan=['','',''];noticed=second=false;
+ order=[0,1,2];for(let i=2;i>0;i--){let k=Math.floor(Math.random()*(i+1));[order[i],order[k]]=[order[k],order[i]]}
+}
+function commit(){
+ bad=-1;
+ if(plan.includes('')||new Set(plan).size!==3){err='Use each move once. Nothing has been placed yet.';return}
+ bad=plan.findIndex((m,i)=>beats[route][i][2].includes(m));
+ if(bad>=0){
+  noticed=true;
+  err='Cue '+(bad+1)+' · '+(plan[bad]==='F'?'The photographer spots Kit reaching across the frame.':'The clerk sees Kit start to tuck the note into her book.')+' The host stops the demonstration before anyone can tell the bills apart. Both bills go back. Try the reprise. The interruption stays on record.';
+ }else{err='';phase='leave'}
+}
+function render(up=true){
+ document.querySelectorAll('nav button').forEach(b=>b.dataset.tab===tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+ app.innerHTML=tab==='cover'?cover():'<div class="sheet">'+(tab==='map'?mapPage():play())+'</div>';
+ if(up)window.scrollTo(0,0);
+ if(tab==='map'){
+  const svg=$('.draft svg'),p=jobs[route].steps[stop];
+  if(p[0]===floor)svg.parentNode.scrollLeft=p[1]*svg.clientWidth/870-svg.parentNode.clientWidth/2;
+ }
+ if(tab==='play'&&err)$('#feedback').focus();
+}
+document.addEventListener('change',e=>{if(e.target.matches('[data-move]'))plan[+e.target.dataset.move]=e.target.value});
+document.addEventListener('keydown',e=>{
+ const pin=e.target.closest('svg [data-stop]');
+ if(pin&&['Enter',' '].includes(e.key)){e.preventDefault();pin.dispatchEvent(new MouseEvent('click',{bubbles:true}))}
+});
+document.addEventListener('click',e=>{
+ const el=e.target.closest('button,[data-stop]');if(!el)return;
+ const d=el.dataset;let keep=false;
+ if('tab'in d)tab=d.tab;
+ if('job'in d&&route!==+d.job){route=+d.job;floor='G';stop=0;restart()}
+ if('floor'in d){floor=d.floor;keep=true}
+ if('stop'in d){stop=+d.stop;floor=jobs[route].steps[stop][0];keep=true}
+ if('reset'in d)restart();
+ if('answer'in d){err=cases[route].choices[+d.answer][2];if(!err)phase='bill'}
+ if('bill'in d){
+  const id=order[+d.bill];
+  err=['','That number matches, but the crease crosses the clock. Compare it with the one Kit traced.','Right crease, wrong number. The last two digits are reversed.'][id];
+  if(!err)phase='swap';
+ }
+ if('commit'in d&&phase==='swap')commit();
+ if('leave'in d&&phase==='leave'){exit=d.leave;phase='news'}
+ if('copy'in d){second=true;keep=true}
+ render(!keep);
+ if(!keep && !(tab==='play'&&err)){const heading=app.querySelector('h1,h2');heading.tabIndex=-1;heading.focus({preventScroll:true})}
+ if(keep){
+  const selector='stop'in d?'.itinerary [data-stop="'+stop+'"]':'floor'in d?'[data-floor="'+floor+'"]':'[data-reset]';
+  $(selector)?.focus({preventScroll:true});
+  if('copy'in d)$('.paper p:last-child').scrollIntoView({block:'nearest'});
+ }
+});
+restart();render();
+</script></body></html>

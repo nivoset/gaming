@@ -1,0 +1,653 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Marlowe • Map 05 • The Quiet Ledger</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#e9e4d7;color:#142e2c;font:16px/1.45 system-ui,sans-serif}main,nav{max-width:1240px;margin:auto}nav{display:flex;flex-wrap:wrap;gap:6px;padding:14px 20px;background:#153c36}button{font:600 14px system-ui;color:inherit;background:transparent;border:1px solid #b3ac98;cursor:pointer;padding:10px 14px}nav button{color:#fff6de;border-color:#70837a}button.active,button:hover{background:#ecb465;color:#152d29;border-color:#ecb465}button:focus-visible{outline:3px solid #cd5032}section{padding:28px 36px 32px;background:#fffbef;min-height:720px}header,footer,.flex{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}header,footer,.tag{font-size:12px;font-weight:750;letter-spacing:1.7px;text-transform:uppercase}header{border-bottom:2px solid;padding-bottom:10px}footer{border-top:1px solid #c8bda7;padding-top:12px;margin-top:20px;color:#5c655e;letter-spacing:1px}h1,h2,h3,p{margin:0}h1,h2{font:normal 44px/1.05 Georgia,serif;letter-spacing:-1.3px;margin:20px 0 10px}h3{font:normal 25px/1.14 Georgia,serif;margin-bottom:10px}p+p{margin-top:10px}.dek{font-size:18px;color:#445950;max-width:980px;margin-bottom:20px}.grid{display:grid;grid-template-columns:2.3fr 1fr;gap:26px;align-items:start}.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:20px}article{border-top:3px solid #b44f32;padding:14px 0 6px}.tag{color:#a14228;margin-bottom:8px}aside p{font-size:15px}.plate{background:#f1ecdc;border:1px solid #b1aa99;padding:10px}svg{width:100%;display:block}svg text{font:bold 13px system-ui;fill:#162d29}svg .sm{font-size:11.5px}svg .inv{fill:white}.legend{display:flex;gap:13px;flex-wrap:wrap;margin-top:10px;font-size:13px}.legend b:before{content:"";background:var(--sw);display:inline-block;width:13px;height:13px;border:1px solid #716e604a;margin-right:6px;vertical-align:-2px}.key{background:#163d36;color:#fff7e4;padding:18px;margin-top:20px}.key .tag{color:#ffcc8d}.story{font:23px/1.28 Georgia,serif}.stack{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}.level{display:grid;grid-template-columns:50px auto;gap:10px;align-items:center;border-bottom:1px solid #a39d87;padding:9px 0}.level strong{font:26px Georgia,serif}.level b{font-size:17px}.level p{font-size:14px}.routes{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.route{padding:14px 15px;border:1px solid #b3ac98;border-top:5px solid #ad482a;background:#f7f2e5}.route p{font-size:15px}.route b{color:#923e28}.route.sel{box-shadow:0 0 0 3px #1b5147}.route button{margin-bottom:12px;padding:6px 10px}.chain{color:#f9f3df;background:#153d36;padding:13px 16px;font-size:16px;margin-bottom:20px}.chain b{color:#ffcb8c}.notice{padding:13px 0;border-top:1px solid #aa9985;margin-top:15px}.muted{font-size:14px;color:#53635c}a{color:inherit}.screen{display:block}.print{display:none}
+@media screen{section:not(.current){display:none}}
+@media screen and (max-width:820px){.grid,.cols,.stack,.routes{grid-template-columns:1fr}section{padding:20px 16px}h1,h2{font-size:35px}.plate{overflow:auto}.plate svg{min-width:610px}nav{padding:10px}button{font-size:13px;padding:8px}}
+@page{size:330mm 272mm;margin:0}
+@media print{body{print-color-adjust:exact;-webkit-print-color-adjust:exact;background:#fffbef}main{max-width:none}nav,.screen,.route button{display:none}.print{display:block}section{break-after:page;padding:36px 44px;min-height:0}section:last-child{break-after:auto}.route.sel{box-shadow:none}footer{margin-top:24px}.route p{font-size:16px}}
+.history svg,.remnants svg{background:#f1ecdc;border:1px solid #c7beab}
+.history .caption,.remnants .caption{margin:8px 0 6px;font-size:15px}
+.remnants h3{margin:6px 0 10px}.remnants p{font-size:15px}
+.remnants .coords{font-size:13px;color:#475e53;border-top:1px solid #b6a78b;padding-top:9px}
+@media screen and (max-width:820px){.remnants svg,.history svg{min-width:0}}
+@media print{section{padding:29px 42px}footer{margin-top:13px;padding-top:9px}.key{margin-top:13px;padding:14px}.notice{margin-top:10px;padding:8px 0}.remnants p{font-size:14px}.remnants .coords{font-size:13px}.remnants .caption{margin:8px 0 0}.remnants .tag{margin-bottom:4px}}
+.opTable{width:100%;border-collapse:collapse;font-size:15px;line-height:1.34;text-align:left}
+.opTable :is(td,th){padding:10px 12px;border-bottom:1px solid #c7beab;vertical-align:top}
+.opTable thead{background:#163d36;color:#fff7e4}.opTable tbody th{color:#933e23}
+.opTable tbody tr:nth-child(odd){background:#f1ecdc}
+.opTable tr>*+*{border-left:1px solid #c7beab}.systems td{width:23.5%}
+.opTable thead th:first-child{white-space:nowrap}
+.ops .key{font-size:15px}.ops .cols{margin-top:14px}.ops article{padding:9px 0 4px;font-size:15px}
+.ops h3{margin-bottom:6px}.ops .refs{font-size:14px;margin-top:12px;color:#475e53}
+.ops .plate{padding:7px}.ops .stack{gap:20px}.ops .controls{margin:10px 0}.controls button{margin:3px 4px 3px 0;padding:7px 12px}
+.ops .controls button[aria-pressed=true]{background:#163d36;color:#fff7e4}
+.ops .swatch{display:flex;gap:3px;height:9px;margin-bottom:12px}.swatch b{flex:1}
+.ops figure{margin:0}.ops figcaption{font-size:14px;margin:7px 0 0}
+.ops .label{font-weight:700;color:#964327}
+.ops .opTable.compact{font-size:14px}.compact :is(th,td){padding:9px 11px}
+.ops .mode{min-height:64px;background:#e6dcc2;padding:10px 15px;margin:8px 0}
+.ops .diagram{width:100%;max-height:346px}
+@media screen and (max-width:820px){
+ .ops .opTable,.ops .opTable :is(tbody,td,tr,th){display:block;width:100%}
+ .ops .opTable thead{display:none}.ops .opTable tbody th{background:#163d36;color:#fff7e4}
+ .ops td:before{content:attr(data-col);display:block;color:#964327;font-weight:bold}
+ .ops .plate svg{min-width:0}.ops .plate{overflow:visible}
+}
+@media print{.ops .opTable{font-size:14px}.ops .opTable :is(td,th){padding:9px 10px}.ops .controls{display:none}.ops .key{margin-top:14px}.ops .refs{font-size:13px}}
+.guide{margin:8px 0 14px}.guide button{margin:4px 5px 4px 0;padding:6px 11px}.guide button[aria-pressed=true]{background:#163d36;color:#fff7e4}.points circle{cursor:help}
+@media print{.points{display:none}}
+
+
+.direction .study{margin:auto}
+.study img{display:block;width:100%;height:auto}
+.study .swatch{margin:0;height:8px}
+.study figcaption{display:grid;grid-template-columns:1fr 1fr;font-size:13px;color:#803820;font-weight:700;letter-spacing:1px;text-transform:uppercase}
+.study figcaption span+span{padding-left:9px}
+.direction .stack{margin-bottom:15px}
+.direction .refs{border-top:1px solid #c9bfa6;padding-top:9px}
+#roundControls button{margin:2px 6px 4px 0}
+#roundControls [aria-pressed=true]{color:#fff2d6;background:#1a453f}
+#roundDetail{padding:14px 15px;margin:10px 0 16px;background:#efe4cd}
+.flow{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.flow span{font-size:15px;padding:5px 9px}.flow .here{background:#913f27;color:white}
+@media screen{.runsheet tbody tr.marked{background:#f4d49b}}
+@media print{.direction .study{width:90%}.direction .cols{margin-top:10px}
+.direction article{font-size:14px;line-height:1.35}.direction .refs{margin-top:6px}.direction .study figcaption{font-size:12px}}
+</style>
+<nav id="nav" aria-label="Hotel plans and jobs"></nav><main></main>
+<script>
+const floors=[
+['B1','Receiving & accounts','Dirty linen, clean stock and accounting files have different destinations. Follow the paper trail from the loading bay to the dry side of the building.',
+[['The north ramp','A van backs into the covered loading court. A raised walk reaches the steward’s window. Weigh produce beside the window, then roll it east into cold storage. The signed slip goes west to the transfer desk.'],
+['Two archive doors','A clerk at the west transfer hatch admits file carts through a full-size records door. Bookkeeping controls the east door. The original voucher travels out in a signed pouch when the night audit starts.'],
+['What moves','A porter returns the closed hamper to the west laundry. The housekeeper can see folding and uniforms from her desk. A food cart follows the east passage after the lift is cleared.']],
+'Keep plant and water lines off the archive wall. A 1969 work order hangs over the original steel file trays. The passenger lift pit is sealed. Both stairs reach G independently.'],
+['G','Arrival & public rooms','Start across the south street under the cinema canopy. The taxi, restaurant and convention doors should be identifiable from the pavement.',
+[['Four frontages','The taxi canopy shelters the south doors. The west restaurant has its own street entrance. Delegates turn from the east foyer straight to the grand stair. Staff clock in off the north alley, above the receiving ramp.'],
+['A staffed threshold','From the taxi doors, look left for the lifts and right for the clerk. Keys and mail sit behind the desk. The cashier has a partition, an internal door to the audit shelf and a separate valuables room.'],
+['Food service','The kitchen serves dining through a west pass and loads room-service carts at the east end. A checker signs trays out beside the service lift. The bell captain sees the staff door from the lobby.']],
+'A • Brass strips in the terrazzo trace a florist’s old storefront. Behind the convention directory, staff still use its stockroom. Both enclosed stairs discharge outside. Exit doors have no exterior handles.'],
+['2','Convention & banquet','A west ballroom and an east meeting wing share a south gallery. The stage sits clear of the lift shafts. Dinner and speeches move on different schedules.',
+[['Guest sequence','Grand stair to coat check, registration, gallery and ballroom. A pair of doors at the south edge faces the stage obliquely. The press workroom and committee room share the east foyer.'],
+['Service sequence','Covered plates come up from G. Staff stage them in hot cabinets, then enter the ballroom near the east tables. Soiled trays leave by the stage-side door for the holding bay. The captain calls a pause before the aide crosses with the folio.'],
+['A physical handoff','A secretary types the revision in the east wing. An aide brings the red folio to the green room, then the emcee walks it to the lectern. Only the pages actually read count.']],
+'B • The old waiters’ passage survives behind the press room’s new acoustic lining. Keep the transfer span over the ballroom and the view of the stage clear.'],
+['3','Standard guest rooms','Twenty-four keys in four runs of six bays. Room entries, baths and closets face the corridor. Beds and writing desks get the windows.',
+[['A working floor','Set a paper room board in the linen room. Soiled sacks leave in a closed hamper. Two carts park behind a locked linen-room door beside a sink. A door card affects the order of calls.'],
+['A clue worth a detour','A florist has returned a wrongly addressed bouquet to the linen room. Its corrected tag names 401 and the portrait sitting. The lobby bellhop knows the same destination. Either lead is enough.'],
+['Break the repetition','Room 303 is airing after checkout. A salesman in 318 is packing sample cases. A couple in 321 has ordered coffee. Keep the 1958 birch desks. Only 318 has the sample drapes for next winter’s renovation.']],
+'One bay is about 3.67 × 9 m gross. Two 22 m wings and an 8 m core leave 4 m at each end for stairs and support.'],
+['4','Suites & family rooms','Eighteen keys on the same twenty-four bays. Six suites each combine two bays. Suite 401 and room 403 share a real partition on the south frontage.',
+[['Suite 401','A public sitting room leads to a private dressing alcove and bedroom. The front door opens to the sitting room. The adjoining door opens toward the dressing side. Keep the two doors independently latched.'],
+['A family arrangement','The bride’s sister has 403. During fittings both sides agree to open the connecting doors. Afterward either occupant can close their side. A paper slip has fallen inside the refitted wardrobe in 401. See C on pp. 12 and 15.'],
+['A visible change','The photographer calls from the roof. The bride packs the blue case and carries it upstairs for portraits. If the player misses the departure, the lift attendant or a message at 403 points upstairs.']],
+'Use the end stairs for independent departures. The corridor is exposed at the center. Recessed entries provide short sight breaks, never invisible hiding spots.'],
+['R','Pool terrace & skyline lounge','The roof is an occupied destination with a small seasonal pool, a photo appointment and a working staff route. Every escape comes back down through the building.',
+[['A pool with a cost','Reserve a raised 10 × 4 m basin over the west structural grid, with a stepped deck, perimeter rail and screened filtration room. At 1 m average depth, water alone weighs about 40 tonnes.'],
+['Two paths','Turn west from the guest lifts for towels, showers and the raised pool. Dry guests turn east for the lounge and portraits. Staff use the screened north walk to deliver ice. Keep plant and lift equipment behind locked gates.'],
+['An optional intercept','A photographer asks the bride to remove the necklace for a close-up. It rests in the blue case at the dressing bench. The pool attendant watches the towels and the service door at different times.']],
+'Keep the original sea-green pool tile. The lounge got new striped awnings in 1969. Reserve lift overruns above the roof. If structure or waterproofing fails review, keep the terrace and portraits and replace the pool with a sun deck.']
+];
+const jobs=[
+['The Honeymoon Suite','Recover the diamond necklace','The wedding party moves between 401, the adjoining room and a rooftop portrait sitting. One necklace exists throughout the job.',
+[['The flower delivery','South taxi doors → bell stand → passenger lift → 401','Confirm the room with the bellhop. Accept the florist’s delivery. The sister admits the bouquet to the sitting room, then goes to the phone.','Cross the bedroom threshold unseen and lift the necklace from its blue case at the dressing table. The mirror gives the sister a view back in.','West stair → G west arcade.','If the case has gone, a slip behind the scarf drawer names the terrace. The lift attendant can tell you too.'],
+['The family fitting','West restaurant → family supper → west stair → 403','Return the bridesmaid’s garment bag from supper. She invites you upstairs to 403. Wait until both occupants open the connecting leaves for the fitting.','Cross behind the folding screen while the sisters examine the hem. Take the necklace from the open case before it is packed.','Back through 403 → east stair → east plaza.','If the door closes, the sister tells you where the portraits are.'],
+['The portrait sitting','North staff door → time clock → service lift → roof towels','Take a towel return assignment at the time clock. Read the appointment slate. The bride arrives carrying the same case you could have found downstairs.','During the portrait change, move from the towel counter to the dressing bench as the attendant makes a delivery. Recover the necklace before the case leaves.','Terrace → passenger lift → G south taxis.','If the party leaves first, follow the returned case to 401.']],
+'The case changes location in view of its carrier. Removing the necklace cancels every later spawn. A closed 403 never blocks the front-door or rooftop plan.'],
+['Under New Management','Recover the signed original','A contractor billed the hotel twice. Find the original signed voucher in the June ledger packet. The duplicate slip gives you a reference number, never credit for the theft.',
+[['The receiving discrepancy','North ramp → receiving → file transfer → B1 archive','Read the rejected duplicate at the steward’s window. Match its invoice number with the posting date. The receiver brings the disputed paperwork to the west transfer desk.','While the file clerk logs the dispute, use the open transfer door and select the matching original from the dated trays.','West stair → G west arcade.','An empty tray carries a location card for the audit pouch.'],
+['The accounts inquiry','West restaurant → cashier → G west stair → B1 bookkeeping','Get the cashier’s duplicate of a supplier’s tab and match it to the posting journal. Request a correction at bookkeeping. The clerk unlocks the east records door for a file review.','Use the review interval to exchange the duplicate for the signed original on the clerk’s comparison table. A second clerk returns from the adding machine.','East stair → G east plaza.','If the review ends, the pouch goes up to the ground office.'],
+['The night audit','South lobby → public cashier window → G back office','Read the bank pickup notice. Match the batch to the contractor using the cashier’s list or the delivery tag in the old florist’s store (A). Watch for the signed pouch arriving by service lift.','Present a disputed charge. As the auditor steps to the counter, enter the office via the cart lobby and staff corridor. Take the signed voucher from the sorting shelf.','Staff corridor → north employee door → alley.','The auditor returns unresolved items to B1 at shift change.']],
+'The packet is filed, under review, in transit or on the sorting shelf. The retrieval request and the audit cannot move it at the same time. Both basement paths work before dispatch.'],
+['The Convention','Replace the speech that gets read','Enter with a replacement typescript. The red folio travels from the secretary to the aide to the lectern. Learn which version is live and get the substitute read aloud.',
+[['Before the carbon copies','East foyer → cross hall → grand stair → 2 press room','Collect a press ribbon from the seating clerk, or follow the porter through the old service passage (B). Copy the red folio’s stamped title at the spare typewriter.','Insert the replacement before the secretary binds the final set. Watch the aide collect it. Editing a press handout alone has no effect.','East stair → G convention plaza.','If the aide has left, follow the folio to the green room.'],
+['At the handoff','North staff door → room-service checker → service lift → 2 pantry','Accept the green-room coffee order and check the service chit against the speaker’s name. The aide hands off the folio when the stage manager calls for a sound check.','Set the tray down, step behind the screen and swap the insert while the aide checks the microphone. The banquet captain can see down the pass.','Stage wing → west stair → G west arcade.','A cleared green room means the lectern is now live.'],
+['During the introduction','South lobby → guest lift → 2 gallery → ballroom','Read the running order at registration. Join a reserved table with a spare dinner ticket. The emcee invites the honoree down for a photograph.','Approach from the guest side of the stage during applause. Exchange the marked pages at the lectern while the room faces the photographer.','Gallery → grand stair → south taxis.','A successful earlier swap needs no second edit. The first spoken line closes the window.']],
+'The first altered line confirms the job over the ballroom PA and foyer relay. Before then, wait in cover or change tactics. Starting the original speech ends the attempt with a clear retry cue.']
+];
+const colors=['#edd8aa','#c7d9d6','#adc6ab','#dc8868','#27524e','#d9d6cb','#fffbef','#bdaace'];
+function draw(i){
+const upper=i>=3,H=upper?20:36,Y=upper?8:0;
+let svg='<svg role="img" aria-label="'+floors[i][1]+' zoning diagram, north at top" viewBox="-8 '+(Y*16-8)+' 976 '+(H*16+16)+'">';
+const box=(x,y,w,h,label,c=0,small=false)=>{
+let t=label?label.split('|'):[];
+svg+='<rect x="'+x*16+'" y="'+y*16+'" width="'+w*16+'" height="'+h*16+'" fill="'+colors[c]+'" stroke="#26413c" stroke-width="1.5"/>';
+t.forEach((l,j)=>svg+='<text class="'+(small?'sm ':'')+(c===4?'inv':'')+'" text-anchor="middle" x="'+(x+w/2)*16+'" y="'+((y+h/2)*16+4+(j-(t.length-1)/2)*16)+'">'+l+'</text>');
+};
+box(0,Y,60,H,'',6);
+if(i===0){
+box(0,0,13,11,'Soiled intake|Wash & dry',2);box(13,0,9,8,'',2);box(13,4,9,4,'Linen • folding',2,true);box(13,8,9,3,'Housekeeper',2,true);
+box(22,0,16,6,'↓  Covered receiving court',2);box(22,6,7,4,'Steward',2,true);box(29,6,9,4,'Scale • intake',2,true);box(38,0,10,11,'Cold stores|Inspection',2);
+box(48,0,12,7,'Boiler • flue|North areaway ↑',5);box(48,7,12,4,'Water • tanks • pumps',5,true);
+box(13,0,5,4,'Refuse ↑',5,true);box(18,0,4,4,'Soap',2,true);
+box(0,11,22,3,'Laundry passage',6);box(4,14,6,6,'Uniforms|Lockers',2,true);box(10,14,4,6,'Staff|WC',2,true);box(14,14,8,6,'Mending|Uniform issue',2,true);box(38,11,22,3,'Stores passage',6);box(38,14,18,6,'Dry stores & requisitions',2);
+box(0,25,11,11,'Staff room',2);box(11,25,8,11,'Transfer|desk',2);box(19,25,9,11,'Originals|Archive',3);box(28,25,13,11,'Bookkeeping|Review table',3);box(41,25,10,11,'Supplies',2);box(51,25,4,11,'Repair|shop',5,true);box(55,25,5,11,'Main|electric',5,true);
+box(0,22,26,3,'West file approach',6);box(32,22,28,3,'East file approach',6);
+}
+if(i===1){
+box(0,0,9,11,'Dish return|Scullery',2);box(9,0,17,11,'Main kitchen|Hot line & plating',2);box(26,0,8,8,'↓ Staff|Time clock',2);box(34,0,8,8,'Staff lockers',2,true);box(42,0,4,8,'Staff|WC',2,true);box(46,0,8,8,'Supplies',2);box(54,0,6,8,'Air|handler',5,true);
+box(26,8,34,3,'Screened service corridor',6);
+box(0,11,20,3,'Dining pass',6);box(4,14,16,5,'Coffee shop & grill',0);box(4,19,16,3,'West vestibule',6,true);
+box(0,22,13,14,'← Restaurant|Street door',0);box(0,22,4,5,'WC 1',1,true);box(4,22,4,5,'WC 2',1,true);box(13,22,7,14,'Cocktail|lounge',0);box(20,11,6,6,'Room|service',2,true);
+box(34,11,10,6,'Back office|Audit shelf',3);box(34,17,6,4,'Front desk|Key rack',1,true);box(40,17,4,4,'Cashier',1,true);
+box(44,11,5,7,'Safe|deposit',2,true);box(49,11,7,3,'Baggage',1,true);box(49,14,3.5,4,'WC 1',1,true);box(52.5,14,3.5,4,'WC 2',1,true);box(44,18,12,3,'Stair lobby',6,true);box(56,11,4,3,'PBX',5,true);
+box(44,21,12,3,'Badge desk',1,true);box(44,24,12,3,'To grand stair ←',6,true);box(56,24,4,3,'Elec.',5,true);box(44,27,16,9,'Convention foyer →|East plaza',0);
+box(44,29,2.5,5,'A',7);
+box(20,25,16,11,'Lobby • bell stand|South taxi canopy',0);box(36,27,8,9,'Grand|stair ↑',4);box(34,21,10,3,'Desk queue',6);box(34,24,10,3,'Cross hall',6,true);
+}
+if(i===2){
+box(0,0,10,7,'Green room|Folio',3);box(10,0,9,7,'AV • chairs|Table racks',2,true);box(19,0,8,7,'Soiled|tray hold',2,true);box(27,0,12,7,'Finishing pantry|Hot cabinets',2,true);box(39,0,8,7,'Staff coats',2,true);box(47,0,13,7,'Committee office',1);
+box(0,7,60,3,'Stage access    /    Return    /    Hot pass    /    Staff lane',6,true);
+box(0,10,4,4,'Wing',2,true);box(4,10,5,4,'Wing',2,true);box(4,14,5,8,'Stage|Folio',3);box(4,22,5,4,'Steps',0,true);box(9,10,15,16,'Ballroom|12 tables • 96 seats',0);box(0,22,4,4,'Exit',6,true);
+box(36,10,9.2,7,'Press room|Typescript',3);box(45.2,10,1.8,7,'B',7);box(47,10,13,7,'Meeting room',1);
+box(36,17,20,3,'Committee passage',6);
+box(36,20,7,5,'Coat check',1,true);box(43,20,5,5,'WC 1',1,true);box(48,20,6,5,'WC 2',1,true);box(56,22,4,3,'Stock',2,true);
+box(0,26,36,10,'Prefunction gallery • registration • foyer PA',0);box(36,27,8,9,'Grand|stair ↓',4);box(44,26,16,10,'Delegate lounge',0);box(56,26,4,3,'Elec.',5,true);
+}
+if(i===3||i===4){
+for(let north of [true,false])for(let east of [false,true]){
+let n=3*(i===3?100:0)+(i===4?400:0)+(north?2:1)+(east?(i===3?12:8):0);
+let sizes=i===3?[1,1,1,1,1,1]:east?[2,1,1,1,1]:[2,1,1,2];
+let x=east?34:4;
+for(let s of sizes){
+let w=s*22/6;let name=String(n);if(n===401)name='401|Bride';else if(n===403)name='403|Sister';else if(s===2)name+='|Suite';
+box(x,north?8:19,w,9,name,[401,403].includes(n)?3:1);x+=w;n+=2;
+}}
+box(4,17,52,2,'West landing   •   Two-metre guest corridor   •   East landing',6,true);
+for(let x of [0,56]){box(x,8,4,6,x?'Air|supply':'Air|extract',5,true);box(x,22,4,6,x?'Elec.':'Store',x?5:2,true)}
+box(26,8,8,3,i===3?'Linen • sink • tag':'Linen • sink',2,true);box(26,25,8,3,'Window seat',0,true);
+}
+if(i===5){
+box(0,8,8,6,'Filtration',5,true);box(8,8,16,8,'',1);box(8,14,16,2,'Raised deck',1,true);
+box(10,10,10,4,'Pool 10 × 4',1);box(24,8,12,3,'Screened access',2,true);
+box(36,8,13,6,'Chiller • fresh air',5,true);box(49,8,11,6,'Bar supply',2);
+box(36,14,20,3,'Staff walk',2);box(4,18,11,4,'Pool desk',0);box(15,18,7,4,'Towels',2);box(22,18,4,4,'Wet|route',1,true);
+box(0,22,16,6,'Sun terrace',0);box(16,22,5,6,'Change|Showers',1,true);box(21,22,3,6,'WC',1,true);box(36,19,10,5,'Photo bench',3);box(46,19,6,5,'Bar',2);box(52,19,4,5,'WC',1,true);box(36,24,24,4,'Skyline lounge & portrait terrace',0);box(56,24,4,4,'Elec.',5,true);
+box(26,25,8,3,'Vista deck',0,true);
+}
+for(let x of [0,56])box(x,14,4,8,x?'East|stair':'West|stair',4,true);
+box(26,11,6,3,'Service lift',4,true);box(32,11,2,3,'',6);box(26,14,8,3,'Cart lobby',2,true);
+box(26,19,6,6,i===0?'Sealed|lift pit':'Guest|lifts',i===0?5:4);
+if(i>0){box(32,19,2,6,'',6);gap(33,19);gap(33,25)}
+gap(33,11);gap(33,14);
+function gap(x,y,vertical=false,wide=1.35){
+ svg+='<path transform="translate('+x*16+' '+y*16+') rotate('+(vertical?90:0)+')" d="M-'+wide*8+' 0 h'+wide*16+'" stroke="#fffbef" stroke-width="5"/>';
+};
+if(i==0){
+ gap(22,12.5,true);gap(38,12.5,true);
+ for(let x of [7,18,41,53])gap(x,11);gap(13,6,true);gap(20,4);gap(15.5,0);gap(53,0);gap(53,7);gap(12,20);gap(53,25);gap(18,8);gap(25,10);gap(29,8,true);gap(33,6,false,2);gap(33,10,false,1.6);gap(38,8,true);
+ for(let x of [7,17,45])gap(x,20);
+ gap(9,22,false,2.2);gap(23,22,false,2.2);gap(37,22,false,2.2);gap(49,22,false,2.2);gap(33.25,22);gap(4,21,true);gap(56,21,true);gap(30,0,false,3);gap(25,0);gap(29,14);
+ for(let x of [6,14,35,46,56])gap(x,25);gap(19,30,true);gap(28,30,true);
+}
+if(i==1){
+ gap(26,15.5,true);gap(46.5,33,true,1);
+ gap(0,18,true);gap(60,18,true);gap(4,20.5,true);gap(56,19.5,true);gap(10,22);gap(2,27);gap(6,27);gap(20,20.5,true);
+ gap(0,29,true,2);gap(60,30,true,2);gap(34,36,false,3);gap(30,0);
+ gap(30,8);gap(29,14);gap(26,9.5,true);gap(23,11,false,1.8);gap(12,11);gap(11,14);gap(9,6,true);
+ gap(13,28,true);gap(5,11);gap(20,30,true);gap(9,19);gap(29,25,false,2);gap(40,27,false,2.2);gap(35,27,false,1.7);gap(34,25.5,true,2);
+ gap(40,8);gap(51,8);gap(38,11);gap(37,17);gap(42,17);gap(44,15,true);gap(34,23,true);gap(38,24,false,2);gap(44,25.5,true,2);gap(51,27,false,2.4);gap(51,24);gap(51,21);gap(50.75,18);gap(54.25,18);gap(52,11);gap(56,12.5,true);gap(56,25.5,true);gap(44,8);gap(57,8);gap(30,17);
+}
+if(i==2){
+ gap(54,10);
+ for(let x of [6,14,23,33,43,54])gap(x,7);
+ for(let x of [2,12,22,25,33,40])gap(x,10);
+ gap(29,14);gap(30,17);gap(29,25,false,2);gap(40,27,false,2.2);
+ gap(2,14);gap(2,22);gap(2,26);gap(4,12,true);gap(7,14);gap(7,22);gap(9,24,true);
+ gap(15,26,false,2.2);gap(21,26,false,2.2);gap(56,18.5,true);gap(36,18.5,true);
+ for(let x of [41,52])gap(x,17);
+ gap(46.1,10,false,1);gap(45.2,15,true,1);gap(40,25);gap(45.5,25);gap(51,25);gap(56,27.5,true);gap(58,25);gap(49,26,false,2.2);gap(54.9,26,false,1.7);
+}
+if(i==3||i==4){
+ for(let x of [4,56])gap(x,18,true);gap(29,14);gap(30,17);gap(29,19,false,2);
+ for(let x of [2,58]){gap(x,14);gap(x,22)}
+ // Recess entrances on alternating sides of the passage. Keep the straight 2 m route clear.
+ for(let y of [17,19])for(let x of [4,34])for(let n of (i===3?[0,1,2,3,4,5]:x===4?[0,2,3,4]:[0,2,3,4,5])){
+  let cx=x+n*22/6+(y===17?2.46:1.18);
+  box(cx-0.81,y===17?16.4:19,1.62,0.6,'',0);
+  gap(cx,y,false,1.46);gap(cx,y===17?16.4:19.6,false,0.98);
+ }
+ if(i===4)gap(4+22/3,24.5,true,1);
+}
+if(i==5){
+ gap(4,17,true);gap(56,18,true);gap(29,14);gap(30,17);gap(29,19,false,2);gap(26,26,true);gap(34,26,true);
+ gap(6,14);gap(8,11,true);gap(14,16);gap(10,18);gap(15,20,true);gap(22,20,true);gap(23,22);gap(24,18,false,2.3);gap(16,25,true);gap(21,25,true);gap(8,22);
+ gap(36,15.5,true);gap(36,9,true);gap(43,14);gap(50,17);gap(52,14);gap(42,17);gap(42,19);gap(49,19);gap(42,24);gap(49,24);gap(54,24);gap(56,26,true);gap(36,26,true);
+}
+
+return svg+'</svg>';
+}
+const tag=t=>'<div class="tag">'+t+'</div>';
+const article=(t,s)=>'<article>'+tag(t)+'<p>'+s+'</p></article>';
+const main=document.querySelector('main'),nav=document.querySelector('nav');
+function page(abbr,desc,title,dek,html){
+let n=main.children.length;
+main.insertAdjacentHTML('beforeend','<section id="p'+n+'"><header><span>The Quiet Ledger &nbsp; / &nbsp; 05 &nbsp; • &nbsp; The Marlowe</span><span>'+desc+'</span></header><h1>'+title+'</h1><p class="dek">'+dek+'</p>'+html+'<footer><span>Design study &nbsp; / &nbsp; downtown USA &nbsp; • &nbsp; June 1971</span><span>Adult protagonist &nbsp; / &nbsp; '+String(n+1).padStart(2,'0')+'</span></footer></section>');
+nav.insertAdjacentHTML('beforeend','<button onclick="show('+n+')">'+abbr+'</button>');
+}
+page('Overview','01 / Hotel concept','The Marlowe','A 1958 downtown motor hotel, two summers after a convention refit. A wedding, a speech and an overdue audit bring three different crowds through the same lobby.',`
+<div class="stack"><div><div class="tag">Six playable levels &nbsp; / &nbsp; 42 keys</div>`+floors.map((f,i)=>'<div class="level"><strong>'+f[0]+'</strong><div><b>'+f[1]+'</b><p>'+['North loading ramp • laundry • file transfer','Taxi forecourt • dining • convention entry','Banquet • green room • press workroom','24 guest rooms • linen dispatch','12 rooms and 6 suites • family fitting','Portrait sitting • pool • screened equipment'][i]+'</p></div></div>').reverse().join('')+`</div><div>
+<div class="tag">Start across the street</div><p class="story">A cinema awning frames the hotel. The wedding car turns in, delegates queue at the east doors and a linen truck disappears down the ramp.</p>
+<div class="key">`+tag('Street plan • north up')+`<p>North &nbsp; / &nbsp; Staff door, loading court and alley gate</p><p>West &nbsp; / &nbsp; Coffee shop, newsstand and arcade</p><p>East &nbsp; / &nbsp; Convention plaza and parking garage</p><p>South &nbsp; / &nbsp; Taxi rank, crosswalk and cinema canopy</p></div>
+<p class="notice">Begin about 35 m from the revolving door. Follow a guest, a delegate or a delivery. Finish outside at the arcade, the plaza, the alley gate or the taxi rank. See pp. 22–25 for the look of the hotel and a dinner service from both sides of the door.</p><div class="screen"><button onclick="show(21)">Art direction</button> <button onclick="show(23)">Coffee run</button> <button onclick="show(13)">1958 to 1971</button> <button onclick="show(14)">Hidden spaces</button> <button onclick="show(15)">Hotel services</button> <button onclick="show(20)">Usable objects</button></div></div></div>
+<div class="cols">`+article('The Honeymoon Suite','Find a diamond necklace before or after it travels upstairs for the wedding portraits.')+article('Under New Management','Trace a fraudulent invoice through its original, duplicate and audit transfer.')+article('The Convention','Replace the live speech during typing, handoff or introduction and listen for confirmation.')+'</div>');
+// Symbols are for equipment locations and fixture groups, not pipe or cable routing.
+const byFloor=[
+ [['Main switchgear',57.8,27],['Water pump feed',50,8]],
+ [['East panel',58,26],['Telephone exchange',58,12],['Operator desk',35,16],['Kitchen equipment',18,8]],
+ [['East panel',58,26.7],['Stage controls',5,13],['AV equipment',11,2],['Pantry equipment',29,2]],
+ [['East panel',58,26],['Cart lobby lighting',31,16]],
+ [['East panel',58,26],['Cart lobby lighting',31,16],['Vanity lights in 401',10.6,21]],
+ [['East panel',58,26],['Plant feed',38,9],['Bench lights',38,20],['Filter pump',2,9]]
+];
+const wet=[
+ [['Indirect tank',56,9],['Meter and pumps',50,9],['Laundry',8,8],['Staff toilet',12,18],['Bin washdown',15,3],['Floor drain',33,5]],
+ [['Dining WC 1',2,25],['Dining WC 2',6,25],['Lobby WC 1',50.75,16.8],['Lobby WC 2',54.25,16.8],['Staff WC',44,6],['Dish sink',6,6],['Kitchen',15,2]],
+ [['Event WC 1',45,23.5],['Event WC 2',51,23.5],['Pantry',36,5],['Tray return',21,5]],
+ [['Linen sink',26.9,9]], [['Linen sink',26.9,9]],
+ [['Shower',17,23],['Wet WC',22.5,26],['Lounge WC',54,22.5],['Bar sink',47,22],['Pool circuit',5,10]]
+];
+const air=[
+ [['Flue and combustion air',57,1],['Dryer discharge',5,1],['Laundry supply',11,9]],
+ [['Public air handler',57,3],['Grease hood',14,3],['Steam extract',3,2],['Kitchen replacement air',21,4],['Lobby washroom exhaust',52,15],['Dining washroom exhaust',4,23]],
+ [['Ceiling supply',14,14],['Ceiling supply',19,22],['High return',22,11.5],['Pantry exhaust',35,2],['Washroom exhaust',47,21]],
+ [['Bath exhaust shaft',2,12],['Outside air shaft',58,12]],
+ [['Bath exhaust shaft',2,12],['Outside air shaft',58,12]],
+ [['Chiller',40,9.5],['Fresh air unit',47,9.5],['East supply drop',58,12],['West extract fan',2,12],['Shower extract',18,26]]
+];
+for(let i of [3,4])for(let x of [4,34])for(let north of [true,false]){
+ const bays=i===3?[0,1,2,3,4,5]:x===4?[0,2,3,4]:[0,2,3,4,5];
+ for(let n of bays){
+  let start=x+n*22/6,dx=start+(north?0.75:2.9);
+  wet[i].push(['Private bath',dx,north?15.6:20.4]);
+  air[i].push(['Bath grille',dx,north?14.5:21.5],['Window coil',start+1.83,north?8.9:27.1]);
+ }
+}
+const guides=[
+ ['Power','#964012',byFloor,'Main equipment and selected local controls. The east panel aligns on all six levels.'],
+ ['Water','#145f92',wet,'Wet areas, grouped by room. Each dot on a guest bay represents one full bath.'],
+ ['Air','#385638',air,'Ventilation points and equipment. Guest rooms have an entry supply, a bathroom grille and a window coil.']
+];
+function systemGuide(i){
+ return '<div class="screen guide"><div class="controls" aria-label="Floor services">'+['Clear plan',...guides.map(g=>g[0])].map((v,j)=>'<button aria-pressed="'+(j===0)+'" onclick="markSystem('+i+','+(j-1)+')">'+v+'</button>').join('')+'</div><p class="muted" aria-live="polite">Select a service to locate equipment on this floor.</p></div>';
+}
+function markSystem(i,j){
+ const sheet=document.getElementById('p'+(i+1)),svg=sheet.querySelector('svg'),legend=sheet.querySelector('.guide p');
+ sheet.querySelectorAll('.guide button').forEach((el,k)=>el.setAttribute('aria-pressed',k===j+1));
+ svg.querySelector('.points')?.remove();
+ legend.textContent='Select a service to locate equipment on this floor.';
+ if(j<0)return;
+ let [label,ink,pts,desc]=guides[j];
+ const markers=pts[i].map(([t,x,y])=>'<circle cx="'+(x*16)+'" cy="'+(y*16)+'" r="8" fill="'+ink+'" stroke="#fffaf1" stroke-width="2.5"><title>'+t+'</title></circle>').join('');
+ svg.insertAdjacentHTML('beforeend','<g class="points" role="group" aria-label="'+label+'">'+markers+'</g>');
+ legend.innerHTML='<b style="color:'+ink+'">● '+label+'</b> &nbsp; '+[...new Set(pts[i].map(p=>p[0]))].join(' · ')+'. '+desc;
+}
+
+floors.forEach((f,i)=>page(f[0],'Floor '+f[0]+' / '+(i<3?'60 × 36 m':'60 × 20 m'),f[1],f[2],
+'<div class="grid"><div>'+systemGuide(i)+'<div class="plate"><div class="flex">'+tag('West')+tag('↑ North • alley')+tag('East')+'</div>'+draw(i)+'<div class="flex"><small>Footprint in metres &nbsp; · &nbsp; conceptual zones</small><small>South • cinema and taxi rank</small></div></div><div class="legend">'+['Public','Guest / event','Staff','Job area','Vertical','Plant','Passage',...(i===1||i===2?['Remnant • p. 15']:[])].map((l,j)=>'<b style="--sw:'+colors[j]+'">'+l+'</b>').join('')+'</div><p class="muted notice">White breaks indicate proposed connections. Verify door swings, structural walls and clear widths in blockout.</p></div><aside>'+f[3].map(a=>article(...a)).join('')+'</aside></div><div class="key">'+f[4]+'</div>'));
+const alt=[['East stair to the plaza','Guest lifts to the taxis','East stair to the plaza'],['East stair to the plaza','West stair to the arcade','Through the lobby to the taxi rank'],['Grand stair to the taxis','East stair to the plaza','West stair to the arcade']];
+jobs.forEach((j,k)=>page(['Necklace','Records','Speech'][k],'Job 0'+(k+1)+' / '+j[1],j[0],j[2],
+'<div class="chain screen" id="chain'+k+'"></div><div class="routes">'+j[3].map((a,i)=>'<div class="route" id="route'+k+i+'"><button onclick="choose('+k+','+i+')">Trace '+String.fromCharCode(65+i)+'</button>'+tag('Approach '+String.fromCharCode(65+i))+'<h3>'+a[0]+'</h3><p><b>In</b> &nbsp;'+a[1]+'</p><p>'+a[2]+'</p><p>'+a[3]+'</p><p><b>Out</b> &nbsp;'+a[4]+' <span class="print">Alternative · '+alt[k][i]+'.</span></p><p><b>Recovery</b> &nbsp;'+a[5]+'</p></div>').join('')+'</div><div class="key">'+tag('State rule')+j[4]+'</div>'));
+const source=(issue,page,label)=>'<a href="https://www.usmodernist.org/AR/AR-'+issue+'.pdf#page='+page+'" target="_blank" rel="noopener">'+label+'</a>';
+page('Period notes','Research / period evidence','How the hotel would work in 1971','These five issues of Architectural Record cover operations. See p. 14 for the original 1950s layouts. Links open the archived issues at the selected scan. Page numbers below refer to the printed magazines.',
+`<div class="cols">
+<article>`+tag('1962 • Guest wings')+`<h3>Charterhouse hotels</h3><p>Walter Rooney illustrates how offset entrances, light and color break up a long guest corridor. His kitchen diagram also favors short connections between receiving, food service and dining.</p><p><b>Marlowe decision</b> &nbsp; Stagger the door recesses. Give each wing a different carpet border and a lit doorway. Keep the main aisle clear.</p><p class="muted">`+source('1962-08',140,'A Punch List for Good Hotel Planning, August, pp. 130–131')+`</p></article>
+<article>`+tag('1963 • Kitchen section')+`<h3>New York Hilton</h3><p>The drawings show a lower kitchen, pantries on public floors and banquet service beside the ballrooms. Escalators served a separate event promenade.</p><p><b>Marlowe decision</b> &nbsp; Stack the kitchen on G and the finishing pantry on 2 around one service car. Use a return stair for the smaller crowd.</p><p class="muted">`+source('1963-11',96,'“Grand Hotel,” New Version, November, pp. 154–155')+`</p></article>
+<article>`+tag('1966 • Street arrivals')+`<h3>Century Plaza</h3><p>The Los Angeles section shows a motor entrance directly at the convention foyer below grade. The plans separate event attendees from individual hotel arrivals.</p><p><b>Marlowe decision</b> &nbsp; Keep the east doors at street level and give them a direct cross hall to the stair. The line for room keys stays outside this route.</p><p class="muted">`+source('1966-08',108,'The Century Plaza, August, p. 126')+`</p></article></div>
+<div class="key">`+tag('July 1968 • Operating details')+`<p>Alan H. Lapidus describes a receiving scale and steward, room service near a lift, a separate cashier and valuables room, linen storage beside the service core and a passage for bathers. These details shape B1, G, the guest floors and R. His article concerns resorts. The Marlowe borrows the operating logic at a smaller scale.</p><p>`+source('1968-07',141,'Planning the Successful Resort Hotel, pp. 143–145')+` &nbsp; · &nbsp; `+source('1968-07',143,'Guest rooms and pool circulation, p. 145')+`</p></div>
+<div class="stack notice"><p><b>Later comparison</b> &nbsp; In May 1974 Lapidus describes storing carts on guest floors to ease morning lift traffic. The Marlowe reserves two cart spaces per floor. This is a later operational comparison for a fictional 1971 hotel. `+source('1974-05',144,'The planning process, p. 150')+`</p><p><b>Design assumptions</b> &nbsp; The 1958 opening, 1969 refit, 42 keys, 96 dinner seats and rooftop pool are fictional. Local events support the oversized dining operation. The lobby keeps brass key tags and terrazzo. The refitted convention floor gets new acoustic panels and stackable chairs.</p></div>`);
+function guestDetail(){
+ // Three equal structural bays, 11 × 9 m overall. North is up.
+ let a='<svg role="img" aria-label="Plan detail of suite 401, its connecting door to 403 and the corridor" viewBox="-24 -94 708 678" style="max-height:555px">';
+ const rect=(x,y,w,h,fill='#fdf6e4',stroke='#25483e',weight=2)=>a+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+weight+'"/>';
+ const text=(x,y,t,size=15)=>a+='<text x="'+x+'" y="'+y+'" text-anchor="middle" style="font-size:'+size+'px">'+t+'</text>';
+ const line=(d,c='#24443e',w=3)=>a+='<path d="'+d+'" stroke="'+c+'" stroke-width="'+w+'" fill="none"/>';
+ const bed=(x,y)=>{rect(x,y,122,90,'#fffcf4');rect(x+6,y+6,24,35,'#e9e1ca');rect(x+6,y+49,24,35,'#e9e1ca');rect(x+40,y,82,90,'#bbd3cc')};
+ rect(0,-88,660,88,'#ebe5d6');text(330,-53,'To west stair   ←     GUEST CORRIDOR     →   To lifts and east stair',16);
+ rect(0,0,440,540,'#f6e3bb');rect(440,0,220,540,'#d6e4df');
+ for(let x of [0,440]){
+  rect(x+108,0,112,183,'#bdd0c0');text(x+137,73,'Bath',12);rect(x+117,10,93,38);rect(x+177,126,32,46);
+  rect(x+181,66,33,27,'#fffdf2');a+='<ellipse cx="'+(x+181)+'" cy="79" rx="13" ry="11" fill="#fffdf2" stroke="#25483e" stroke-width="2"/>';
+  rect(x+182,134,21,28,'#c2d6ce');
+  line('M'+(x+108)+' 92v57','#bdd0c0',5);
+  rect(x+22,0,86,36,'#ebe5d6','none');
+  line('M'+(x+22)+' 0v36h86');line('M'+(x+41)+' 36h59',x===0?'#f6e3bb':'#d6e4df',6);
+  line('M'+(x+41)+' 36v59');line('M'+(x+100)+' 36a59 59 0 0 1 -59 59','#49665d',1);
+  text(x+70,-14,x?'403':'401',21);
+  rect(x+1,118,30,65,'#d4ad81');text(x+69,165,'Entry',13);line('M'+(x+108)+' 92h53','#345648',2);line('M'+(x+161)+' 92a53 53 0 0 1 -53 53','#345648',1);
+ }
+ rect(220,0,220,183,'#ecd3b0');rect(221,0,218,47,'#d4ad81');text(291,29,'Wardrobe');rect(355,0,84,18,colors[7]);text(397,13,'C',12);rect(355,18,84,29,'#ead3aa');text(397,37,'Drawer',12);text(326,125,'Dressing');
+ line('M280 183h69','#ecd3b0',6);rect(394,64,45,96,'#feffed');rect(401,90,29,38,'#426a80');
+ line('M440 183V540');line('M440 299v62','#fffbef',7);
+ line('M438 299l-58 14 M442 299l58 14','#983e25',4);
+ text(330,277,'Connecting doors',14);line('M352 284L399 307','#983e25',1.5);
+ line('M220 183V218 M220 302V540');
+ line('M64 231l30 12 30 -12 30 12','#953e2d',5);text(107,217,'Screen',13);
+ rect(13,315,52,128,'#cc9370');rect(100,340,66,74,'#f3eee2');text(109,293,'Sitting room');
+ text(330,218,'Bedroom');text(550,222,'Sister’s room');
+ bed(221,375);bed(441,375);
+ for(let x of [0,220,440]){rect(x+89,497,96,31,'#dbc5a3');line('M'+(x+25)+' 540h170','#54868e',7)}
+ text(330,570,'Three bays   /   11 m total frontage   /   South windows',15);
+ a+='</svg>';return a;
+}
+page('401 + 403','Floor 4 / room detail','Suite 401 and the adjoining room','The courier starts in the sitting room. The wedding party enters from 403. Both have to reach the same blue case on the dressing table.',
+'<div class="grid"><div class="plate">'+guestDetail()+'</div><aside>'+article('Front door • 401','A folding screen breaks the view from the hall. A courier still has to pass the sister, cross into the bedroom and turn toward the dressing table. A guest at the wardrobe can see the case. C marks a shallow recess behind the scarf drawer. It stops at the corridor wall.')+article('Connecting pair • 403','Independent leaves open away from the shared wall. The fitting requires both guests to release their own side. Close either leaf to block movement and sight. Both rooms retain their own entrance and bath.')+article('Period dimensions','Lapidus gives 17 ft for the living area, 10 ft for bath and closets and 6 ft for the corridor. Here each bay is 3.67 × 9 m gross. Allow roughly 3.05 m for bath and entry, then check the remaining depth after wall finishes.')+'</aside></div><div class="key">The 20 m guest slab is about 65.6 ft across. Its 2 m hall is about 6.6 ft wide. Compare '+source('1968-07',143,'Lapidus, July 1968, p. 145')+'. These are design benchmarks. The furniture layout and latch rules are game proposals.</div>');
+page('Build review','Layout review / preproduction','What the blockout must prove','Ready to block out the proposed circulation. These are paper routes through proposed zones. No Godot geometry, collision results or measured NPC timings exist for the hotel yet.',
+`<div class="stack"><div>`+article('High • structure and room stacking','Use the northwest corner of the podium as (0,0) in metres. The guest slab occupies y = 8–28. Keep stairs at x = 0–4 and 56–60, y = 14–22. The lift zones stay at x = 26–34. Service uses y = 11–17 and guest uses y = 19–25. Keep the 2 m bypass along the east side of each shaft. Reserve plant and riser space. The ballroom needs a transfer span and acoustic isolation beneath 3. Verify the pool separately.')+article('High • two protected ways down','West and east stairs run from B1 to R. At grade, separate the basement flight from discharge and make the outward door unmistakable. Keep passage out free. Check entry permissions from landings, door swings, headroom, travel distance and occupancy before sign-off. The grand stair connects G and 2 with a return flight.')+article('Medium • conflicting carts','The service lift is shared. Time linen and food runs separately and hold dirty returns in the pantry. Keep a cart entirely inside the floor recess. Stage the registration line clear of the lift landing and stair.')+`</div><div>`+article('Movement and sight','Use the existing 1.8 m/s walk, 4.1 m/s run and 1.12 m/s crouch. Walking the 52 m guest corridor takes roughly 29 seconds before turns. Start timers from visible events. Test eye-level sight from the key rack, the 401 threshold and the ballroom doors. Confirm that a closed door blocks people and sight.')+article('Three checks per job','Complete each approach from the cinema to its named extraction. Repeat with lifts unavailable, using 403, the receiving desk or the press room. Shut A and B, leave C unread and repeat the jobs. Test B from both sides for door clearance, sound and sight. Test early arrival, one missed handoff and a witnessed departure. Keep a single live target after every transition.')+article('A practical build order','First prove the aligned stairs, exterior loop and guest corridor. Next prove the three handoffs using placeholder actors. Then add lifts, service duties, crowds and art. Use the existing Godot cast for scale. Task permissions, item transfers, elevator calls and event cues need new gameplay work.')+`</div></div>
+<div class="key">`+tag('Plan review')+`The period studies support the circulation strategy. Each floor connects to two stairs on paper. Door clearance, structural spans, sightlines, staffing and local code remain unverified. This is a game layout study.</div>`);
+// East elevation study, looking west from the plaza. The same piers frame both dates.
+function frontage(late){
+ let a='<svg role="img" aria-label="East frontage '+(late?'after the convention refit':'at opening')+'" viewBox="0 0 540 235">';
+ const block=(x,y,w,h,c,s='none')=>a+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+c+'" stroke="'+s+'"/>';
+ const label=(x,y,t,c,size)=>a+='<text text-anchor="middle" x="'+x+'" y="'+y+'" style="font-size:'+size+'px;letter-spacing:1.2px;fill:'+c+'">'+t+'</text>';
+ const ink='#203e3b',tile='#42736c',stone='#e3d3af',rim='#f6f0d8',gold='#e7b05d',rust='#99432c';
+ block(0,0,540,214,'#d6e4dd');block(0,214,540,21,'#c5b79b');
+ block(129,22,282,88,ink);block(123,19,294,5,rim);block(297,6,88,13,tile);
+ for(let y of [25,65]){
+  block(129,y+25,282,15,tile);
+  for(let j=0;j<6;j++){
+   let x=129+47*j;block(x,y,46,24,'#547475');
+   block(x+2,y,6+(j*7+y)%12,24,'#c5baa0');block(x+36,y,9,24,stone);
+   block(x+28,y,2,24,rim);block(x,y,2,40,rim);
+  }
+ }
+ // The east wall runs 36 m, south to north. Stair discharge is midway along it.
+ block(22,106,496,108,stone,ink);block(16,102,508,5,rim,ink);
+ block(29,112,482,36,tile);
+ for(let j=0;j<40;j++)for(let k=0;k<3;k++){
+  let x=35+12*j,y=118+12*k;
+  a+='<path d="M'+x+' '+(y-5)+'l5 5 -5 5 -5 -5Z" fill="'+stone+'"/>';
+ }
+ if(late){block(30,117,158,26,rust);label(109,134,'CONVENTIONS',rim,12)}
+ block(23,151,190,63,ink);
+ for(let j=0;j<3;j++){
+  let x=26+55*j;
+  block(x,169,52,45,'#658582');block(x+12,169,2,45,stone);block(x+39,169,2,45,stone);
+  if(!late){
+   block(x,201,52,13,stone);
+   block(x,152,52,15,j%2?rust:tile);
+   label(x+26,163,['FLORIST','GIFTS','CIGARS'][j],rim,8);
+   block(x+13,174,26,40,ink);block(x+15,176,22,35,'#95aca3');block(x+17,192,3,8,gold);
+   if(j==0)for(let v of [3,42]){block(x+v,192,7,9,rust);a+='<circle cx="'+(x+v+3)+'" cy="189" r="6" fill="'+gold+'"/>'}
+  }else if(j===1){
+   for(let k of [2,26]){block(x+k,168,24,46,ink);block(x+k+2,171,20,40,'#a4b8ab');block(x+k+(k==2?17:4),189,3,11,gold)}
+  }else{block(x,174,52,40,'#b3b59e');block(x+4,178,44,31,ink);label(x+26,191,j===2?'BADGES':'TODAY',gold,7);for(let dy of [196,200,204])block(x+12,dy,28,1,rim)}
+  block(x-3,151,3,63,stone);
+ }
+ if(late){block(15,149,190,12,rust);block(15,160,190,3,gold)}
+ block(214,19,112,195,stone,ink);
+ for(let x=220;x<325;x+=8)block(x,20,2,194,'#ccbb99');
+ for(let y of [42,82,122])block(259,y,22,10,tile);
+ block(254,172,32,42,ink);block(256,174,28,38,tile);
+ for(let x=336;x<510;x+=22){block(x,166,18,13,tile);block(x,172,18,1,stone)}
+ for(let x=348;x<500;x+=35){block(x,203,18,9,ink);block(x-6,211,30,3,tile);a+='<circle cx="'+(x+9)+'" cy="199" r="12" fill="#527461"/>'}
+ block(10,214,520,3,ink);return a+'</svg>';
+}
+page('1958–71','Building history  /  East plaza','Where the renovation stopped','The Marlowe opened in 1958 with a grill, small shops and private dining rooms for local clubs. In 1969 the owners won a convention contract. They spent most of the money where delegates would see it.',
+ '<div class="stack history"><div>'+tag('1958   /   East shopping arcade')+frontage(false)+'<p class="caption">Three shops face the plaza south of the enclosed stair. A perforated screen shades the meeting floor. Turquoise panels pick out the upper storeys.</p></div><div>'+tag('June 1971   /   Convention entrance')+frontage(true)+'<p class="caption">The canopy spans three former shops. A new sign covers part of the screen. The former gift shop doors now lead to the foyer. The stair still exits straight onto the plaza.</p></div></div>'+
+ '<div class="cols">'+article('What stayed','The stairs, lift shafts, bathroom stacks and pool supports set the limits of the refit. Older guests still ask for the Palm Room. A banquet captain points them toward the new press room.')+
+ article('What changed','The new foyer uses the original grand stair. Upstairs, a carpenter faced the old service door to match the acoustic panels. Suite 401 got new fittings while the standard floor kept its furniture.')+
+ article('What gives it away','From the plaza, count the piers behind the new canopy. Inside, brass floor strips line up with the old bays. A strip disappears under the directory and reappears inside the stockroom.')+'</div>'+
+ '<div class="key">'+tag('Period drawings   /   Architectural Record')+'The '+source('1958-04',187,'Charterhouse prototype, April 1958, pp. 212–215')+' groups shops, food service and a lobby. The '+source('1958-04',195,'Pan-American, p. 223')+' stacks rooms above street uses. The '+source('1957-05',265,'Queen Elizabeth, May 1957, pp. 230–231')+' combines a banquet foyer with private dining. The Marlowe’s elevations, conversion and surviving spaces are fictional.</div>');
+// Enlarged local details. White slots align with the openings on G and 2.
+function remnant(i){
+ const edge='#25433e',paper='#fffbef',purple=colors[7],accent='#993f27';
+ let a='<svg role="img" aria-label="'+['Former florist stockroom, single entrance','Waiters’ passage, two doors','Wardrobe plan, paper recess'][i]+'" viewBox="0 0 350 250">';
+ const r=(x,y,w,h,c)=>a+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+c+'" stroke="'+edge+'" stroke-width="1.7"/>';
+ const txt=(x,y,t,sz=13,c=edge)=>a+='<text x="'+x+'" y="'+y+'" text-anchor="middle" style="font-size:'+sz+'px;fill:'+c+'">'+t+'</text>';
+ const path=(d,c=edge,w=2,dash='')=>a+='<path d="'+d+'" stroke="'+c+'" stroke-width="'+w+'" fill="none" stroke-dasharray="'+dash+'"/>';
+ if(i===0){
+  r(20,18,310,210,colors[0]);r(20,18,54,210,colors[4]);
+  r(74,43,80,160,purple);r(79,49,70,20,paper);r(160,47,9,98,colors[4]);
+  txt(114,63,'Shelves',11);txt(123,121,'A',20);txt(47,129,'Stair',13,paper);
+  txt(244,87,'Directory');path('M174 92h104',edge,1);
+  txt(244,115,'East foyer',16);txt(244,134,'Plaza →',12);
+  path('M154 155v32',paper,5);path('M154 187h-32 M154 155a32 32 0 0 0 -32 32',edge,1.4);
+  path('M312 170H175 M142 170H97V93',accent,3,'6 4');path('M91 101l6 -9 6 9',accent,3);
+  txt(247,191,'One door',12,accent);
+ }else if(i===1){
+  r(15,11,320,40,colors[2]);r(15,51,151,154,colors[3]);r(166,51,39.6,154,purple);r(205.6,51,129.4,154,colors[1]);r(15,205,320,34,paper);
+  txt(107,35,'Staff lane');txt(88,114,'Press room',16);txt(88,132,'Typescript',12);txt(272,126,'Meeting');txt(272,143,'room');txt(175,227,'Committee passage',12);
+  path('M174.8 51h22 M37 51h29 M59 205h30 M301 205h29 M166 150v22',paper,5);
+  path('M186 21V161H104',accent,3,'6 4');path('M113 155l-9 6 9 6',accent,3);
+  path('M205.6 128v22',accent,5);path('M158 66v79',edge,3);
+  txt(243,95,'B',18);path('M245 103h-50',edge,1.2);
+ }else{
+  r(16,16,318,37,'#dfded1');txt(175,39,'Guest corridor');
+  r(16,53,318,169,'#f2dbb8');r(16,53,150,94,'#cca379');txt(91,104,'Hanging rail');
+  r(166,53,168,36,purple);txt(250,76,'C   /   30 cm',13);
+  r(166,89,168,58,'#e2ba93');txt(250,123,'Scarf drawer');
+  path('M16 53H334',edge,5);path('M166 148v46h168v-46',edge,1.5,'4 4');path('M250 137v44m-6 -8 6 8 6 -8',accent,3);
+  txt(92,184,'Dressing');txt(92,200,'alcove');txt(250,214,'Drawer open',11,accent);
+ }
+ return a+'</svg>';
+}
+page('Hidden spaces','Field details  /  A • B • C','What the new walls hide','Three traces of the old hotel. A porter knows the first two. Nobody has noticed the photographer’s missing slip. Purple marks retained space. The diagrams face north and use different scales.',
+ '<div class="cols remnants">'+[
+ ['G   /   Inside the east foyer','The florist’s stockroom','The directory stops short of the corner. A porter opens a flush door beside it to fetch sign stands. The old flower shelves still have zinc drip trays.','A June delivery tag ties the new contractor to the disputed account. The cashier has the same information. A returning porter can trap you here.','2.5 × 5 m  ·  x 44–46.5, y 29–34. One door east at y 33. The stair wall stays solid.'],
+ ['2   /   Beside the press room','The waiters’ passage','Between two private dining rooms, waiters once served either side. The refit sealed the east door. A strip of old tile and a worn kick plate betray the surviving route.','Follow the porter from the staff lane into the passage. The west door opens behind the press tables. Its spring hinge squeaks. The secretary can turn before you reach the live folio.','1.8 × 7 m  ·  x 45.2–47, y 10–17. Enter at x 46.1 on the north wall. Turn west at y 15.'],
+ ['401   /   Inside the wardrobe','The missing 30 cm','The carpenter fitted shallow drawers into a deep linen cupboard. A handkerchief catches behind the top drawer. The corner of a carbon copy sticks out beside it.','Open the drawer to read the revised portrait time. The necklace stays with the bride’s blue case. The slip gives the same lead as the florist’s tag on 3.','1.4 m wide × 0.30 m deep. Paper only. No opening to the corridor or the adjoining room.']
+ ].map((v,i)=>'<article>'+tag(v[0])+'<h3>'+v[1]+'</h3>'+remnant(i)+'<p class="caption">'+v[2]+'</p><p>'+v[3]+'</p><p class="coords">'+v[4]+'</p></article>').join('')+'</div>'+
+ '<div class="key">'+tag('Discovery rule')+'Show the clue before the interaction prompt. Staff use the surviving doors on their rounds. Closed leaves block movement and sight. Keep the original press doors, the cashier’s list and the lift attendant available on every run.</div>');
+
+function opTable(head,rows,cls=''){
+ return '<table class="opTable '+cls+'"><thead><tr>'+head.map(t=>'<th scope="col">'+t+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr><th scope="row">'+r[0]+'</th>'+r.slice(1).map((t,j)=>'<td data-col="'+head[j+1]+'">'+t+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+}
+const opPage=(abbr,desc,title,dek,html)=>page(abbr,desc,title,dek,'<div class="ops">'+html+'</div>');
+const note=(title,t)=>'<div class="key">'+tag(title)+t+'</div>';
+const refs=t=>'<p class="refs">'+t+'</p>';
+const trio=items=>'<div class="cols">'+items.map(item=>article(...item)).join('')+'</div>';
+const systems=[
+ ['R','East panel feeds bar, portrait lamps and terrace fixtures. Dedicated plant feeds.','West change room, showers and WC. Second WC off the dry lounge. Separate pool filter loop.','Screened north air-cooled chiller. Fresh-air unit and separate exhaust fans. Shield the portrait bench from discharge.','Check filter log, stock towels and ice, then light the bench for the photographer.'],
+ ['4','East closet. Bedside lamps, vanity strips and hall sconces have separate controls.','18 full baths. Suite baths use one bay per pair. Cap spare branches in paired bays. Linen sink at center.','Under-window fan coils, low wall heat, supply over the entry and extraction over the bath.','Check the joining doors at 401 and 403. Replace damp towels while the wedding party is out.'],
+ ['3','East closet. Radio, room lamps and fan switch stay local to each key.','24 full baths. Stack fixtures on both sides of the corridor. Keep a slop sink in the linen room.','Same arrangement as 4. West return space serves extract ducts. Keep toilet air out of supplies.','An airing room has open drapes and a folded bedspread. The occupied rooms keep their own settings.'],
+ ['2','East closet off lounge. Stage, house lights, PA and pantry need separate feeds.','Two public washrooms east of coat check. Pantry sink and dirty tray sink drain separately from guest baths.','Ballroom ceiling diffusers and high returns. Pantry exhaust has its own run. Keep the return away from the stage mic.','Captain checks tables, stage cue and coffee urn. Coats and spare chairs stay off exit paths.'],
+ ['G','East closet off cross hall. Telephone exchange behind baggage. Switchboard operator behind reception.','Two washrooms off west dining and two off the east stair lobby. Staff WC by lockers. Grease waste from kitchen.','North air handler for public rooms. Draw outdoor air from the east. Dedicated grease hood, dish steam exhaust and outdoor replacement air.','Checker watches trays. Bell captain holds bags. Night cashier sorts vouchers at a shaded desk lamp.'],
+ ['B1','Dry switchgear room southeast beside repair. Separate power for lifts, pumps, lighting and kitchens.','Northeast boiler, tank and pump rooms. Staff WC by uniforms. Laundry and receiving have floor drains.','Boiler flue outside the north wall. Direct combustion air. Separate dryer exhaust and laundry replacement air.','Engineer records tank temperature. Receiver weighs goods. Keep the records room dry and away from pipe runs.']
+];
+opPage('Services','Operations  /  01','Where the hotel gets its services','Read each column from the basement up. The east electrical cupboards share a dry corner. Water follows the bathroom walls. Air takes several different routes.',
+ opTable(['Floor','Power & telephone','Water & toilets','Heat & ventilation','What staff do'],systems,'systems')+
+ note('Keep the east stack clear','Reserve x 57–59, y 25.5–26.5 m inside each electrical room. Take a separate feeder to the lift machinery. Keep wet pipes, linen and luggage out of these closets. Wall switches affect their own fixtures. Exit lights, stairs and fire alarms stay independent of player controls.')+
+ refs('Period comparison &nbsp; · &nbsp; '+source('1962-08',152,'Water Tower Inn, August 1962, p. 155')+' shows separate guest and public systems. '+source('1968-07',141,'Lapidus, July 1968, p. 143')+' discusses boiler access, flues and service rooms. Equipment locations are proposals for the Marlowe.'));
+function bathPlate(){
+return `<svg class="diagram" viewBox="0 0 540 355" role="img" aria-label="Bath in a south guest room, adjacent wet wall and separate exhaust. Circles mark water and drain connections.">
+<defs><pattern id="tile" width="15" height="15" patternUnits="userSpaceOnUse"><path d="M0 15V0H15" stroke="#9bafa2" stroke-width="1" fill="none"/></pattern></defs>
+<rect width="540" height="355" fill="#f1ecdc"/>
+<rect x="58" y="28" width="183" height="300" fill="#d3e0d5"/><rect x="58" y="28" width="183" height="300" fill="url(#tile)" stroke="#20433e" stroke-width="4"/>
+<rect x="242" y="28" width="30" height="300" fill="#9eb8b8"/>
+<g fill="#fffcf2" stroke="#294c46" stroke-width="2">
+<rect x="69" y="37" width="158" height="67" rx="3"/><rect x="77" y="43" width="140" height="55" rx="18"/>
+<rect x="212" y="132" width="25" height="44" rx="3"/><ellipse cx="190" cy="154" rx="22" ry="16"/>
+<rect x="171" y="234" width="65" height="82"/><ellipse cx="202" cy="273" rx="21" ry="25"/>
+<rect x="81" y="254" width="40" height="36" fill="#c8dbcf" stroke-dasharray="4 2"/>
+</g>
+<path d="M58 177v81" stroke="#f1ecdc" stroke-width="8"/><path d="M58 177h81M139 177a81 81 0 0 1 -81 81" fill="none" stroke="#294c46" stroke-width="1.5"/>
+<g fill="none" stroke-width="3"><path d="M249 328V28" stroke="#ac4e32"/><path d="M257 328V28" stroke="#236481"/><path d="M266 328V28 M266 70H206 M266 154H228 M266 273H202" stroke="#385652"/></g>
+<g fill="#385652"><circle cx="206" cy="70" r="4"/><circle cx="228" cy="154" r="4"/><circle cx="202" cy="273" r="4"/></g>
+<g stroke="#4c5e50" stroke-width="1" fill="none"><path d="M272 43h30 M272 80h30 M272 154h30 M272 273h30 M121 265l32 -48h149"/></g>
+<g style="font-size:13px"><text x="57" y="18">CORRIDOR SIDE</text><text x="314" y="47">Hot, cold and soil stack</text>
+<text x="314" y="84">Enamel tub + shower</text><text x="314" y="158">Close-coupled WC</text><text x="314" y="221">Ceiling exhaust above</text><text x="314" y="277">Basin + lit mirror</text>
+<text x="57" y="348">BEDROOM SIDE</text><text x="313" y="315" class="sm">South bay • schematic</text><text x="313" y="331" class="sm">Pipe space exaggerated</text></g></svg>`;
+}
+opPage('Water & air','Operations  /  02','A hot bath on the fourth floor','The hotel keeps hot water ready while the kitchen washes up and the laundry runs. A guest turning on the tap should hear a short rush of water, even when the boiler is quiet.',
+ '<div class="stack"><div class="plate">'+bathPlate()+'</div><div>'+
+ article('B1   /   Two separate water circuits','A gas boiler heats a closed loop for perimeter radiators and an indirect storage tank. Inside the tank a coil transfers heat to drinking water without mixing the two. A summer control heats the tank while room heat stays off.')+
+ article('Up the wet walls','Bring metered cold water into the pump room. Send hot and cold branches to the baths, sinks and laundry. Return circulating hot water to the tank. Give the kitchen dishwasher its own final-rinse booster.')+
+ article('Back down','Soil and waste stacks descend inside bath partitions. Offset below 3 in an accessible service ceiling at the ballroom edge, then drop beside support rooms. Vent stacks continue outside above R. Keep drain runs away from the archive and switchgear.')+'</div></div>'+
+ trio([['A grille above the door','Roof fans draw bathroom air outdoors. Replacement air comes from the bedroom under the bath door. The separate plumbing vent serves drains. Neither opening admits a person.'],
+ ['A hum by the window','A fan blows room air over a chilled coil. Catch condensate in a trapped drain. Duct fresh air to the entry from the east supply shaft and carry bath exhaust west in separate ducts above the corridor.'],
+ ['Three separate exhausts','Run kitchen grease exhaust, laundry lint exhaust and the boiler flue independently up the north service face. Separate discharges from occupied terraces, open windows and fresh-air intakes.']])+
+ note('Before blockout','Allow service depth above 2 for drain slopes and access. Reserve full-height shafts away from stair enclosures. Verify flue heights, equipment loads, fixture counts and pool waterproofing separately. These are design allowances for a fictional hotel.')+
+ refs('See '+source('1957-05',252,'Today’s Trends in Hotel Design, May 1957, p. 218')+' for mirrors, shelves and lighting, and '+source('1958-04',209,'Motel Air Conditioning, April 1958, p. 237')+' for room air units.'));
+opPage('Staff rounds','Operations  /  03','One lift, three evening jobs','The service lift has a queue. From the cinema the player can see who has arrived, then listen for the car bell or read the dispatch board. The times below are a suggested rehearsal schedule.',
+ opTable(['Time','Who moves','Where the work happens','What changes for the player'],[
+ ['4:30 pm','Engineer and laundry attendant','B1 repair shop → hot-water log → laundry. Count sheets on the folding table. A linen cart takes the first trip to 3 and 4.','A signed work ticket and a fresh towel bundle show which floor is being serviced. The engineer leaves the boiler locked.'],
+ ['5:00 pm','Housekeeper and floor maid','Replace towels, remove breakfast trays and return the florist’s mistagged bouquet to the linen sink on 3. Park carts off the corridor.','The flower tag gives the sitting time. A maid knocks and announces herself before opening an assigned room. Occupants can refuse.'],
+ ['5:30 pm','Bell captain and photographer','Take garment bags to 403. Send the portrait call from R through the switchboard. The bride closes the blue case and carries it upstairs.','The bell stand has a claim stub. The phone rings in 401 before the family moves. The case travels with its owner.'],
+ ['6:00 pm','Steward and banquet captain','Weigh a late delivery at B1. Send sealed food to G, then covered trays to 2. The captain holds return carts until the clean run ends.','A dispute puts the voucher at the file desk. Coffee for the green room gives a second reason to follow the cart.'],
+ ['6:30 pm','Secretary, aide and emcee','Type the final heading. Cross from press to the green room when the captain calls a pause. Check the lectern mic and introduce the speaker.','A chime, the aide’s crossing and the PA announce three separate opportunities. A press handout never counts as the live copy.'],
+ ['11:00 pm','Cashier and night auditor','Reconcile the journal. Log the signed pouch out of B1, take the lift to G and compare it with the sorting shelf batch.','The archive tray shows a location card. If the original is still under review, the auditor waits. Start late for the audit route.']
+ ],'compact')+
+ trio([['After dinner','Separate dirty plates from linen. Return trays to the west scullery. Roll lidded refuse bins out through the north staff door to the exterior-only bin room by the ramp. Wash it down after collection.'],
+ ['During a delay','Queue the next cart in its own department. The checker updates a chalkboard and calls the floor. If the car is busy, an aide carrying paper can use the staff-side stair landing.'],
+ ['After closing','The porters rack the folding tables, stack chairs on dollies and collect claim stubs. House lights come up. Guests can still reach stairs, reception and toilets without crossing the dark ballroom.']])+
+ note('Timing rule','Run the active job from observed handoffs. Allow a choice of arrival period for the audit. Never ask the player to wait through five hours. Background routines can repeat, but the folio, voucher and blue case each have one owner or location.'));
+const swatches=cs=>'<div class="swatch" aria-hidden="true">'+cs.map(c=>'<b style="background:'+c+'"></b>').join('')+'</div>';
+// Original front elevations for furnishing reference. Light cones illustrate fixture groups only.
+function interior(room){
+ let a='<svg viewBox="0 0 540 254" role="img" aria-label="'+['Arrival counter and numbered key rack','Banquet stage with lectern and dinner table','Guest room nightstand, headboard and shaded window','Roof portrait setting beside the skyline lounge'][room]+'">';
+ const cream='#f5e3ba',sage='#7c947e',ivory='#fff6d7',wood='#774830',oak='#a77144',teal='#245451',brass='#dfa857',ink='#273936',rust='#a0412d',sky='#a0b8bc';
+ const r=(x,y,w,h,c,rx=0)=>a+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" fill="'+c+'" rx="'+rx+'"/>';
+ const ball=(x,y,d,c)=>a+='<circle cx="'+x+'" cy="'+y+'" r="'+d+'" fill="'+c+'"/>';
+ const path=(d,c)=>a+='<path d="'+d+'" fill="'+c+'"/>';
+ const line=(x,y,X,Y,c,w=2)=>a+='<line x1="'+x+'" y1="'+y+'" x2="'+X+'" y2="'+Y+'" stroke="'+c+'" stroke-width="'+w+'"/>';
+ const txt=(x,y,t,c,sz=10)=>a+='<text text-anchor="middle" x="'+x+'" y="'+y+'" style="font-size:'+sz+'px;letter-spacing:1px;fill:'+c+'">'+t+'</text>';
+ const art=(x,y,w,h)=>{r(x,y,w,h,wood);r(x+4,y+4,w-8,h-8,ivory);r(x+10,y+10,w-20,h-20,sky);ball(x+w*.63,y+h*.37,8,brass);path('M'+(x+10)+' '+(y+h-10)+'l0 -12 20 -15 18 11 10 -5 0 21Z',teal)};
+ const lamp=(x,y)=>{r(x-12,y-4,24,4,wood);r(x-2,y-38,4,35,brass);ball(x,y-14,8,teal);path('M'+(x-21)+' '+(y-27)+'l6 -23h30l6 23Z',ivory);r(x-21,y-28,42,2,brass)};
+ const plant=(x,y)=>{for(let j=-2;j<=2;j++) {a+='<ellipse cx="'+(x+j*8)+'" cy="'+(y-43+Math.abs(j)*6)+'" rx="7" ry="23" transform="rotate('+j*21+' '+(x+j*8)+' '+(y-43+Math.abs(j)*6)+')" fill="'+(j%2?sage:teal)+'"/>'}path('M'+(x-17)+' '+(y-26)+'h34l-5 26h-24Z',rust)};
+ const seat=(x,y,c)=>{r(x-19,y-48,38,50,wood,6);r(x-16,y-45,32,34,c,6);r(x-21,y-12,42,12,c,5);for(let t of [-16,16])line(x+t,y,x+t*1.15,y+24,ink,3)};
+ const pend=(x,y)=>{line(x,0,x,y,wood);ball(x,y,13,ivory);r(x-5,y-14,10,5,brass)};
+ r(0,0,540,254,[cream,'#d8bf91','#e1cfaa',sky][room]);r(0,201,540,53,['#bbae8b','#795344','#867153','#ad9e80'][room]);r(0,193,540,8,wood);
+ if(room===0){
+  r(0,0,116,200,teal);for(let x=3;x<115;x+=12)r(x,0,2,200,'#346760');
+  txt(57,56,'THE',cream,11);txt(58,76,'MARLOWE',cream,14);plant(59,212);
+  r(149,30,210,95,wood);r(154,35,200,85,oak);
+  for(let k=0;k<6;k++)for(let j=0;j<7;j++){
+   let x=159+j*28,y=39+k*13;r(x,y,23,10,ink);if((j+k)%4){r(x+10,y+1,3,4,brass);r(x+8,y+4,7,5,cream,2)}else if(k%2)r(x+2,y+5,18,5,ivory)}
+  r(384,30,122,95,oak);r(389,35,112,85,'#ead5aa');txt(445,54,'TONIGHT',rust,11);txt(445,76,'DINNER   6',ink);txt(445,93,'SPEECH   6.30',ink);
+  r(92,149,414,77,wood);for(let x=99;x<500;x+=13)r(x,154,9,63,oak);
+  r(88,141,423,10,teal);r(91,151,416,3,brass);r(92,217,414,10,ink);
+  lamp(142,141);r(181,137,58,4,ivory);r(260,138,32,3,ink);ball(276,134,9,brass);r(263,134,26,4,brass);ball(276,125,2,ink);
+  r(386,121,42,18,ink,5);r(380,117,54,8,ink,3);ball(407,131,7,cream);ball(407,131,4,ink);
+  for(let x of [154,357,466])pend(x,13);
+ }else if(room===1){
+  r(0,30,345,140,'#772f28');for(let x=5;x<345;x+=13)r(x,30,8,140,'#90372b',4);
+  r(0,0,345,32,wood);r(0,31,345,4,brass);r(0,168,345,33,wood);r(0,166,345,4,oak);
+  r(74,55,186,51,ivory);txt(167,78,'ANNUAL DINNER',teal,13);txt(167,94,'JUNE   •   1971',rust,10);
+  for(let x=360;x<540;x+=32)r(x,0,28,194,'#be9b71');
+  art(396,53,78,69);pend(378,25);pend(495,25);
+  r(122,123,51,43,oak);r(116,116,64,9,wood);r(126,113,39,4,'#c52b23');r(128,127,40,35,wood);ball(148,145,9,brass);line(176,118,169,103,ink);line(169,103,156,99,ink,5);
+  for(let x of [300,373,447])seat(x,180,rust);
+  r(265,168,217,57,cream,5);r(264,166,219,7,ivory,4);for(let x of [287,350,405,469]){r(x-12,164,25,3,ivory);line(x+12,164,x+12,152,ivory);ball(x+12,150,4,ivory)}
+  r(367,148,16,18,teal);for(let x of [364,373,383])ball(x,146,6,brass);
+  seat(318,215,rust);seat(427,215,rust);
+ }else if(room===2){
+  r(363,16,157,147,ink);r(368,21,147,138,sky);r(438,21,4,138,ivory);for(let x=371;x<504;x+=23)r(x,99+x%27,22,32,'#66766b');
+  r(368,146,147,14,sky);r(356,159,170,45,'#dfd8c4');for(let j=0;j<5;j++)r(368,165+j*5,144,2,'#7c8274');
+  for(let x of [342,500])for(let j=0;j<6;j++)r(x+j*5,7,6,151,j%2?teal:sage);
+  r(336,4,201,11,wood);art(114,22,78,71);
+  r(20,105,218,98,wood,6);r(29,110,199,55,oak,5);r(24,157,207,65,ivory,5);
+  for(let x of [31,132])r(x,133,92,28,ivory,9);
+  r(19,166,218,54,teal,5);r(19,174,218,5,sage);r(19,183,218,2,cream);
+  r(243,159,84,45,oak);r(241,156,88,6,wood);r(250,168,70,24,wood);r(279,176,13,4,brass);
+  lamp(266,156);r(288,137,33,19,ink,3);r(291,140,16,11,cream);ball(314,146,3,brass);r(252,204,5,10,wood);r(317,204,5,10,wood);plant(483,220);
+ }else{
+  ball(395,49,24,'#f9d99c');
+  for(let x=0;x<540;x+=32){let y=70+(x*17)%65;r(x,y,30,192-y,'#627c7b');for(let u=y+6;u<178;u+=13)r(x+4,u,19,4,'#92a39b')}
+  r(0,136,540,5,ink);for(let x=0;x<540;x+=18)r(x,140,3,58,ink);
+  for(let x of [22,295])r(x,0,7,202,wood);
+  for(let x=0;x<320;x+=20)r(x,0,20,38,x%40?cream:rust,3);
+  pend(61,66);pend(260,66);r(41,156,234,16,sage,7);r(46,172,224,12,wood);r(58,184,8,29,wood);r(251,184,8,29,wood);
+  r(152,140,41,17,'#1b3d67',4);r(168,147,9,5,brass);r(93,147,42,8,ivory,2);
+  plant(315,215);seat(466,192,teal);
+  for(let x of [342,386,422])line(382,117,x,228,ink,4);
+  r(355,92,50,29,ink,4);ball(359,106,12,wood);ball(359,106,9,ink);r(382,83,17,9,ink);ball(390,73,12,ivory);
+ }
+ return a+'</svg>';
+}
+const vignette=(n,t,p,cs)=>'<figure>'+tag(t)+'<div class="plate">'+interior(n)+'</div>'+swatches(cs)+'<figcaption>'+p+'</figcaption></figure>';
+opPage('Public interiors','Interiors  /  01','Where the guests meet','The desk still looks like opening day at the motor hotel, except for the darkened strip where guests lean. Upstairs, the convention contract paid for new seating, lights and acoustic panels.',
+ '<div class="stack">'+vignette(0,'G   /   Check-in from the taxi doors','Keep the bell and register on the low counter. Only the clerk reaches the 42 mail slots, key fobs and telephone. The night cashier works behind the right-hand partition.',['#245451','#774830','#d9a353','#f1dfba','#bbae8b'])+
+ vignette(1,'2   /   Dinner service facing the stage','Hang a stitched event banner from the valance. Set the red folio on the lectern lip only after the handoff. Leave the center of the stage open for other bookings.',['#77372b','#bc9668','#eedfc2','#60493d','#a87148'])+'</div>'+
+ trio([['West grill and cocktail lounge','Pair citron vinyl booths with speckled laminate tables. Wall lamps serve the booths. A pie dome, order wheel and coffee pot sit by the pass. Keep the worn leather lounge chairs low enough to see the desk queue.'],
+ ['East foyer and cloakroom','Turn the 1969 directory toward arrivals. Put a brass umbrella drip tray near the door and claim tickets beside the coat rail upstairs. Protect the old stockroom door swing. A planter fills a dead corner by the glass.'],
+ ['Ballroom and press room','Lay out twelve rounds in three columns of four. Allow eight upholstered stacking chairs per table. Use low bud vases. Put the spare typewriter on a side desk facing away from B. Leave a clear walk to the pantry.']])+
+ note('Behind the stage','A vinyl settee and a folding screen divide the green room. The aide puts the folder on a clean side table, away from the coffee tray. The stage manager carries a pencilled cue sheet between the microphone and the wing. Check all seat pulls and sightlines with the room occupied.')+
+ refs('Original furnishing studies. '+source('1957-05',252,'Architectural Record, May 1957, p. 218')+' discusses the room rack and storage for banquet furniture. The patterns and colors are proposed for this hotel.'));
+opPage('Private interiors','Interiors  /  02','The rooms people leave behind','Use the same hotel furniture across the guest floors. Let a salesman, a family and a bride arrange it differently. Follow the blue case from the dressing table to the shaded bench.',
+ '<div class="stack">'+vignette(2,'3   /   A room facing the street','Birch headboard, quilted spread, shaded lamp and radio clock. Mount the drapes clear of the coil grille. Put a writing desk alongside the window and a folding luggage rack near the entry.',['#a77144','#245451','#7c947e','#eee3c6','#8d775a'])+
+ vignette(3,'R   /   Portrait appointment','A striped acrylic awning shades a slatted bench. Set the camera on the dry side of the rail walk. Keep the bench light separate from the fixed stair and pool lighting.',['#a0412d','#f5e3ba','#7c947e','#245451','#a0b8bc'])+'</div>'+
+ trio([['303, 318 and 321','303 has a stripped pillow, open sheers and the maid’s caddy. In 318 a sample case occupies the luggage rack beneath trial curtains. The pair in 321 have moved two chairs to the coffee tray. Leave the desk usable.'],
+ ['401 and 403','Retain the original birch carcasses under a new walnut veneer. A skirted vanity, twin mirror lamps and a padded stool face the dressing alcove. Keep the paper recess behind the scarf drawer. Put pins and a hem gauge in 403.'],
+ ['Roof and service rooms','Run ribbed rubber matting from the shower to the towel desk. A slotted return hamper keeps wet towels away from the stack. The bar has an ice bin, glass rack and order pad. A screened gate keeps guests away from machinery.']])+
+ note('B1   /   A different furnishing budget','Enamelled task lights over the mending bench, a scuffed wooden stool by the scale, a wall clock by the lockers and steel trays on the bookkeeper’s desk. Pin shift swaps to cork. Keep the comparison table clear for the original and duplicate. Put the crew’s mugs on a separate staff-room shelf.')+
+ refs('Period cues &nbsp; · &nbsp; '+source('1957-05',252,'Radio clocks and stock color schemes, May 1957, p. 218')+' &nbsp; · &nbsp; '+source('1966-08',119,'Guest-room fittings and sound isolation, August 1966, p. 137')+'.'));
+const uses=[
+ ['Desk bell · G','Ring once while the clerk is filing.','The clerk returns to the counter. The bell captain also looks across the lobby.','Repeat rings attract attention. The key rack stays behind the desk.'],
+ ['Switchboard · G / 4 / R','Ask the operator about the family’s portrait call.','She rings the occupied suite. A reply confirms the appointment. A message lamp remains lit if unanswered.','Read the florist’s tag on 3 or speak to the lift attendant.'],
+ ['Claim stub · G / 2','Match a garment bag to its claim ticket.','The sister recognizes her initials and offers a fitting errand to 403.','Return the wrong bag and the attendant rechecks it. The bouquet route remains.'],
+ ['Room controls · 3 / 4','Draw curtains, switch the lamp or set the fan to low or high.','Light changes locally. Drapes block window sight. The fan softens nearby footfalls.','Guests restore preferred settings. A voice or door slam still carries.'],
+ ['Tap and vanity · 401','Run water or turn on the mirror lamps. Open the scarf drawer.','The basin makes a short local sound. Light reveals the carbon slip. The mirror can expose the player.','A guest closes a running tap. Reaching the blue case remains a separate action.'],
+ ['Dispatch board · B1 / G','Read the chalk marks and call the service car.','The bell and floor pointer reveal the next stop. The checker finishes the current cart trip first.','Calling the lift gives no staff permission. Take the stairs if the queue is long.'],
+ ['Ledger tray · B1','Compare the stamped duplicate with the posting journal under the task lamp.','A matched number identifies the correct tray. A signed-out card sends the player to the night desk.','The copy alone earns no credit. Staff log a missing original.'],
+ ['Typewriter · 2','Copy the current heading and insert replacement pages into the live folio.','The carriage bell turns the secretary’s head. The aide takes only the bound set.','A late arrival can follow the aide or reach the lectern.'],
+ ['Stage controls · 2','On the captain’s cue, fade the dinner pendants and test the lectern mic.','The emcee faces the stage. Spill from the wing remains. The foyer relay carries the opening line.','The stage manager corrects an early cue. Only the spoken substitution counts.'],
+ ['Towel return · R','Take the assigned hamper or deliver towels.','The attendant crosses to the counter. The photographer asks for the case to be set down.','A full hamper occupies both hands. Park it inside its bay before handling the case.']
+];
+opPage('Usable objects','Play design  /  01','What can the player use?','Proposed interactions for the adult character. Give each object an ordinary use, an observable response and a consequence if someone is watching.',
+ opTable(['Object','Player action','Visible or audible response','Limit or recovery'],uses,'compact')+
+ note('Keep building services in character','Engineers operate the boiler, switchgear, flue, pumps and pool plant. Players can read service tags, hear a pump start and watch a repair round. Keep ducts and shafts closed to traversal. Prototype the desk bell, portrait call and typewriter first.'));
+
+// The concept paintings illustrate the brief. Floor dimensions and job rules live on pp. 2–10.
+function study(file,alt,labels,colors){
+ return '<figure class="study"><img src="hotel-art/'+file+'.png" alt="'+alt+'">'+swatches(colors)+'<figcaption><span>'+labels[0]+'</span><span>'+labels[1]+'</span></figcaption></figure>';
+}
+const brief=(abbr,num,title,dek,html)=>opPage(abbr,'Art & service  /  0'+num,title,dek,'<div class="direction">'+html+'</div>');
+brief('Arrival','1','The nicest place in town','June 1971. The Marlowe is where local families book the wedding supper. The clerk remembers the bride’s mother. By the time the family reaches the fourth floor, the roses are waiting.',
+ study('arrival','The clerk passes yellow roses to the bellhop. The same flowers stand beside the blue case in the suite.',['G   /   At the register','401   /   After delivery'],['#264e48','#785135','#cf9d54','#eee0b6','#8a7956','#263a54'])+
+ trio([['From the cinema','Start 35 m south. A car slips under the lit canopy. A bellhop steps out while delegates turn east. Follow the roses, the ribbons or the van bound for the north ramp.'],
+ ['What looks expensive','Round the walnut counter edge. Inlay brass in the old terrazzo. Repeat the fan pattern on the keys and menus. Let the bell and lift pulls gleam. Hold the sheen down on plaster and wallpaper.'],
+ ['What the player learns','The desk sends a bouquet to 401. A delivery gets you into the sitting room. The sister can watch the dressing table in the mirror. If the case has gone, ask the lift attendant about the portrait.']])+
+ refs('Concept art for The Quiet Ledger. The floor plan governs the screen and door positions. The job calls for a diamond necklace in the blue case.'));
+brief('Dinner','2','Two sides of the same service','On the left, a guest gets a hot cup before the toast. On the right, the captain counts cups, checks a name and holds a cart so the speaker’s aide can pass.',
+ study('dinner','Pressed linens, a low stage and opal lights in the ballroom. Behind the door the captain works at a steel bench.',['2   /   Twelve tables of eight','2   /   Finishing pantry'],['#793327','#c4995e','#f1e2c6','#99ae97','#616c68','#834c32'])+
+ trio([['At the tables','Low flowers keep the lectern visible. Cream china, pressed linen and curved chair backs repeat across the room. Dim the globe clusters for the speech. Keep the aisle sconces on.'],
+ ['Through the swing door','A silver pot catches the same highlight under a cooler tube. Shelves hold inverted cups. Put wheel marks at the turn and scratches on the push plate. Leave a full trolley width clear.'],
+ ['At the threshold','China rattles at the tile joint and goes quiet on carpet. The porthole gives a standing player a glimpse of the aisle. Below it, the solid panel hides a crouching player until the door swings.']])+
+ refs('Concept art for The Quiet Ledger. Follow the pot from pantry to table. Keep the guest service, green-room order and soiled return distinct.'));
+const beats=[
+ ['01  ·  Order','The captain pins up a duplicate chit.','A name and a room appear on the clip beside the urn.','Ask the checker for the green-room order. The name connects the speaker to the red folio.'],
+ ['02  ·  Prepare','The kitchen sends a covered cart from G to 2.','A bell rings and the lift pointer stops. The waiter sets out two pots.','Watch the chalkboard. If linen is still moving, the checker holds the food cart inside the kitchen.'],
+ ['03  ·  Serve','One waiter takes the tables. The other order goes west along the staff lane.','Warm light sweeps the tile as the door opens. A tray stand waits beside the green-room screen.','Accept the errand and put down the tray. Both hands are busy until then. A waiter takes the order if you decline.'],
+ ['04  ·  Pause','The captain holds traffic. The aide brings the bound set from the east press room.','The cart stops. The stage manager calls for a microphone check. The aide looks toward the wing.','Exchange the insert while out of sight. The captain can see down the pass. If the aide leaves, follow the emcee.'],
+ ['05  ·  Speak','The emcee opens the red folio. The house lights fade.','The foyer relay carries the first line beyond the ballroom.','The altered opening confirms success. Leave by the stair or taxi doors. The original line ends the attempt.'],
+ ['06  ·  Clear','Waiters take used cups to the stage-side return. The scullery receives them after clean service.','Lights rise. Coats come off pegs. The captain crosses out the order.','The crowd moves toward the lobby. The last trolley no longer screens the pantry door. Keep exits clear.']
+];
+brief('Coffee run','3','Follow one pot of coffee','The Convention can be played as a delegate, a press visitor or a worker with an errand. Trace the staff route from the order to the first spoken line.',
+ '<div class="screen" id="roundControls" aria-label="Select a service moment">'+beats.map((b,i)=>'<button onclick="roundStep('+i+')">'+b[0]+'</button>').join('')+'</div><div class="screen" id="roundDetail" aria-live="polite"></div>'+
+ opTable(['Moment','What staff do','What the player notices','What the player can do'],beats,'runsheet')+
+ note('If the player never touches the tray','The waiter completes the delivery. A press visitor can change the live set before binding. A dinner guest can use the photograph during the introduction. Whichever route succeeds, the same folio reaches the lectern.')+
+ refs('Rehearsal order for a proposed scene. The captain responds to arrivals and handoffs. Timings must be measured in the blockout.'));
+const stations=['G kitchen','Service lift','2 pantry','Green room','Lectern','G scullery'];
+function roundStep(i){
+ const controls=document.querySelectorAll('#roundControls button');
+ controls.forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
+ document.querySelectorAll('.runsheet tbody tr').forEach((r,j)=>r.classList.toggle('marked',i===j));
+ const at=[2,1,2,3,4,5][i];
+ document.getElementById('roundDetail').innerHTML='<div class="flow">'+stations.map((s,j)=>'<span class="'+(at===j?'here':'')+'">'+s+'</span>').join('<b>→</b>')+'</div><p>'+['The ticket names the speaker. The checker can repeat the order.','The car carries one cart. A second crew waits at dispatch.','At the pantry the table service and green-room order separate.','The folio comes from the press room. Put the coffee on its own stand.','Only the speech goes to the lectern. Listen from the gallery if the doors close.','Used cups go via the holding bay and lift. A new order never resets the speech.'][i]+'</p>';
+}
+roundStep(0);
+brief('Build priorities','4','What to prove in the first playable room','Build the walk from the south cinema to the ballroom, then play it from the service side. A guest and a waiter should recognize the same event by different cues.',
+ '<div class="stack"><div>'+article('1958   /   The original hotel','Keep the turquoise screen, terrazzo border, brass pointers, pale birch and tiled pool. Put wear on edges, buttons and wheels. Hang a framed opening photograph where an older guest might stop to point out the former shops.')+
+ article('1969   /   The convention money','Spend on the entrance canopy, acoustic panels, padded stackable seats and new veneer in the suites. Preserve the old service lane. A porter still follows a strip of tile to the press room.')+
+ article('1971   /   The hotel today','Room 318 is trying new drapes. A repair patch barely shows at the stage hem. A missing key leaves a dark slot behind the clerk. When the bouquet arrives, replace the empty vase with flowers and the card.')+'</div><div>'+
+ article('The Honeymoon Suite','Track the case from the vanity to the bride’s hands to the roof bench. A late delivery leaves the player outside the bedroom. Try the sister’s fitting in 403 or the towel return upstairs.')+
+ article('Under New Management','A shaded lamp picks out a signature. Compare the duplicate under that light. The tray gets a location card when the pouch goes to G. The auditor can only sign out a file that bookkeeping has returned.')+
+ article('The Convention','Give the press visitor, waiter and diner distinct witnesses. Once the aide takes the bound set, there is no live copy on the secretary’s desk. The first line should be intelligible from the foyer.')+'</div></div>'+
+ opTable(['Test','What should happen'],[
+ ['Stand, then crouch','At 1.64 m and 0.89 m eye heights check the door window, screen, mirror and table sightlines. Verify reflection logic before a guest can spot the player in a mirror.'],
+ ['Interrupt service','Delay a cart and pull out a chair. People can pass without clipping. Confirm the carrier, object and location agree after an interruption.'],
+ ['Switch off a lamp','The visible lamp and its light go out together. The curb, stairs and exit signs remain readable. Listen for the lift and footsteps beyond the dark patch.'],
+ ['Try another route','Close the old passage. Miss the first handoff. Finish by another approach and leave by a different exit. Restart and verify the original staff and prop positions.']
+ ],'compact')+
+ note('Scope','These are art targets and playtest criteria for the adult character. The hotel is in preproduction. The images show proposed finishes and activity. Use the dimensioned plans for layout and check all movement, sight and sound in Godot.'));
+
+function show(n){[...main.children].forEach((s,i)=>s.classList.toggle('current',i===n));[...nav.children].forEach((b,i)=>{b.classList.toggle('active',i===n);b.setAttribute('aria-pressed',i===n)});history.replaceState(null,'','#'+n)}
+
+function choose(k,i){
+const r=jobs[k][3][i];document.querySelector('#chain'+k).innerHTML='<b>From the cinema</b> &nbsp; '+r[1]+' &nbsp; / &nbsp; <b>Exit</b> &nbsp; '+r[4]+' &nbsp; <b>Alternate</b> &nbsp; '+alt[k][i]+'.';
+for(let t=0;t<3;t++){let el=document.querySelector('#route'+k+t);el.classList.toggle('sel',t===i);el.querySelector('button').setAttribute('aria-pressed',t===i)}}
+jobs.forEach((_,i)=>choose(i,0));
+let start=Number(location.hash.slice(1));show(Number.isInteger(start)&&start>=0&&start<main.children.length?start:0);
+</script></html>

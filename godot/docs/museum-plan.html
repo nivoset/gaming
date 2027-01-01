@@ -1,0 +1,221 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Linden City Museum • The Quiet Ledger</title>
+<style>
+*{box-sizing:border-box}body{background:#dbd8cc;color:#203b40;margin:0;font:16px/1.47 system-ui,sans-serif}nav,main{max-width:1210px;margin:auto}nav{display:flex;gap:7px;flex-wrap:wrap;padding:14px 24px;background:#163e46;color:white}button{cursor:pointer;color:inherit;font:600 14px system-ui;padding:9px 14px;border:1px solid #9b9d91;background:transparent}button:hover,button[aria-pressed=true]{background:#e5c278;color:#132f34;border-color:#e5c278}button:focus-visible{outline:3px solid #c85c37}
+section{background:#fcf8ec;padding:26px 38px 28px;min-height:760px}header,footer,.row{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}header,footer,.tag{font-size:12px;font-weight:750;letter-spacing:1.55px;text-transform:uppercase}header{border-bottom:2px solid #2e5359;padding-bottom:12px}footer{color:#65695d;border-top:1px solid #b0a790;padding-top:10px;margin-top:18px;font-size:11px}
+h1,h2,h3,p,figure{margin:0}h1,h2,h3{font-family:Georgia,serif;font-weight:normal}h1{font-size:46px;letter-spacing:-1.3px;margin:13px 0 7px;line-height:1.1}h2{font-size:27px;line-height:1.2;margin:6px 0}h3{font-size:22px}p+p{margin-top:9px}.deck{font:18px/1.4 system-ui,sans-serif;color:#475656;margin-bottom:16px;max-width:980px}.tag{color:#793b4d}.cards,.two{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:17px}.two{grid-template-columns:1fr 1fr}article{border-top:3px solid #a88343;padding-top:10px;font-size:15px}article .tag{margin-bottom:6px}
+img{width:100%;display:block}.key{background:#1a4851;color:#fcf5e5;padding:14px 18px;margin-top:16px;font-size:15px}.key b{color:#ffdc95}small{font-size:13px}.map{background:#eae6d7;padding:10px;border:1px solid #b9b29f}.map svg{display:block;width:100%;height:auto}.grid{display:grid;grid-template-columns:2.85fr 1fr;align-items:start;gap:22px}.legend{display:flex;gap:7px 14px;flex-wrap:wrap;font-size:13px;margin-top:10px}.legend i{display:inline-block;width:13px;height:13px;margin-right:5px;vertical-align:-2px;border:1px solid #968d7980}aside article{margin-bottom:12px}.buttons{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 12px}.buttons button{font-size:13px;padding:7px 10px}.active{background:#f5e4bd}.path{margin-bottom:15px;padding:12px 15px;background:#e6e2d1;font-size:15px}.path p{margin-top:5px}a{color:inherit}table{border-collapse:collapse;width:100%;font-size:15px;text-align:left}td,th{padding:10px 12px;border-bottom:1px solid #c6c0ad;vertical-align:top}th{background:#245362;color:#fff9e6}td:first-child{font-weight:650;color:#64354b}tbody tr:nth-child(even){background:#f2edde}.job article{padding:14px;background:#f2edde}.job p b{color:#693c4f}.job h2{margin-bottom:14px}.job .buttons button{background:#224d54;color:white}.job .buttons button:hover{background:#5a354b}.small{font-size:13px}.sample{display:flex;gap:3px;margin-top:14px}.sample span{height:11px;flex:1}.cups svg{width:100%;display:block;background:#e7e1d2}.cups article{text-align:center}.cups button{width:100%;margin-top:8px}.cups h2{font-size:23px}
+@media screen{section:not(.current){display:none}.paper{display:none}}
+@media screen and (max-width:850px){.grid,.cards,.two{grid-template-columns:1fr}.grid>div{min-width:0}.map{overflow:auto}.map svg{min-width:740px}section{padding:18px}h1{font-size:36px}nav{padding:10px}button{padding:8px;font-size:13px}.scroll{overflow:auto}table{min-width:645px}}
+@page{size:330mm 280mm;margin:0}
+@media print{nav,.screen,.buttons{display:none!important}body{background:#fcf8ec;print-color-adjust:exact;-webkit-print-color-adjust:exact}main{max-width:none}section{break-after:page;min-height:0;padding:27px 42px}footer{margin-top:12px}section:last-child{break-after:auto}article{font-size:15px}}
+</style>
+<nav aria-label="Plan sheets"></nav><main></main>
+<script>
+// Gross metres from the northwest corner. Lowercase keys are unique within a storey.
+const plans = {
+ G: [
+ ['w',0,0,6,9,'W stair','s'],['study',6,0,10,9,'Study|drawings','p'],['f',16,0,7,9,'Freight','s'],['reg',23,0,14,9,'Registrar|loan desk','j'],['n',37,0,7,9,'N stair','s'],
+ ['link',44,0,16,9,'Glazed link|group assembly','p'],['e',60,0,7,9,'E stair','s'],['print',67,0,15,9,'Print workshop|label press','j'],['t',82,0,6,9,'T stair','s'],
+ ['a',0,9,25,4,'West passage','h'],['b',25,9,19,4,'Loan landing','h'],['c',44,9,16,4,'Link walk','h'],['d',60,9,28,4,'School passage','h'],
+ ['period',0,13,11,19,'Period|rooms','p'],['loan',11,13,14,19,'Loan gallery|unveiling','j'],['court',25,13,19,19,'Sculpture court|bronze ribbon','p'],
+ ['garden',44,13,16,31,'Sculpture|garden','g'],['foyer',60,13,8,19,'Lecture|foyer','p'],['theatre',68,13,20,19,'Lecture theatre|screen to north','j'],
+ ['wc',0,32,9,12,'Visitor|WCs','p'],['l',9,32,6,12,'Public|lift','s'],['rot',15,32,16,12,'Rotunda|tickets','p'],['grand',31,32,7,12,'Grand|stair','s'],['coat',38,32,6,12,'Coats','p'],
+ ['school',60,32,18,12,'School entrance|program desk','p'],['ewc',78,32,10,12,'WCs|lockers','p'],
+ ['plaza',0,44,44,10,'Main steps  /  west plaza','g'],['gate',44,44,16,10,'Garden gate','g'],['east',60,44,28,10,'School forecourt','g'],
+ ['start',0,54,88,9,'FOUNTAIN    ·    SOUTH GARDENS    ·    BOTH STARTS','g']
+ ],
+ B:[
+ ['w',0,0,6,9,'W stair','s'],['dock',6,0,10,9,'Receiving|north ramp','b'],['f',16,0,7,9,'Freight','s'],['lab',23,0,14,9,'Conservation|task lamp','j'],['n',37,0,7,9,'N stair','s'],
+ ['prep',44,0,16,9,'Clean prep|mounts','b'],['e',60,0,7,9,'E stair','s'],['fan',67,0,15,9,'Air handlers','b'],['t',82,0,6,9,'T stair','s'],
+ ['a',0,9,25,4,'Handling passage','h'],['b',25,9,19,4,'Study landing','h'],['c',44,9,16,4,'Staff link','h'],['d',60,9,28,4,'Service hall','h'],
+ ['hold',0,13,12,14,'Quarantine|crate returns','b'],['racks',12,13,13,14,'Padded racks|dry store','b'],['photo',25,13,12,14,'Photography|contact sheets','j'],['dark',37,13,7,14,'Dark|room','b'],
+ ['break',60,13,10,14,'Staff|WCs','b'],['water',70,13,10,14,'Boiler|water','b'],['power',80,13,8,14,'Main|power','b']
+ ],
+ U:[
+ ['w',0,0,6,9,'W stair','s'],['files',6,0,10,9,'Archive|boxes','b'],['f',16,0,7,9,'Freight','s'],['cur',23,0,14,9,'Curator|proof desk','j'],['n',37,0,7,9,'N stair','s'],
+ ['link',44,0,16,9,'Bridge|garden view','p'],['e',60,0,7,9,'E stair','s'],['studio',67,0,15,9,'Teaching studio','p'],['t',82,0,6,9,'T stair','s'],
+ ['a',0,9,25,4,'West passage','h'],['b',25,9,19,4,'North overlook','h'],['c',44,9,16,4,'Bridge walk','h'],['d',60,9,28,4,'Studio hall','h'],
+ ['upper',0,13,11,19,'Permanent|gallery','p'],['lib',11,13,14,19,'Research|library','j'],['over',25,13,5,19,'Rail','p'],['void',30,13,14,19,'Open to court|below','v'],
+ ['bridge',60,13,8,19,'Booth|walk','b'],['high',68,13,14,19,'Theatre|volume','v'],['aisle',82,13,6,19,'AV|return','b'],
+ ['wc',0,32,9,12,'Visitor|WCs','p'],['l',9,32,6,12,'Public|lift','s'],['mezz',15,32,16,12,'Mezzanine|inquiry desk','p'],['grand',31,32,7,12,'Grand|stair','s'],['shop',38,32,6,12,'Book|stall','p'],
+ ['lobby',60,32,8,12,'Booth|lobby','b'],['proj',68,32,12,12,'Projection|carousel','j'],['av',80,32,8,12,'AV|store','b']
+ ]
+};
+const links={
+ G:'w-a study-a f-a reg-b n-b link-c e-d print-d t-d a-b b-c c-d a-period a-loan b-court period-loan loan-court court-garden garden-foyer foyer-theatre foyer-d theatre-d period-wc period-l l-rot loan-rot court-rot grand-rot grand-court coat-court school-foyer school-theatre school-ewc rot-plaza garden-gate school-east start-plaza start-east start-gate plaza-gate east-gate',
+ B:'w-a dock-a f-a lab-b n-b prep-c e-d fan-d t-d a-b b-c c-d hold-a racks-a photo-b photo-dark d-break d-water d-power',
+ U:'w-a files-a f-a cur-b n-b link-c e-d studio-d t-d a-b b-c c-d a-upper a-lib b-over upper-lib lib-over upper-wc upper-l l-mezz lib-mezz over-mezz mezz-grand grand-shop d-bridge bridge-lobby lobby-proj proj-av av-aisle aisle-d'
+};
+const rises='Bw-Gw Bn-Gn Bf-Gf Be-Ge Bt-Gt Gw-Uw Gn-Un Gf-Uf Ge-Ue Gt-Ut Gl-Ul Ggrand-Ugrand';
+const routeSets=[
+ ['The Second Casting','Records','Gstart Gplaza Grot Gloan Ga Gb Greg Gb Gcourt Gloan Gcourt Ggarden Ggate','Read the repair drawing at the loan desk. Check the stamp in the registrar’s rubbing. The attendant compares the cup at the loan table. Leave across the garden.'],
+ ['The Second Casting','Demonstration','Gstart Ggate Ggarden Gcourt Gb Gn Bn Bb Blab Bb Bn Gn Gb Gcourt Ggarden Gfoyer Gschool Geast','Join the conservator’s group at the north stair. Follow the comparison trolley back to the court. Carry the case across the garden to the school pickup.'],
+ ['The Second Casting','Photographs','Gstart Geast Gschool Gfoyer Gd Ge Be Bd Bc Bb Bphoto Bb Bn Gn Gb Gcourt Ggarden Ggate','Join the contact-print session. The photographer takes the trolley up by freight. Take the north stair to meet it at the landing and case the original.'],
+ ['Opening Night','Caption','Gstart Geast Gschool Gfoyer Gd Gprint Gd Gc Gb Greg Gb Gc Gd Gprint Gd Gc Gb Gcourt Gloan Grot Gplaza','Read the printer’s proof, confirm the number at the registrar’s desk, and return for the strip. Hear the gallery attendant read it before leaving.'],
+ ['Opening Night','Projection','Gstart Geast Gschool Gfoyer Gd Ge Be Bd Bc Bb Bphoto Bb Bc Bd Be Ge Ue Ud Ubridge Ulobby Uproj Ulobby Ubridge Ud Ue Ge Gd Gfoyer Gtheatre Gschool Geast','Collect a frame number downstairs. Match the sleeve in the booth, then join the audience for the uncropped image. Leave with the lecture crowd.'],
+ ['Opening Night','Catalog','Gstart Gplaza Grot Ggrand Ugrand Umezz Ulib Ua Ub Ucur Ub Un Gn Gb Greg Gb Gn Un Ub Ucur Ub Uover Umezz Ugrand Ggrand Grot Gcourt Ggarden Ggate','Read the disputed proof upstairs. Fetch the release, meet the curator and follow the announcement down to the rotunda. Leave by the garden.']
+];
+
+const labels={G:'Ground',B:'Basement',U:'Upper'};
+const color={s:'#245362',h:'#fffaf1',j:'#d6ac6a',b:'#c3c8cb',p:'#e8d9b9',g:'#b8ceaf',v:'#ddd8cf'};
+const names={p:'Visitors',j:'Job area',b:'Staff',s:'Stairs / lifts',h:'Passage',g:'Outside',v:'Open below'};
+const byId={},doors=[],edges=new Set(),pair=(a,b)=>[a,b].sort().join('~');
+for(const k in plans){
+ for(const [id,x,y,w,h,t,c] of plans[k])byId[k+id]={x,y,w,h,t,c,k,id:k+id,X:x+w,Y:y+h};
+ for(const ln of links[k].split(' ')){
+  const [a,b]=ln.split('-').map(n=>byId[k+n]),dx=Math.min(a.X,b.X)-Math.max(a.x,b.x),dy=Math.min(a.Y,b.Y)-Math.max(a.y,b.y);
+  if(!((dx===0&&dy>0)||(dy===0&&dx>0)))throw Error('Invalid adjacency '+k+ln);
+  const x=Math.max(a.x,b.x)+dx/2,y=Math.max(a.y,b.y)+dy/2;
+  doors.push({x,y,a,b,alongX:dy===0});
+  edges.add(pair(a.id,b.id));
+ }
+}
+for(const v of rises.split(' '))edges.add(pair(...v.split('-')));
+for(const r of routeSets) {let ns=r[2].split(' ');ns.forEach((a,i)=>{if(i&&!edges.has(pair(ns[i-1],a)))throw Error('Bad route '+ns[i-1]+a)})}
+const tag=s=>'<div class="tag">'+s+'</div>',card=(t,s)=>'<article>'+tag(t)+'<p>'+s+'</p></article>',group=(a,c='cards')=>'<div class="'+c+'">'+a.map(x=>card(...x)).join('')+'</div>',key=(t,s)=>'<div class="key"><b>'+t+'</b> &nbsp; '+s+'</div>';
+const nav=document.querySelector('nav'),main=document.querySelector('main');
+function page(tab,category,title,deck,html){
+ const n=main.children.length;
+ nav.insertAdjacentHTML('beforeend','<button aria-pressed="false" onclick="show('+n+')">'+tab+'</button>');
+ main.insertAdjacentHTML('beforeend','<section id="s'+n+'"><header><span>The Quiet Ledger &nbsp; / &nbsp; 07 &nbsp; · &nbsp; Linden City Museum</span><span>'+category+'</span></header><h1>'+title+'</h1><p class="deck">'+deck+'</p>'+html+'<footer><span>Preproduction study &nbsp; / &nbsp; Adult protagonist &nbsp; · &nbsp; Autumn 1972</span><span>Hands That Made Linden &nbsp; / &nbsp; '+String(n+1).padStart(2,'0')+'</span></footer></section>');
+}
+function show(n){
+ [...main.children].forEach((s,i)=>s.classList.toggle('current',i===n));
+ [...nav.children].forEach((b,i)=>b.setAttribute('aria-pressed',n===i));
+ history.replaceState(null,'','#'+n);window.scrollTo(0,0);
+}
+let focusRoute=-1;
+function mapOf(k,selected=-1){
+ const H=k==='G'?63:k==='U'?44:27;
+ let svg='<svg viewBox="-3 -3 886 '+(H*10+6)+'" role="img" aria-label="'+labels[k]+' plan. North is up. Door breaks show shared thresholds.">';
+ const ids=selected<0?[]:routeSets[selected][2].split(' ');
+ const blocks=Object.values(byId).filter(z=>z.k===k);
+ for(const z of blocks){
+  const {x,y,w,h,t,c,id}=z,inPath=ids.includes(id),fill=inPath?'#f9da92':color[c];
+  svg+='<rect x="'+x*10+'" y="'+y*10+'" width="'+w*10+'" height="'+h*10+'" fill="'+fill+'" stroke="#3a4d4c" stroke-width="1.2"/>';
+  const pieces=t.split('|');
+  pieces.forEach((txt,j)=>{let sz=Math.min(12,(10*w-5)/(Math.max(...pieces.map(t=>t.length))*.59));svg+='<text text-anchor="middle" font-size="'+sz+'" font-weight="620" x="'+(x+w/2)*10+'" y="'+((y+h/2)*10+4+(j-(pieces.length-1)/2)*15)+'" fill="'+(c==='s'&&!inPath?'#fff9e7':'#203b40')+'">'+txt+'</text>'});
+ }
+ for(const {x,y,a,b,alongX} of doors.filter(d=>d.a.k===k)){
+  let active=ids.some((v,i)=>i&&pair(ids[i-1],v)===pair(a.id,b.id));
+  const extent=a.c==='g'&&b.c==='g'?13:8;
+  const dx=alongX?extent:0,dy=alongX?0:extent;
+  svg+='<line x1="'+(x*10-dx)+'" x2="'+(x*10+dx)+'" y1="'+(y*10-dy)+'" y2="'+(y*10+dy)+'" stroke="'+(active?'#922544':'#fffdf7')+'" stroke-width="'+(active?6:4)+'"/>';
+ }
+ for(const id of k==='G'?['w','n','e','t']:k==='B'?['dock']:[]){
+  const z=byId[k+id],x=10*z.x+z.w*5;
+  svg+='<path d="M'+(x-8)+' 0h16" stroke="#fffdf7" stroke-width="4"/><text x="'+x+'" y="20" text-anchor="middle" font-size="17" fill="'+(id==='dock'?'#203b40':'#ffdf9e')+'">↑</text>';
+ }
+ if(k==='B')svg+='<text x="520" y="184" font-size="11" text-anchor="middle">Garden above</text><text x="520" y="201" font-size="11" text-anchor="middle">No cellar here</text>';
+ if(k==='U')svg+='<text x="520" y="271" font-size="12" text-anchor="middle">Garden below</text>';
+ return svg+'</svg>';
+}
+function choose(i,go=false){
+ focusRoute=i;
+ for(const k of Object.keys(plans)){
+  const sect=document.querySelector('#map'+k);sect.innerHTML=mapOf(k,i);
+  document.querySelectorAll('#tools'+k+' button').forEach((el,j)=>el.setAttribute('aria-pressed',j===i+1));
+  let html='Select a route to highlight the rooms and doorways it uses. Switch floors to follow the same route.';
+  if(i>=0){
+   const r=routeSets[i],ids=r[2].split(' '),trail=[];
+   for(let j=0;j<ids.length;j++){
+    const z=byId[ids[j]];
+    if(z.k===k)trail.push(z.t.replace('|',' '));else if(!j||byId[ids[j-1]].k===k)trail.push('['+labels[z.k]+']');
+   }
+   html='<b>'+r[0]+' · '+r[1]+'</b> &nbsp; '+r[3]+'<p>'+(ids.some(t=>byId[t].k===k)?trail.join(' → '):'This route stays on other floors.')+'</p>';
+  }
+  document.querySelector('#path'+k).innerHTML=html;
+ }
+ if(go)show(1);
+}
+page('Overview','Exhibition proposal','Linden City Museum','A loaned trophy has a convincing double. A painter has disappeared from her own exhibition. In two visits to the same museum, decide what belongs in the public record.',
+ '<figure><img src="museum-art/court.png" alt="Concept painting of the double-height court, a bronze ribbon and a silver cup on a trolley"><figcaption><small>Concept painting &nbsp; · &nbsp; The bronze ribbon marks the turn from the rotunda toward the garden. Watch for the tray and its condition card.</small></figcaption></figure>'+
+ group([['01   /   The Second Casting','Before the opening, follow the Founders’ Cup from the workrooms. Confirm two marks, take the original and carry the case to one of two pickups.'],
+ ['02   /   Opening Night','At dusk, find the evidence behind an erased credit. Choose a printed caption, a projected signature or a public announcement. Leave after a visitor learns the artist’s name.'],
+ ['One exhibition • two visits','Begin by the south fountain. Two wings frame a sculpture garden. The bank job is optional background. The introductory Glass Moth gallery remains a separate level.']])+
+ '<div class="sample">'+['#CEC5AD','#245362','#B98F48','#5A354B','#F1E9D2','#475763'].map(c=>'<span style="background:'+c+'"></span>').join('')+'</div>'+
+ '<div class="buttons"><button onclick="show(1)">Explore the plans</button><button onclick="show(6)">Try the two cups</button></div>');
+const floorInfo={
+ G:['The fork at the fountain','The stone block is west. The concrete school wing is east. The outdoor route crosses the garden. An enclosed passage on its north edge stays open in bad weather.',
+ [['Main steps','From the rotunda see the bronze through the north opening. Turn left for the loan room or right for the grand stair. The gallery attendant sees the label stand.'],
+ ['Garden gate','A level walk links the court and lecture foyer. A tall plinth breaks one view. The upper rail can still see the turn. Keep the case route clear of movable chairs.'],
+ ['School entrance','The event board faces the forecourt. The theatre shares a foyer with the print-room approach. A different usher oversees each audience wave.']],
+ '88 × 44 m envelope. The plaza and start band show orientation. Continue the approach south to put the fountain 38 m from the doors. North stair discharges are outward only.'],
+ B:['The work below the galleries','The north receiving ramp descends to a dry intake. From here the object passes through examination and photography. Visitors enter specific sessions with a docent.',
+ [['Keep the loan dry','Inspect crates at receiving. Isolate returns from padded storage. The darkroom opens only from photography. Keep plant in the east block away from collection storage.'],
+ ['Who goes where','The west stair serves staff. Use N for the demonstration or E for the school group. Only the trolley and handlers take freight. Give the docent a visible assembly point.'],
+ ['What travels','A paper condition card, an open fitted case and the cups share a padded trolley. A destination slip remains when it moves. The grate by the sink carries the sound of running water.']],
+ 'Place a ventilated photo sink beside the wet process room. Separate darkroom extract from gallery air. Route heating and electrical services in separate bays.'],
+ U:['Above the bronze ribbon','The west rail overlooks the sculpture court. The bridge carries visitors toward the teaching studio. The projection booth looks north over the lecture seats.',
+ [['West balcony','Meet the assistant on the mezzanine. The research library has a public reading table and a separate archive request. A lit proof desk identifies the curator’s office.'],
+ ['Old meets new','Look for the old exterior sill inside the glazed bridge. A blocked window now holds a donor directory. It reveals the building history without creating another secret passage.'],
+ ['Projection','The operator admits helpers from E stair. The far AV return leads back to T stair. Keep both paths clear of slide cases. The projection port gives a view, never a crossing.']],
+ 'Stack W, N, E and T stairs from B1 to the upper floor. Freight also serves all three. The public lift and grand stair start on G. Confirm the theatre sightline in section.']
+};
+for(const k of ['G','B','U']){
+ const f=floorInfo[k];
+ page(labels[k],(k==='B'?'B1':k)+'   /   Floor plan',f[0],f[1],
+ '<div id="tools'+k+'" class="buttons">'+['Clear',...routeSets.map(r=>r[1])].map((name,i)=>'<button onclick="choose('+(i-1)+')">'+name+'</button>').join('')+'</div><div id="path'+k+'" class="path screen" aria-live="polite"></div>'+
+ '<div class="grid"><div><div class="map"><div class="row">'+tag('West   /   1908')+tag('↑ North')+tag('1966   /   East')+'</div><div id="map'+k+'"></div><div class="row"><small>88 m overall width</small><small>White marks show openings · ↑ exterior</small></div></div>'+
+ '<div class="legend">'+Object.entries(names).map(([id,t])=>'<span><i style="background:'+color[id]+'"></i>'+t+'</span>').join('')+'</div></div><aside>'+f[2].map(a=>card(...a)).join('')+'</aside></div>'+
+ key('Drawing note',f[3])+'<div class="buttons">'+['G','B','U'].filter(m=>m!==k).map(m=>'<button onclick="show('+(['G','B','U'].indexOf(m)+1)+')">Follow to '+labels[m].toLowerCase()+'</button>').join('')+'</div>');
+}
+choose(-1);
+const jobs=[
+ ['The Second Casting','One silver trophy belongs to the workers who commissioned it. A second was cast for teaching. The bank program appears backwards. Find a better way to tell them apart.',
+ [['Registrar’s drawing','Enter by the rotunda. Compare the repair drawing with the maker’s rubbing. Find the loan table before the final label check.','When a visitor queries the label, the attendant turns toward the wall. The registrar may still see the table from the door.','Ask the upstairs desk for a duplicate record. Miss the label check and look for the final condition inspection.','Through the court to the garden gate.'],
+ ['Conservation group','Join the docent at the bronze ribbon. Descend N stair. Read the solder line in a low beam, then turn the mount to inspect the stamp.','Meet the trolley in the court. The conservator retrieves the lamp hood while the docent answers questions. Wait for a clear view of both.','A cancelled demonstration leaves the condition summary in the loan room. Follow the tray there.','Cross the garden to the school forecourt.'],
+ ['Contact prints','Join the education preview. E stair leads to the numbered contact prints. Match both details to a dated photograph from before the loan.','Return up N stair. The photographer hangs the strip as the registrar approaches the landing. Check who is facing the bench.','Get a duplicate print from the teacher. A missed landing handoff leads to the loan table.','Use the garden gate or the enclosed link east.']],
+ 'Take the original unseen. The fitted case needs both hands. Set it on a porter’s bench to free them. A count discrepancy changes staff behavior. Only a pickup with the original ends the job.'],
+ ['Opening Night','A guest points to a studio credit and asks who painted the picture. The program left out Ada Vale. A donor disputes the correction. Put her name before an audience.',
+ [['Set the caption','At the east press read the working proof. Collect the matching accession number from the loan label or the registrar’s public sheet.','Help the operator set the missing line. Take the strip to the holder. A visitor and the attendant read Ada Vale’s name aloud.','A student can finish the pull. The drying rack holds a second impression. If printing closes, try the library.','Leave through the rotunda.'],
+ ['Restore the slide','The lecturer has a cropped image. Identify the signed lower edge on the photographer’s contact sheet. Match its number to a sleeve upstairs.','Bring the slide to the projectionist for a test. The whole image fills the screen. Hear the lecturer name Vale while the signature is visible.','A spare slide sits in the AV store. Questions provide a second chance. After house lights rise, try the curator.','Leave with the school audience.'],
+ ['Contest the catalog','Climb from the rotunda to the library. The proof credits Vale but carries a donor query. Take the registrar’s matching release to the curator.','The curator accepts the proof, crosses the mezzanine and names the painter at the rotunda microphone. Check a marked program.','A carbon copy waits at the loan desk. If the curator is receiving guests the assistant brings the approved proof downstairs.','Cross the court to the garden gate.']],
+ 'The correction has to reach a visitor. A private edit leaves the job open. Keep corroborating evidence if challenged. The coat queue and house lights announce the final wave. Leave after public confirmation.']
+];
+jobs.forEach(([title,deck,routes,rule],j)=>page(j?'Opening Night':'Second Casting','Job 0'+(j+1)+'   /   Three approaches',title,deck,
+ '<div class="cards job">'+routes.map(([name,a,b,c,d],i)=>'<article>'+tag('Approach 0'+(i+1))+'<h2>'+name+'</h2><p><b>Learn</b> &nbsp; '+a+'</p><p><b>Act</b> &nbsp; '+b+'</p><p><b>Recover</b> &nbsp; '+c+'</p><p><b>Out</b> &nbsp; '+d+'</p><div class="buttons"><button onclick="choose('+(i+3*j)+',true)">Trace this route</button></div></article>').join('')+'</div>'+key('Completion',rule)+
+ group(j?[['When it goes wrong','A number without a name is insufficient. A damaged slide never erases the contact sheet. If the audience has left, explain the missed opportunity and offer a fresh start.'],['How it feels','Press rollers stop. People collect at the door. The projector clicks and the audience turns. The player can see who noticed the change without watching a progress bar.']]:[['One continuous object','Move the tray from examination to photography, then freight, landing and gallery. Include the court if a demonstration runs. Leave a location card when a counter clears.'],['If the player waits','The group proceeds without the player. Closing the case on the copy reveals a mismatch. A staff intervention ends that chance. Follow the next handoff or retry after the final check.']],'two')));
+function cup(real,id){
+ const punches=real?[[215,69],[227,69],[221,58]]:[[215,69],[227,69]];
+ return '<svg viewBox="0 0 460 260" role="img" aria-label="Candidate '+id+' showing a '+(real?'crescent seam and three punches':'smooth rib and two punches')+'"><defs><linearGradient id="silver'+id+'"><stop stop-color="#6d7978"/><stop offset=".25" stop-color="#fff9e4"/><stop offset=".55" stop-color="#a8aba3"/><stop offset=".85" stop-color="#fdf5d7"/><stop offset="1" stop-color="#6c7473"/></linearGradient></defs>'+
+ '<ellipse cx="226" cy="232" rx="121" ry="11" fill="#c9c1aa"/><g fill="none" stroke="#42575a" stroke-width="9"><path d="M139 58C53 14 93 143 174 124M321 58C407 14 367 143 286 124"/></g>'+
+ '<g fill="url(#silver'+id+')" stroke="#384c51" stroke-width="2.3"><path d="M135 35H325Q321 129 253 150L246 185L293 208H167L214 185L207 150Q139 129 135 35Z"/><ellipse cx="230" cy="35" rx="97" ry="9"/><rect x="154" y="208" width="152" height="19" rx="6"/><path d="M154 217H306M204 152H256M209 183H251"/></g>'+
+ '<g fill="#293f42">'+punches.map(([x,y])=>'<circle cx="'+(x-59)+'" cy="'+y+'" r="4"/>').join('')+'</g>'+(real?'<path d="M192 207Q173 218 192 228Q185 217 192 207Z" fill="#303c40" stroke="#303c40" stroke-width="2"/>':'')+'</svg>';
+}
+page('Try the puzzle','Interaction study   /   Compare the casts','Which one belongs in the case?','The old repair drawing shows a crescent cutting across a rib at the foot. The maker’s rubbing gives three punches in a triangle beneath a handle. The printed photograph may have been reversed.',
+ '<div class="two cups" id="cups"></div><div class="key" id="answer" aria-live="polite"></div><div class="buttons"><button onclick="shuffle()">Swap the bench positions</button><button onclick="show(4)">Back to the job</button></div>'+
+ group([['The comparison','Both cups share a finish. The drawing enlarges the marks so they can be compared without color cues. In the level, rotate the piece or request a close view.'],['The wrong choice','The fitted foot recess exposes a mismatch. A player can return the copy to the stand, but staff keep working and the original may move on.'],['A fresh attempt','Change positions and temporary tags between attempts. Keep the same marks, evidence and ownership throughout a run. Never assign the right answer to a fixed slot.']])+
+ '<p class="paper small" style="margin-top:18px">Look for a crescent across the foot rib and a triangular mark. The interactive study lets you exchange the bench positions and inspect either choice.</p>');
+let left=true;
+function compare(){
+ document.getElementById('cups').innerHTML=['A','B'].map((t,i)=>'<article><h2>Candidate '+t+'</h2>'+cup(i===0?left:!left,t)+'<button class="screen" onclick="selectCup('+i+')">Case '+t+'</button></article>').join('');
+ document.getElementById('answer').textContent='Check the foot and the punches. Choose the original using both details.';
+}
+function shuffle(){left=!left;compare()}
+function selectCup(i){document.getElementById('answer').textContent=(i===0?left:!left)?'Both details match. The original seats in the case. Your hands are full. Choose the garden or school pickup.':'The rib is smooth and the stamp has only two dots. This is the teaching copy. Return it to the padded stand and compare again.'}
+compare();
+page('Staff rounds','Museum operations   /   Day to dusk','When the rooms change hands','The jobs use different starts on the same exhibition day. Let the visitor see the museum working before asking them to read a schedule.',
+ '<div class="scroll"><table><thead><tr><th>Beat</th><th>What the staff do</th><th>What changes in view</th><th>Player decision</th></tr></thead><tbody>'+
+ [['Intake','A porter rolls the padded crate to examination. The registrar clips the condition card to the tray.','The receiving bay clears. A folded cover and a destination slip remain.','Follow the posted session or ask the registrar for the comparison sheet.'],
+ ['Examination','A conservator angles the lamp. The photographer numbers the frames. The docent counts the group.','The solder seam appears. A flash reflects on the tile. School visitors gather at E stair.','Inspect both details now or compare the prints later.'],
+ ['Transfer','A handler calls the freight car. The registrar waits on G. An attendant rolls the stand to the display.','A bell sounds. The cart leaves a pale strip in the carpet nap. A worker steps into the doorway.','Wait for the court demonstration or follow the live tray to the gallery.'],
+ ['Opening','A guest disputes the label. The printer starts an extra run and the curator consults a proof.','The crowd divides between the theatre, the print counter and the upstairs rail.','Which witnesses can corroborate the missing name?'],
+ ['Talk','An usher closes the inner door. The operator advances the slides and the lecturer takes questions.','Curtains close. The aisle lamps remain on and the garden windows reflect the interior.','Try the full image at questions or finish the caption or catalog.'],
+ ['Last guests','House lights rise. The coat queue lengthens. A porter retrieves the last empty stand.','Staff reclaim spaces that were public. A handwritten program records the correction.','Confirm a guest heard or saw Vale’s name, then leave.']].map(r=>'<tr>'+r.map(t=>'<td>'+t+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>'+
+ group([['Crowd target','Start with 18 mobile visitors and front-of-house roles plus named workers. Bring two waves of six out of that pool. Cap each gathering at ten and keep the lift landing clear.'],['Recognition','The press operator asks you to clear the bed. The registrar draws the trolley close when interrupted. An escort covers one session. Returning to a private workroom prompts a challenge.']],'two'));
+page('Design notes','Period study   /   Blockout review','A building that grew in two directions','The 1908 museum puts its best stone and daylight on public display. The 1966 addition spends its money on classrooms, equipment and the ability to darken a room.',
+ group([['West • 1908','Peacock plaster, bronze pulls and pale stone. Use a roof monitor over sculpture, shaded light for paintings and gilt labels at the edge of the viewing line. One old picture has left a lighter rectangle.'],
+ ['East • 1966','Board-marked concrete, plum curtains, resilient floor and cork. Pin an outdated class list under a new one. The booth faces north over the seats. Watch for a spill of light at the door during a slide.'],
+ ['Staff • 1972','In conservation, angle a task lamp over a felt pad. Separate the wet sink from the light table. Mark the turn at the freight door with wheel scuffs. Warm bulbs pick out the clerk’s writing surface.']])+
+ '<div class="sample">'+['#CEC5AD','#245362','#B98F48','#5A354B','#F1E9D2','#475763'].map(c=>'<span style="background:'+c+'"></span>').join('')+'</div><p class="small">Stone #CEC5AD &nbsp; / &nbsp; Peacock #245362 &nbsp; / &nbsp; Gilt #B98F48 &nbsp; / &nbsp; Plum #5A354B &nbsp; / &nbsp; Canvas #F1E9D2 &nbsp; / &nbsp; Slate #475763</p>'+
+ '<h2 style="margin-top:20px">First playable test</h2><div class="scroll"><table><tbody>'+
+ [['Sight','From the fountain read three invitations. At the court compare standing and crouched views from behind the bench. Glass stops people and passes sight where clear. Solid leaves stop both.'],
+ ['Handling','Begin with two separate cup instances. Change their positions and light. Have a player identify the right one without color, then move it through two thresholds with both hands occupied.'],
+ ['Continuity','Interrupt each handoff. Verify the tray, evidence card and carrier agree. Close either pickup, cancel the demonstration or miss the talk. Recover through another visible opportunity.'],
+ ['Architecture','Start with 1.6 m clear double doors on the cart route and 4 m gross passage bands. Check cart turns, occupied seating, shaft headroom, ramp grade and exterior stair discharge in section.'],
+ ['Blockout order','Build the fountain, court, loan table, garden and school exit. Add the B1 lab and working freight car, then the press, projection booth and upstairs proof route. Replay all six traces.']].map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('')+'</tbody></table></div>'+
+ key('Period reading','<a href="https://www.metmuseum.org/about-the-met/history">The Met’s building history</a> shows successive additions. <a href="https://www.usmodernist.org/AR/AR-1968-07.pdf#page=147">Architectural Record, July 1968</a> covers screen and audience geometry. The <a href="https://www.usmodernist.org/AR/AR-1971-12.pdf#page=83">December 1971 issue</a> discusses preservation and additions.')+
+ '<p class="small" style="margin-top:13px">Fictional layout and roles. The floor drawings show intended connections. Structural feasibility, egress, staff behavior, lighting and physical clearance await review in the Godot blockout.</p>');
+const start=Number(location.hash.slice(1));show(Number.isInteger(start)&&start>=0&&start<main.children.length?start:0);
+</script></html>
